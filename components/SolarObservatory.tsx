@@ -1,7 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Sun, Layers, Magnet, Maximize2, X, Crosshair } from "lucide-react";
+import {
+  Sun,
+  Layers,
+  Magnet,
+  Maximize2,
+  X,
+  Crosshair,
+  ZoomIn,
+  SlidersHorizontal,
+} from "lucide-react";
 import { FlareData, SdoLayer } from "@/types";
 import { API_BASE } from "@/hooks/useSpaceWeatherData";
 
@@ -9,6 +18,9 @@ interface SolarObservatoryProps {
   flare: FlareData | null;
   imgVersion: number;
 }
+
+type FilterMode = "natural" | "contrast" | "corona";
+type ZoomLevel = 1 | 1.5 | 2;
 
 const LAYERS: {
   id: SdoLayer;
@@ -36,6 +48,22 @@ const LAYERS: {
   },
 ];
 
+const FILTERS: { id: FilterMode; label: string; css: string }[] = [
+  { id: "natural", label: "Natural", css: "" },
+  {
+    id: "contrast",
+    label: "High Contrast",
+    css: "contrast-125 brightness-110 saturate-125",
+  },
+  {
+    id: "corona",
+    label: "Corona+",
+    css: "contrast-150 brightness-125 hue-rotate-15",
+  },
+];
+
+const ZOOMS: ZoomLevel[] = [1, 1.5, 2];
+
 export default function SolarObservatory({
   flare,
   imgVersion,
@@ -43,13 +71,27 @@ export default function SolarObservatory({
   const [activeLayer, setActiveLayer] = useState<SdoLayer>("aia_193");
   const [imgError, setImgError] = useState<Record<string, boolean>>({});
   const [showReticle, setShowReticle] = useState(true);
+  const [filterMode, setFilterMode] = useState<FilterMode>("natural");
+  const [zoom, setZoom] = useState<ZoomLevel>(1);
   const [expanded, setExpanded] = useState(false);
 
   const currentMeta = LAYERS.find((l) => l.id === activeLayer) || LAYERS[0];
+  const currentFilter =
+    FILTERS.find((f) => f.id === filterMode) || FILTERS[0];
   const imgUrl = `${API_BASE}/api/sdo/${activeLayer}?v=${imgVersion}`;
 
   const bzNorm = Math.min(100, Math.round((flare?.bz_p995 ?? 0) * 100));
   const pilNorm = Math.min(100, Math.round((flare?.pil_shear_max ?? 0) * 100));
+
+  const cycleZoom = () => {
+    const idx = ZOOMS.indexOf(zoom);
+    setZoom(ZOOMS[(idx + 1) % ZOOMS.length]);
+  };
+
+  const cycleFilter = () => {
+    const idx = FILTERS.findIndex((f) => f.id === filterMode);
+    setFilterMode(FILTERS[(idx + 1) % FILTERS.length].id);
+  };
 
   return (
     <>
@@ -64,6 +106,34 @@ export default function SolarObservatory({
           <div className="flex items-center gap-1.5">
             <button
               type="button"
+              onClick={cycleFilter}
+              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-semibold transition ${
+                filterMode !== "natural"
+                  ? "border-amber-400/45 bg-amber-500/15 text-amber-200"
+                  : "border-slate-800 bg-slate-950/70 text-slate-400 hover:text-slate-200"
+              }`}
+              title="Cycle optical enhancement filter"
+            >
+              <SlidersHorizontal className="h-3 w-3" />
+              <span>{currentFilter.label}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={cycleZoom}
+              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-semibold tabular-nums transition ${
+                zoom > 1
+                  ? "border-sky-400/45 bg-sky-500/15 text-sky-200"
+                  : "border-slate-800 bg-slate-950/70 text-slate-400 hover:text-slate-200"
+              }`}
+              title="Cycle disk zoom (1x / 1.5x / 2x)"
+            >
+              <ZoomIn className="h-3 w-3" />
+              <span>{zoom}x</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setShowReticle((v) => !v)}
               className={`rounded-md border p-1.5 transition ${
                 showReticle
@@ -74,6 +144,7 @@ export default function SolarObservatory({
             >
               <Crosshair className="h-3.5 w-3.5" />
             </button>
+
             <button
               type="button"
               onClick={() => setExpanded(true)}
@@ -122,7 +193,8 @@ export default function SolarObservatory({
               onError={() =>
                 setImgError((prev) => ({ ...prev, [activeLayer]: true }))
               }
-              className="h-full w-full object-contain transition duration-500 group-hover:scale-[1.02]"
+              style={{ transform: `scale(${zoom})` }}
+              className={`h-full w-full object-contain transition duration-500 ${currentFilter.css}`}
             />
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center p-6 text-center text-xs text-slate-500">
@@ -137,18 +209,68 @@ export default function SolarObservatory({
           {showReticle && !imgError[activeLayer] && (
             <svg
               viewBox="0 0 100 100"
-              className="pointer-events-none absolute inset-0 h-full w-full opacity-35"
+              className="pointer-events-none absolute inset-0 h-full w-full opacity-40"
             >
-              <circle cx="50" cy="50" r="39" fill="none" stroke="#38bdf8" strokeWidth="0.35" strokeDasharray="2 2" />
-              <line x1="50" y1="8" x2="50" y2="92" stroke="#38bdf8" strokeWidth="0.25" strokeDasharray="1.5 2.5" />
-              <line x1="8" y1="50" x2="92" y2="50" stroke="#38bdf8" strokeWidth="0.25" strokeDasharray="1.5 2.5" />
+              <circle
+                cx="50"
+                cy="50"
+                r="39"
+                fill="none"
+                stroke="#38bdf8"
+                strokeWidth="0.35"
+                strokeDasharray="2 2"
+              />
+              <ellipse
+                cx="50"
+                cy="50"
+                rx="39"
+                ry="16"
+                fill="none"
+                stroke="#38bdf8"
+                strokeWidth="0.22"
+                strokeDasharray="1.5 2.5"
+              />
+              <ellipse
+                cx="50"
+                cy="50"
+                rx="16"
+                ry="39"
+                fill="none"
+                stroke="#38bdf8"
+                strokeWidth="0.22"
+                strokeDasharray="1.5 2.5"
+              />
+              <line
+                x1="50"
+                y1="8"
+                x2="50"
+                y2="92"
+                stroke="#38bdf8"
+                strokeWidth="0.25"
+                strokeDasharray="1.5 2.5"
+              />
+              <line
+                x1="8"
+                y1="50"
+                x2="92"
+                y2="50"
+                stroke="#38bdf8"
+                strokeWidth="0.25"
+                strokeDasharray="1.5 2.5"
+              />
             </svg>
           )}
 
-          <div className="pointer-events-none absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-black/70 px-2.5 py-1 text-[10px] font-medium tracking-wider text-slate-200 backdrop-blur-sm">
+          <div className="pointer-events-none absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-black/75 px-2.5 py-1 text-[10px] font-medium tracking-wider text-slate-200 backdrop-blur-sm">
             <Layers className="h-3 w-3 text-sky-400" />
             {currentMeta.label} · LIVE
           </div>
+
+          {zoom > 1 && (
+            <div className="pointer-events-none absolute right-2.5 bottom-2.5 rounded-md border border-sky-400/30 bg-black/75 px-2 py-0.5 text-[10px] font-semibold text-sky-300 tabular-nums backdrop-blur-sm">
+              ZOOM {zoom}x
+            </div>
+          )}
         </div>
 
         <p className="mt-3 text-[11px] leading-relaxed text-slate-400">
@@ -156,15 +278,22 @@ export default function SolarObservatory({
         </p>
 
         <div className="mt-auto space-y-2.5 border-t border-slate-800/80 pt-3.5">
-          <div className="flex items-center gap-1.5 text-[10px] font-semibold tracking-widest text-slate-400">
-            <Magnet className="h-3.5 w-3.5 text-sky-400" />
-            DISK MAGNETIC DIAGNOSTICS
+          <div className="flex items-center justify-between text-[10px] font-semibold tracking-widest text-slate-400">
+            <span className="inline-flex items-center gap-1.5">
+              <Magnet className="h-3.5 w-3.5 text-sky-400" />
+              DISK MAGNETIC DIAGNOSTICS
+            </span>
+            <span className="text-[9px] text-slate-500">
+              {pilNorm >= 85 ? "HIGH SHEAR" : pilNorm >= 50 ? "MODERATE" : "NOMINAL"}
+            </span>
           </div>
 
           <div>
             <div className="flex justify-between text-[11px]">
               <span className="text-slate-400">Unsigned Flux |Bz| (99.5th pct)</span>
-              <span className="font-semibold text-slate-200 tabular-nums">{bzNorm}%</span>
+              <span className="font-semibold text-slate-200 tabular-nums">
+                {bzNorm}%
+              </span>
             </div>
             <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
               <div
@@ -177,7 +306,9 @@ export default function SolarObservatory({
           <div>
             <div className="flex justify-between text-[11px]">
               <span className="text-slate-400">Peak PIL Delta-Spot Shear</span>
-              <span className="font-semibold text-slate-200 tabular-nums">{pilNorm}%</span>
+              <span className="font-semibold text-slate-200 tabular-nums">
+                {pilNorm}%
+              </span>
             </div>
             <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
               <div
@@ -199,7 +330,7 @@ export default function SolarObservatory({
             onClick={(e) => e.stopPropagation()}
             className="ops-panel relative w-full max-w-2xl rounded-2xl p-4"
           >
-            <div className="mb-3 flex items-center justify-between">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h4 className="text-xs font-semibold tracking-[0.16em] text-white">
                   SDO FULL-DISK INSPECTOR · {currentMeta.label}
@@ -214,12 +345,50 @@ export default function SolarObservatory({
                 <X className="h-4 w-4" />
               </button>
             </div>
+
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex gap-1 rounded-lg border border-slate-800 bg-slate-950/90 p-1">
+                {LAYERS.map((layer) => (
+                  <button
+                    key={layer.id}
+                    type="button"
+                    onClick={() => setActiveLayer(layer.id)}
+                    className={`rounded-md px-2.5 py-1 text-[10px] font-semibold transition ${
+                      activeLayer === layer.id
+                        ? "bg-sky-500/25 text-sky-200 ring-1 ring-sky-400/40"
+                        : "text-slate-400 hover:text-slate-200"
+                    }`}
+                  >
+                    {layer.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                {FILTERS.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setFilterMode(f.id)}
+                    className={`rounded-md border px-2 py-1 text-[10px] font-semibold transition ${
+                      filterMode === f.id
+                        ? "border-amber-400/50 bg-amber-500/15 text-amber-200"
+                        : "border-slate-800 bg-slate-950/80 text-slate-400 hover:text-slate-200"
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-slate-800 bg-black">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={imgUrl}
                 alt={`Full-res SDO ${currentMeta.label}`}
-                className="h-full w-full object-contain"
+                style={{ transform: `scale(${zoom})` }}
+                className={`h-full w-full object-contain transition duration-300 ${currentFilter.css}`}
               />
             </div>
           </div>

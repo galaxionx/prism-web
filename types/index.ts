@@ -49,3 +49,11 @@ export interface SystemStatus {
 }
 
 export type SdoLayer = "aia_193" | "hmi_mag" | "physics_rgb";
+
+export type MetricKey = "bz_gse" | "flow_speed" | "bt" | "p_dyn";
+
+export type WindowHours = 6 | 12 | 24;
+
+export type PollIntervalSec = 15 | 30 | 60;
+
+export type ScenarioMode = "live" | "watch" | "severe";

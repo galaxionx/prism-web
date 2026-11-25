@@ -1,6 +1,14 @@
 "use client";
 
-import { ShieldCheck, ShieldAlert, Flame, Activity } from "lucide-react";
+import {
+  ShieldCheck,
+  ShieldAlert,
+  Flame,
+  Activity,
+  ArrowUpRight,
+  ArrowDownRight,
+  Minus,
+} from "lucide-react";
 import { AlertData, ForecastData, FlareData } from "@/types";
 
 interface DualThreatHeroProps {
@@ -15,12 +23,16 @@ function ArcGauge({
   subText,
   strokeColor,
   markerRatio,
+  ticks = 9,
+  activePulse = false,
 }: {
   ratio: number;
   valueText: string;
   subText: string;
   strokeColor: string;
   markerRatio?: number;
+  ticks?: number;
+  activePulse?: boolean;
 }) {
   const clamped = Math.min(1, Math.max(0, ratio));
   const r = 46;
@@ -28,6 +40,10 @@ function ArcGauge({
   const cy = 58;
   const semiCircumference = Math.PI * r;
   const dashOffset = semiCircumference * (1 - clamped);
+
+  const tipAngle = Math.PI * (1 - clamped);
+  const tipX = cx + r * Math.cos(tipAngle);
+  const tipY = cy - r * Math.sin(tipAngle);
 
   let markerX = 0;
   let markerY = 0;
@@ -37,9 +53,37 @@ function ArcGauge({
     markerY = cy - r * Math.sin(angle);
   }
 
+  const tickMarks = Array.from({ length: ticks + 1 }, (_, i) => {
+    const t = i / ticks;
+    const angle = Math.PI * (1 - t);
+    const rInner = r - 7;
+    const rOuter = r - 4.5;
+    return {
+      x1: cx + rInner * Math.cos(angle),
+      y1: cy - rInner * Math.sin(angle),
+      x2: cx + rOuter * Math.cos(angle),
+      y2: cy - rOuter * Math.sin(angle),
+    };
+  });
+
   return (
-    <div className="relative flex w-[132px] shrink-0 flex-col items-center">
-      <svg viewBox="0 0 120 72" className="w-full overflow-visible">
+    <div className="relative flex w-[144px] shrink-0 flex-col items-center">
+      <svg viewBox="0 0 120 74" className="w-full overflow-visible">
+        {/* Calibrated radial ticks */}
+        {tickMarks.map((tick, idx) => (
+          <line
+            key={idx}
+            x1={tick.x1}
+            y1={tick.y1}
+            x2={tick.x2}
+            y2={tick.y2}
+            stroke="rgba(148, 163, 184, 0.28)"
+            strokeWidth={idx % 3 === 0 ? "1.2" : "0.7"}
+            strokeLinecap="round"
+          />
+        ))}
+
+        {/* Track */}
         <path
           d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`}
           fill="none"
@@ -47,6 +91,8 @@ function ArcGauge({
           strokeWidth="8"
           strokeLinecap="round"
         />
+
+        {/* Active arc */}
         <path
           d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`}
           fill="none"
@@ -57,9 +103,11 @@ function ArcGauge({
           strokeDashoffset={dashOffset}
           style={{
             transition: "stroke-dashoffset 700ms cubic-bezier(0.22, 1, 0.36, 1)",
-            filter: `drop-shadow(0 0 8px ${strokeColor}66)`,
+            filter: `drop-shadow(0 0 10px ${strokeColor}80)`,
           }}
         />
+
+        {/* Alert gate marker */}
         {markerRatio != null && (
           <circle
             cx={markerX}
@@ -70,7 +118,32 @@ function ArcGauge({
             strokeWidth="1.5"
           />
         )}
+
+        {/* Glowing tip indicator */}
+        {clamped > 0.01 && (
+          <g>
+            {activePulse && (
+              <circle
+                cx={tipX}
+                cy={tipY}
+                r="6"
+                fill={strokeColor}
+                opacity="0.3"
+                className="animate-pulse"
+              />
+            )}
+            <circle
+              cx={tipX}
+              cy={tipY}
+              r="3"
+              fill="#ffffff"
+              stroke={strokeColor}
+              strokeWidth="2"
+            />
+          </g>
+        )}
       </svg>
+
       <div className="-mt-7 text-center">
         <div className="text-xl font-bold tracking-tight text-white tabular-nums">
           {valueText}
@@ -97,29 +170,33 @@ function getGeoTheme(level: string) {
   switch (level.toUpperCase()) {
     case "SEVERE":
       return {
-        aura: "from-rose-500/15 via-transparent to-transparent",
-        badge: "border-rose-500/40 bg-rose-500/15 text-rose-300",
+        aura: "from-rose-500/20 via-rose-500/5 to-transparent",
+        badge: "border-rose-500/45 bg-rose-500/15 text-rose-300",
+        bar: "bg-rose-400",
         stroke: "#f43f5e",
         icon: ShieldAlert,
       };
     case "WARNING":
       return {
-        aura: "from-orange-500/15 via-transparent to-transparent",
-        badge: "border-orange-500/40 bg-orange-500/15 text-orange-300",
+        aura: "from-orange-500/20 via-orange-500/5 to-transparent",
+        badge: "border-orange-500/45 bg-orange-500/15 text-orange-300",
+        bar: "bg-orange-400",
         stroke: "#fb923c",
         icon: ShieldAlert,
       };
     case "WATCH":
       return {
-        aura: "from-amber-400/15 via-transparent to-transparent",
-        badge: "border-amber-500/40 bg-amber-500/15 text-amber-300",
+        aura: "from-amber-400/18 via-amber-400/5 to-transparent",
+        badge: "border-amber-500/45 bg-amber-500/15 text-amber-300",
+        bar: "bg-amber-400",
         stroke: "#fbbf24",
         icon: Activity,
       };
     default:
       return {
-        aura: "from-emerald-400/12 via-transparent to-transparent",
+        aura: "from-emerald-400/14 via-emerald-400/3 to-transparent",
         badge: "border-emerald-500/35 bg-emerald-500/10 text-emerald-300",
+        bar: "bg-emerald-400",
         stroke: "#34d399",
         icon: ShieldCheck,
       };
@@ -139,22 +216,22 @@ function formatHorizon(tag: string | undefined, isStormActive: boolean): string 
 function getFlareTheme(prob: number, threshold: number) {
   if (prob >= threshold) {
     return {
-      aura: "from-rose-500/15 via-transparent to-transparent",
-      badge: "border-rose-500/40 bg-rose-500/15 text-rose-300",
+      aura: "from-rose-500/20 via-rose-500/5 to-transparent",
+      badge: "border-rose-500/45 bg-rose-500/15 text-rose-300",
       stroke: "#f43f5e",
       rScale: "R1–R3 WATCH",
     };
   }
   if (prob >= 0.25) {
     return {
-      aura: "from-amber-400/15 via-transparent to-transparent",
-      badge: "border-amber-500/40 bg-amber-500/15 text-amber-300",
+      aura: "from-amber-400/18 via-amber-400/5 to-transparent",
+      badge: "border-amber-500/45 bg-amber-500/15 text-amber-300",
       stroke: "#fbbf24",
       rScale: "ACTIVE WATCH",
     };
   }
   return {
-    aura: "from-sky-400/12 via-transparent to-transparent",
+    aura: "from-sky-400/14 via-sky-400/3 to-transparent",
     badge: "border-sky-500/35 bg-sky-500/10 text-sky-300",
     stroke: "#38bdf8",
     rScale: "R0 NOMINAL",
@@ -171,6 +248,7 @@ export default function DualThreatHero({
   const kp3 = forecast?.kp_3h ?? 0;
   const kp6 = forecast?.kp_6h ?? 0;
   const peakKp = Math.max(kp3, kp6);
+  const kpTrend = kp6 - kp3;
   const gScale = getNoaaGScale(peakKp);
   const geoTheme = getGeoTheme(fusedLevel);
   const GeoIcon = geoTheme.icon;
@@ -186,6 +264,7 @@ export default function DualThreatHero({
     "Backgrounnd",
     "Background"
   );
+  const calibrationDelta = (flareProb - cnnProb) * 100;
 
   return (
     <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -205,7 +284,7 @@ export default function DualThreatHero({
                 <p className="text-[10px] font-semibold tracking-[0.16em] text-slate-400">
                   GEOMAGNETIC ENGINE · TCN
                 </p>
-                <div className="mt-0.5 flex items-center gap-2">
+                <div className="mt-0.5 flex flex-wrap items-center gap-2">
                   <h2 className="text-2xl font-bold tracking-wide text-white">
                     {fusedLevel}
                   </h2>
@@ -230,23 +309,37 @@ export default function DualThreatHero({
                   value: kp6,
                   horizon: formatHorizon(tag6h, isStormActive),
                 },
-              ].map((item) => (
-                <div
-                  key={item.label}
-                  className="rounded-xl border border-slate-800/80 bg-slate-950/60 px-3.5 py-2.5"
-                >
-                  <div className="flex items-center justify-between text-[9px] tracking-widest text-slate-400">
-                    <span>{item.label}</span>
-                    <span className="text-slate-500">{item.horizon}</span>
+              ].map((item) => {
+                const fillPct = Math.min(100, (item.value / 9) * 100);
+                return (
+                  <div
+                    key={item.label}
+                    className="rounded-xl border border-slate-800/80 bg-slate-950/65 px-3.5 py-2.5"
+                  >
+                    <div className="flex items-center justify-between text-[9px] tracking-widest text-slate-400">
+                      <span>{item.label}</span>
+                      <span className="text-slate-500">{item.horizon}</span>
+                    </div>
+                    <div className="mt-1 flex items-baseline justify-between">
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-xl font-bold text-white tabular-nums">
+                          {item.value.toFixed(2)}
+                        </span>
+                        <span className="text-[10px] text-slate-500">/ 9</span>
+                      </div>
+                      <span className="text-[10px] font-medium text-slate-400 tabular-nums">
+                        {getNoaaGScale(item.value).code}
+                      </span>
+                    </div>
+                    <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-slate-800/90">
+                      <div
+                        className={`h-full rounded-full transition-all duration-700 ${geoTheme.bar}`}
+                        style={{ width: `${fillPct}%` }}
+                      />
+                    </div>
                   </div>
-                  <div className="mt-1 flex items-baseline gap-1">
-                    <span className="text-xl font-bold text-white tabular-nums">
-                      {item.value.toFixed(2)}
-                    </span>
-                    <span className="text-[10px] text-slate-500">/ 9</span>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
@@ -256,12 +349,31 @@ export default function DualThreatHero({
             subText="PEAK KP"
             strokeColor={geoTheme.stroke}
             markerRatio={5 / 9}
+            ticks={9}
+            activePulse={isStormActive || peakKp >= 5}
           />
         </div>
 
-        <div className="relative mt-4 flex items-center justify-between border-t border-slate-800/70 pt-3 text-[10px] tracking-wider text-slate-500">
+        <div className="relative mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/70 pt-3 text-[10px] tracking-wider text-slate-500">
           <span>G1 STORM GATE: KP ≥ 5.0 (WHITE DOT)</span>
-          <span>1-MIN RTSW SOLAR WIND</span>
+          <span className="inline-flex items-center gap-1 text-slate-400 tabular-nums">
+            {kpTrend > 0.2 ? (
+              <>
+                <ArrowUpRight className="h-3.5 w-3.5 text-amber-400" />
+                INTENSIFYING (+{kpTrend.toFixed(2)} Kp)
+              </>
+            ) : kpTrend < -0.2 ? (
+              <>
+                <ArrowDownRight className="h-3.5 w-3.5 text-emerald-400" />
+                SUBSIDING ({kpTrend.toFixed(2)} Kp)
+              </>
+            ) : (
+              <>
+                <Minus className="h-3.5 w-3.5 text-slate-500" />
+                STEADY HORIZON
+              </>
+            )}
+          </span>
         </div>
       </div>
 
@@ -295,24 +407,42 @@ export default function DualThreatHero({
             </div>
 
             <div className="mt-4 grid grid-cols-3 gap-2">
-              <div className="rounded-xl border border-slate-800/80 bg-slate-950/60 px-3 py-2.5">
+              <div className="rounded-xl border border-slate-800/80 bg-slate-950/65 px-3 py-2.5">
                 <p className="text-[9px] tracking-widest text-slate-400">CNN RAW</p>
                 <p className="mt-1 text-base font-bold text-slate-100 tabular-nums">
                   {(cnnProb * 100).toFixed(1)}%
                 </p>
+                <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-slate-800">
+                  <div
+                    className="h-full rounded-full bg-sky-400 transition-all duration-700"
+                    style={{ width: `${Math.min(100, cnnProb * 100)}%` }}
+                  />
+                </div>
               </div>
-              <div className="rounded-xl border border-slate-800/80 bg-slate-950/60 px-3 py-2.5">
+
+              <div className="rounded-xl border border-slate-800/80 bg-slate-950/65 px-3 py-2.5">
                 <p className="text-[9px] tracking-widest text-slate-400">GOES 24H</p>
                 <p className="mt-1 text-base font-bold text-slate-100 tabular-nums">
                   {flare?.mx_flares_24h ?? 0}{" "}
                   <span className="text-[10px] font-normal text-slate-500">M/X</span>
                 </p>
+                <p className="mt-1 text-[9px] text-slate-500">
+                  {(flare?.mx_flares_24h ?? 0) > 0 ? "ACTIVE DISK" : "QUIET"}
+                </p>
               </div>
-              <div className="rounded-xl border border-slate-800/80 bg-slate-950/60 px-3 py-2.5">
+
+              <div className="rounded-xl border border-slate-800/80 bg-slate-950/65 px-3 py-2.5">
                 <p className="text-[9px] tracking-widest text-slate-400">GOES 72H</p>
                 <p className="mt-1 text-base font-bold text-slate-100 tabular-nums">
                   {flare?.mx_flares_72h ?? 0}{" "}
                   <span className="text-[10px] font-normal text-slate-500">M/X</span>
+                </p>
+                <p className="mt-1 text-[9px] text-slate-500">
+                  CAL{" "}
+                  <span className="text-slate-300 tabular-nums">
+                    {calibrationDelta >= 0 ? "+" : ""}
+                    {calibrationDelta.toFixed(1)}%
+                  </span>
                 </p>
               </div>
             </div>
@@ -324,10 +454,12 @@ export default function DualThreatHero({
             subText="24H M/X RISK"
             strokeColor={flareTheme.stroke}
             markerRatio={highTh}
+            ticks={10}
+            activePulse={flareProb >= 0.25}
           />
         </div>
 
-        <div className="relative mt-4 flex items-center justify-between border-t border-slate-800/70 pt-3 text-[10px] tracking-wider text-slate-500">
+        <div className="relative mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/70 pt-3 text-[10px] tracking-wider text-slate-500">
           <span>TSS ALERT GATE: {(highTh * 100).toFixed(0)}% (WHITE DOT)</span>
           <span>GOES FEED: {flare?.goes_feed_status || "OK"}</span>
         </div>
