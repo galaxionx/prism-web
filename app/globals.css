@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background-color: #040710;
+  color: #e2e8f0;
+  background-image:
+    radial-gradient(ellipse 75% 45% at 50% -10%, rgba(56, 189, 248, 0.13), transparent 70%),
+    radial-gradient(ellipse 45% 35% at 92% 8%, rgba(245, 158, 11, 0.08), transparent 65%),
+    radial-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 24px 24px;
+  min-height: 100vh;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.ops-panel {
+  position: relative;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.78) 0%, rgba(8, 12, 24, 0.92) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  box-shadow:
+    0 18px 40px -20px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.ops-panel:hover {
+  border-color: rgba(148, 163, 184, 0.24);
+}
