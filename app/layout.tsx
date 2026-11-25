@@ -5,8 +5,9 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Space Weather Ops",
-  description: "Real-time geomagnetic forecast and solar wind telemetry.",
+  title: "PRISM Predictive Risk & Intelligence for Space Monitoring",
+  description:
+    "Dual engine geomagnetic storm forecasting, SDO multi spectral solar flare intelligence, and real time L1 telemetry command.",
 };
 
 export default function RootLayout({

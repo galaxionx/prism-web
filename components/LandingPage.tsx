@@ -1,0 +1,459 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowRight, ChevronRight, Radio, Layers, Activity } from "lucide-react";
+import { API_BASE } from "@/hooks/useSpaceWeatherData";
+import { ForecastData, FlareData, TelemetryData } from "@/types";
+import SolarSystemHero3D from "@/components/SolarSystemHero3D";
+import {
+  GeomagneticShieldIcon,
+  SolarFlareIcon,
+  SolarWindIcon,
+  ImfCompassIcon,
+  MagneticFieldIcon,
+  PressurePulseIcon,
+} from "@/components/SpaceIcons";
+
+interface LiveSnapshot {
+  online: boolean;
+  kpPeak: number | null;
+  flowSpeed: number | null;
+  bzGse: number | null;
+  flareProb: number | null;
+}
+
+export default function LandingPage() {
+  const [snapshot, setSnapshot] = useState<LiveSnapshot>({
+    online: false,
+    kpPeak: null,
+    flowSpeed: null,
+    bzGse: null,
+    flareProb: null,
+  });
+
+  useEffect(() => {
+    let active = true;
+    const loadSnapshot = async () => {
+      try {
+        const [telemRes, forecastRes, flareRes] = await Promise.all([
+          fetch(`${API_BASE}/api/telemetry`, { cache: "no-store" }),
+          fetch(`${API_BASE}/api/forecast`, { cache: "no-store" }),
+          fetch(`${API_BASE}/api/flare`, { cache: "no-store" }),
+        ]);
+        const [telemJson, forecastJson, flareJson] = await Promise.all([
+          telemRes.json(),
+          forecastRes.json() as Promise<ForecastData>,
+          flareRes.json() as Promise<FlareData>,
+        ]);
+        if (!active) return;
+
+        const telem = telemJson?.telemetry as TelemetryData | null;
+        const kpPeak = Math.max(forecastJson?.kp_3h ?? 0, forecastJson?.kp_6h ?? 0);
+        setSnapshot({
+          online: true,
+          kpPeak,
+          flowSpeed: telem?.flow_speed ?? null,
+          bzGse: telem?.bz_gse ?? null,
+          flareProb: flareJson?.flare_probability ?? null,
+        });
+      } catch {
+        if (!active) return;
+        setSnapshot((prev) => ({ ...prev, online: false }));
+      }
+    };
+
+    const timer = setTimeout(() => {
+      void loadSnapshot();
+    }, 0);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, []);
+
+  return (
+    <div className="relative min-h-screen overflow-x-hidden">
+      {/* Subtle PRISM Brand Solar & Atmospheric Glow */}
+      <div className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_70%_45%_at_18%_10%,rgba(245,158,11,0.11),transparent_65%),radial-gradient(ellipse_60%_45%_at_85%_15%,rgba(56,189,248,0.11),transparent_65%)]" />
+
+      {/* Top Navigation */}
+      <header className="mx-auto flex max-w-[1320px] items-center justify-between px-5 py-5 sm:px-8">
+        <Link href="/" className="flex items-center gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/prism-logo.png"
+            alt="PRISM Predictive Risk & Intelligence for Space Monitoring"
+            className="h-12 w-auto object-contain drop-shadow-[0_6px_18px_rgba(245,158,11,0.25)] sm:h-14"
+          />
+        </Link>
+
+        <nav className="hidden items-center gap-7 text-xs font-medium tracking-wide text-slate-300 md:flex">
+          <a href="#snapshot" className="transition hover:text-amber-300">
+            Live Telemetry
+          </a>
+          <a href="#capabilities" className="transition hover:text-amber-300">
+            Intelligence Engines
+          </a>
+          <a href="#architecture" className="transition hover:text-amber-300">
+            Architecture
+          </a>
+        </nav>
+
+        <Link
+          href="/dashboard"
+          className="inline-flex items-center gap-2 rounded-xl border border-amber-400/40 bg-gradient-to-r from-amber-500/20 via-orange-500/15 to-sky-500/20 px-4 py-2.5 text-xs font-semibold tracking-wide text-white shadow-[0_10px_28px_-10px_rgba(245,158,11,0.45)] transition hover:border-amber-300/70 hover:brightness-110"
+        >
+          <span>Launch Console</span>
+          <ArrowRight className="h-3.5 w-3.5 text-amber-300" />
+        </Link>
+      </header>
+
+      <main className="mx-auto max-w-[1320px] px-5 pb-20 pt-6 sm:px-8 sm:pt-10">
+        {/* Hero Section */}
+        <section className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-6">
+            <div className="inline-flex items-center gap-2.5 rounded-full border border-slate-800 bg-slate-950/80 px-3.5 py-1.5 text-[11px] font-medium text-slate-300">
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  snapshot.online
+                    ? "bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.9)]"
+                    : "bg-amber-400"
+                }`}
+              />
+              <span>
+                {snapshot.online
+                  ? "Live Telemetry Stream Connected"
+                  : "Operational Space Weather Platform"}
+              </span>
+            </div>
+
+            <h1 className="text-3xl leading-[1.12] font-bold tracking-tight text-white sm:text-5xl">
+              Predictive Risk &amp; Intelligence for{" "}
+              <span className="bg-gradient-to-r from-amber-300 via-orange-400 to-sky-300 bg-clip-text text-transparent">
+                Space Monitoring
+              </span>
+            </h1>
+
+            <p className="max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
+              PRISM fuses L1 solar wind telemetry, Temporal Convolutional
+              Networks, and multi-spectral SDO imagery into a single operational
+              command surface for geomagnetic storms and solar flare forecasting.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Link
+                href="/dashboard"
+                className="inline-flex items-center gap-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-6 py-3 text-sm font-semibold text-slate-950 shadow-[0_14px_34px_-10px_rgba(245,158,11,0.6)] transition hover:brightness-110"
+              >
+                <span>Open Live Dashboard</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+
+              <a
+                href="#architecture"
+                className="ops-inset inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-medium text-slate-200 transition hover:border-slate-700 hover:text-white"
+              >
+                <span>Explore Architecture</span>
+                <ChevronRight className="h-4 w-4 text-slate-400" />
+              </a>
+            </div>
+          </div>
+
+          <div className="lg:col-span-6">
+            <SolarSystemHero3D
+              kp={snapshot.kpPeak ?? 1.4}
+              flareProb={snapshot.flareProb ?? 0.12}
+            />
+          </div>
+        </section>
+
+        {/* Live Telemetry Snapshot Bar */}
+        <section id="snapshot" className="mt-14">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-slate-400 uppercase">
+              <Radio className="h-3.5 w-3.5 text-amber-400" />
+              <span>Real Time Telemetry Snapshot</span>
+            </div>
+            <Link
+              href="/dashboard"
+              className="text-xs font-medium text-sky-300 transition hover:text-sky-200"
+            >
+              Inspect Full Telemetry
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                label: "Peak Kp Forecast",
+                value:
+                  snapshot.kpPeak != null ? snapshot.kpPeak.toFixed(2) : "Standby",
+                sub: "3h and 6h Horizon",
+                tone: "text-emerald-300",
+                iconBg: "bg-emerald-500/12 text-emerald-300 border-emerald-400/30",
+                Icon: GeomagneticShieldIcon,
+              },
+              {
+                label: "Solar Wind Speed",
+                value:
+                  snapshot.flowSpeed != null
+                    ? `${snapshot.flowSpeed.toFixed(1)} km/s`
+                    : "Standby",
+                sub: "L1 RTSW Stream",
+                tone: "text-sky-300",
+                iconBg: "bg-sky-500/12 text-sky-300 border-sky-400/30",
+                Icon: SolarWindIcon,
+              },
+              {
+                label: "IMF Bz GSE",
+                value:
+                  snapshot.bzGse != null
+                    ? `${snapshot.bzGse >= 0 ? "+" : ""}${snapshot.bzGse.toFixed(2)} nT`
+                    : "Standby",
+                sub: "Magnetosphere Gate",
+                tone: "text-indigo-300",
+                iconBg: "bg-indigo-500/12 text-indigo-300 border-indigo-400/30",
+                Icon: ImfCompassIcon,
+              },
+              {
+                label: "24h M/X Flare Risk",
+                value:
+                  snapshot.flareProb != null
+                    ? `${(snapshot.flareProb * 100).toFixed(1)}%`
+                    : "Standby",
+                sub: "SDO GOES v2.5",
+                tone: "text-amber-300",
+                iconBg: "bg-amber-500/12 text-amber-300 border-amber-400/30",
+                Icon: SolarFlareIcon,
+              },
+            ].map((item) => (
+              <Link
+                key={item.label}
+                href="/dashboard"
+                className="ops-panel ops-panel-3d ops-panel-interactive rounded-2xl p-4"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-medium text-slate-400">
+                    {item.label}
+                  </span>
+                  <span
+                    className={`flex h-7 w-7 items-center justify-center rounded-lg border ${item.iconBg}`}
+                  >
+                    <item.Icon className="h-4 w-4" />
+                  </span>
+                </div>
+                <div className={`mt-2 text-xl font-bold tabular-nums ${item.tone}`}>
+                  {item.value}
+                </div>
+                <p className="mt-1 text-[11px] text-slate-500">{item.sub}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {/* Dual Intelligence Engines */}
+        <section id="capabilities" className="mt-16">
+          <div className="mb-6 max-w-2xl">
+            <span className="text-[11px] font-semibold tracking-widest text-amber-400 uppercase">
+              Dual Intelligence Core
+            </span>
+            <h2 className="mt-1.5 text-2xl font-bold text-white sm:text-3xl">
+              Two specialized forecasting engines in one command view
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <div className="ops-panel ops-panel-3d rounded-2xl p-6">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-400/35 bg-emerald-500/12 text-emerald-300">
+                    <GeomagneticShieldIcon className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <h3 className="text-base font-bold text-white">
+                      Geomagnetic Storm Engine
+                    </h3>
+                    <p className="text-xs text-slate-400">
+                      Temporal Convolutional Network
+                    </p>
+                  </div>
+                </div>
+                <span className="rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-300">
+                  NOAA G0 to G5
+                </span>
+              </div>
+
+              <p className="mt-4 text-sm leading-relaxed text-slate-300">
+                Tracks solar wind speed, southward IMF Bz coupling, and dynamic
+                pressure to predict Kp intensity across 3 hour and 6 hour
+                operational horizons with live L1 transit lead timing.
+              </p>
+
+              <div className="mt-5 grid grid-cols-3 gap-2 text-center text-[11px]">
+                <div className="ops-inset rounded-xl py-2.5">
+                  <div className="font-semibold text-white">3h &amp; 6h</div>
+                  <div className="text-slate-500">Lead Windows</div>
+                </div>
+                <div className="ops-inset rounded-xl py-2.5">
+                  <div className="font-semibold text-white">3D Shell</div>
+                  <div className="text-slate-500">Bow Shock</div>
+                </div>
+                <div className="ops-inset rounded-xl py-2.5">
+                  <div className="font-semibold text-white">Fused</div>
+                  <div className="text-slate-500">Alert Gates</div>
+                </div>
+              </div>
+            </div>
+
+            <div className="ops-panel ops-panel-3d rounded-2xl p-6">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-amber-400/35 bg-amber-500/12 text-amber-300">
+                    <SolarFlareIcon className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <h3 className="text-base font-bold text-white">
+                      Solar Flare Vision Engine
+                    </h3>
+                    <p className="text-xs text-slate-400">
+                      SDO Multi Spectral and GOES v2.5
+                    </p>
+                  </div>
+                </div>
+                <span className="rounded-md border border-amber-500/35 bg-amber-500/10 px-2.5 py-1 text-[10px] font-semibold text-amber-300">
+                  24h M/X Risk
+                </span>
+              </div>
+
+              <p className="mt-4 text-sm leading-relaxed text-slate-300">
+                Processes live AIA 193Å EUV corona imagery, HMI line of sight
+                magnetograms, and polarity inversion line shear calibrated
+                against 24h and 72h GOES X-ray flare history.
+              </p>
+
+              <div className="mt-5 grid grid-cols-3 gap-2 text-center text-[11px]">
+                <div className="ops-inset rounded-xl py-2.5">
+                  <div className="font-semibold text-white">AIA 193Å</div>
+                  <div className="text-slate-500">Corona EUV</div>
+                </div>
+                <div className="ops-inset rounded-xl py-2.5">
+                  <div className="font-semibold text-white">HMI Mag</div>
+                  <div className="text-slate-500">Flux Polarity</div>
+                </div>
+                <div className="ops-inset rounded-xl py-2.5">
+                  <div className="font-semibold text-white">PIL Shear</div>
+                  <div className="text-slate-500">Physics Tensor</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Operational Architecture */}
+        <section id="architecture" className="mt-16">
+          <div className="mb-6 max-w-2xl">
+            <span className="text-[11px] font-semibold tracking-widest text-sky-400 uppercase">
+              Operational Pipeline
+            </span>
+            <h2 className="mt-1.5 text-2xl font-bold text-white sm:text-3xl">
+              From L1 satellite feeds to live mission awareness
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            {[
+              {
+                step: "01",
+                title: "Ingest Live Feeds",
+                desc: "Synchronizes 1 minute RTSW solar wind telemetry, GOES X-ray counts, and SDO solar disk layers.",
+                Icon: Activity,
+                accent: "text-sky-300 border-sky-400/30 bg-sky-500/12",
+              },
+              {
+                step: "02",
+                title: "Dual Model Inference",
+                desc: "Evaluates geomagnetic storm progression via TCN and solar active region instability via SDO v2.5.",
+                Icon: MagneticFieldIcon,
+                accent: "text-amber-300 border-amber-400/30 bg-amber-500/12",
+              },
+              {
+                step: "03",
+                title: "Interactive Command",
+                desc: "Renders interactive 3D magnetosphere physics, dual axis coupling charts, and multi layer SDO inspection.",
+                Icon: Layers,
+                accent: "text-emerald-300 border-emerald-400/30 bg-emerald-500/12",
+              },
+            ].map((stage) => (
+              <div
+                key={stage.step}
+                className="ops-panel ops-panel-3d rounded-2xl p-6"
+              >
+                <div className="flex items-center justify-between">
+                  <span
+                    className={`flex h-9 w-9 items-center justify-center rounded-xl border ${stage.accent}`}
+                  >
+                    <stage.Icon className="h-4 w-4" />
+                  </span>
+                  <span className="text-xs font-bold tracking-widest text-slate-600 tabular-nums">
+                    {stage.step}
+                  </span>
+                </div>
+                <h3 className="mt-4 text-base font-semibold text-white">
+                  {stage.title}
+                </h3>
+                <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                  {stage.desc}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Bottom CTA Card */}
+        <section className="mt-16">
+          <div className="ops-panel ops-panel-3d flex flex-col items-start justify-between gap-6 overflow-hidden rounded-3xl p-8 sm:flex-row sm:items-center">
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-amber-500/10 via-transparent to-sky-500/10" />
+            <div className="relative max-w-xl">
+              <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-amber-300 uppercase">
+                <PressurePulseIcon className="h-4 w-4" />
+                <span>Ready for Telemetry</span>
+              </div>
+              <h2 className="mt-2 text-2xl font-bold text-white">
+                Enter the PRISM Operations Console
+              </h2>
+              <p className="mt-1.5 text-sm text-slate-300">
+                Inspect live solar wind coupling, simulate G2 Watch and G4
+                Severe scenarios, and monitor SDO multi-spectral layers.
+              </p>
+            </div>
+            <Link
+              href="/dashboard"
+              className="relative inline-flex shrink-0 items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-6 py-3 text-sm font-semibold text-slate-950 shadow-[0_14px_34px_-10px_rgba(245,158,11,0.55)] transition hover:brightness-110"
+            >
+              <span>Launch Console</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-slate-800/80 py-8">
+        <div className="mx-auto flex max-w-[1320px] flex-col items-center justify-between gap-4 px-5 sm:flex-row sm:px-8">
+          <div className="flex items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/prism-logo.png"
+              alt="PRISM Logo"
+              className="h-9 w-auto object-contain opacity-90"
+            />
+          </div>
+          <p className="text-xs text-slate-500">
+            PRISM Predictive Risk &amp; Intelligence for Space Monitoring
+          </p>
+        </div>
+      </footer>
+    </div>
+  );
+}

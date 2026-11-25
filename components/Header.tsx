@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { RefreshCw, Clock, Satellite, Pause, Play } from "lucide-react";
+import Link from "next/link";
+import { RefreshCw, Clock, Satellite, Pause, Play, ArrowLeft } from "lucide-react";
 import { PollIntervalSec, ScenarioMode, SystemStatus } from "@/types";
-import { PrismLogoIcon } from "@/components/SpaceIcons";
 
 interface HeaderProps {
   systemStatus: SystemStatus["status"];
@@ -108,39 +108,42 @@ export default function Header({
 
   return (
     <header className="flex flex-col gap-3 border-b border-slate-800/80 pb-4 xl:flex-row xl:items-center xl:justify-between">
-      {/* Brand Identity */}
+      {/* Brand Identity with Official PRISM Logo */}
       <div className="flex items-center gap-3.5">
-        <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-sky-400/35 bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-slate-950 shadow-[0_8px_24px_-8px_rgba(56,189,248,0.5)]">
-          <PrismLogoIcon className="h-6 w-6" />
-          {systemStatus === "ready" && (
-            <span className="animate-pulse-ring pointer-events-none absolute inset-0 rounded-xl border border-sky-400/35" />
-          )}
-        </div>
+        <Link
+          href="/"
+          className="group flex items-center gap-3 rounded-xl transition hover:opacity-95"
+          title="Return to PRISM Overview"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/prism-logo.png"
+            alt="PRISM Predictive Risk & Intelligence for Space Monitoring"
+            className="h-11 w-auto object-contain drop-shadow-[0_4px_14px_rgba(245,158,11,0.22)]"
+          />
+        </Link>
 
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="bg-gradient-to-r from-white via-slate-100 to-sky-200 bg-clip-text text-lg font-bold tracking-[0.14em] text-transparent">
-              PRISM
-            </h1>
-            <span className="rounded-md border border-slate-800 bg-slate-900/80 px-2 py-0.5 text-[10px] font-medium tracking-wider text-slate-300">
-              Space Weather Command
-            </span>
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold tracking-wide ${statusConfig.pill}`}
-            >
-              <span className={`h-1.5 w-1.5 rounded-full ${statusConfig.dot}`} />
-              {statusConfig.label}
-            </span>
-          </div>
-          <p className="mt-0.5 text-[11px] text-slate-400">
-            Dual Engine TCN Geomagnetic &amp; SDO Multi-Spectral Flare Observatory
-          </p>
+        <div className="hidden h-7 w-px bg-slate-800 sm:block" />
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold tracking-wide ${statusConfig.pill}`}
+          >
+            <span className={`h-1.5 w-1.5 rounded-full ${statusConfig.dot}`} />
+            {statusConfig.label}
+          </span>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1 rounded-full border border-slate-800 bg-slate-950/70 px-2.5 py-0.5 text-[10px] font-medium text-slate-400 transition hover:border-slate-700 hover:text-slate-200"
+          >
+            <ArrowLeft className="h-2.5 w-2.5" />
+            Overview
+          </Link>
         </div>
       </div>
 
       {/* Unified Single-Row Controls */}
       <div className="flex flex-wrap items-center gap-2">
-        {/* Scenario Switcher */}
         <div
           className="ops-inset flex items-center gap-0.5 rounded-lg p-1"
           title="Switch between Live API data and storm scenario previews"
@@ -165,7 +168,6 @@ export default function Header({
           })}
         </div>
 
-        {/* L1 Obs + Live UTC Pill */}
         <div className="ops-inset hidden items-center rounded-lg text-[11px] tabular-nums sm:inline-flex">
           <div className="flex items-center gap-1.5 px-3 py-1.5 text-slate-400">
             <Satellite className="h-3.5 w-3.5 text-sky-400" />
@@ -179,7 +181,6 @@ export default function Header({
           </div>
         </div>
 
-        {/* Combined Auto-Poll + Sync Button */}
         <div className="ops-inset flex items-center rounded-lg p-1">
           <button
             type="button"
