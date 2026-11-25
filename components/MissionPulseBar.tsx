@@ -21,48 +21,48 @@ export default function MissionPulseBar({
   const peakKp = Math.max(forecast?.kp_3h ?? 0, forecast?.kp_6h ?? 0);
   const flareProb = flare?.flare_probability ?? 0;
 
-  // L1 Lagrange point sits ~1.5 million km sunward of Earth
   const l1LeadMinutes =
     speed && speed > 0 ? Math.round(1_500_000 / speed / 60) : null;
 
-  // Simplified southward solar wind coupling proxy: V * max(0, -Bz)
   const southwardBz = bz != null && bz < 0 ? Math.abs(bz) : 0;
   const couplingIndex =
     speed != null ? Math.round((speed * southwardBz) / 100) : null;
 
   const fusedLevel = String(alertData?.storm_alert_fused || "LOW").toUpperCase();
   const isElevated =
-    fusedLevel !== "LOW" || peakKp >= 5 || flareProb >= (flare?.high_threshold ?? 0.55);
+    fusedLevel !== "LOW" ||
+    peakKp >= 5 ||
+    flareProb >= (flare?.high_threshold ?? 0.55);
 
   const posture =
     fusedLevel === "SEVERE" || peakKp >= 7 || flareProb >= 0.7
       ? {
-          label: "ELEVATED THREAT POSTURE",
+          label: "Elevated Threat Posture",
           badge: "border-rose-500/40 bg-rose-500/12 text-rose-200",
           dot: "bg-rose-400",
         }
       : isElevated
       ? {
-          label: "ACTIVE WATCH POSTURE",
+          label: "Active Watch Posture",
           badge: "border-amber-500/40 bg-amber-500/12 text-amber-200",
           dot: "bg-amber-400",
         }
       : {
-          label: "NOMINAL OPS POSTURE",
+          label: "Nominal Ops Posture",
           badge: "border-emerald-500/35 bg-emerald-500/10 text-emerald-200",
           dot: "bg-emerald-400",
         };
 
   const couplingLabel =
     bz == null
-      ? "AWAITING"
+      ? "Awaiting"
       : bz <= -8
-      ? "STRONG RECONNECTION"
+      ? "Strong Reconnection"
       : bz <= -2
-      ? "SOUTHWARD COUPLING"
+      ? "Southward Coupling"
       : bz < 0
-      ? "WEAK SOUTHWARD"
-      : "NORTHWARD SHIELD";
+      ? "Weak Southward"
+      : "Northward Shield";
 
   const couplingColor =
     bz == null
@@ -78,9 +78,9 @@ export default function MissionPulseBar({
   return (
     <div className="ops-panel overflow-hidden rounded-xl px-4 py-2.5">
       <div className="flex flex-wrap items-center justify-between gap-3 text-[11px]">
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-3">
           <span
-            className={`inline-flex items-center gap-2 rounded-md border px-2.5 py-1 text-[10px] font-semibold tracking-wider ${posture.badge}`}
+            className={`inline-flex items-center gap-2 rounded-md border px-2.5 py-1 text-[10px] font-semibold tracking-wide ${posture.badge}`}
           >
             <span className={`h-1.5 w-1.5 rounded-full ${posture.dot}`} />
             {posture.label}
@@ -98,31 +98,31 @@ export default function MissionPulseBar({
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 tabular-nums">
           <div className="flex items-center gap-1.5 text-slate-400">
             <Timer className="h-3.5 w-3.5 text-cyan-400" />
-            <span>L1 → Earth Lead</span>
+            <span>L1 Transit</span>
             <strong className="text-slate-100">
-              {l1LeadMinutes != null ? `~${l1LeadMinutes} min` : "—"}
+              {l1LeadMinutes != null ? `${l1LeadMinutes} min` : "Pending"}
             </strong>
           </div>
 
           <div className="flex items-center gap-1.5 text-slate-400">
             <Compass className="h-3.5 w-3.5 text-emerald-400" />
-            <span>Coupling</span>
+            <span>Magnetosphere</span>
             <strong className={couplingColor}>{couplingLabel}</strong>
           </div>
 
           <div className="flex items-center gap-1.5 text-slate-400">
             <Zap className="h-3.5 w-3.5 text-amber-400" />
-            <span>V·Bs Proxy</span>
+            <span>Coupling Proxy</span>
             <strong className="text-slate-100">
-              {couplingIndex != null ? `${couplingIndex} u` : "—"}
+              {couplingIndex != null ? `${couplingIndex} u` : "Pending"}
             </strong>
           </div>
 
           <div className="hidden items-center gap-1.5 text-slate-400 md:flex">
             <Activity className="h-3.5 w-3.5 text-indigo-400" />
-            <span>Models</span>
+            <span>Engines</span>
             <strong className="text-slate-200">
-              TCN + {flare?.model_version || "v2.5"}
+              TCN &amp; {flare?.model_version || "v2.5"}
             </strong>
           </div>
         </div>

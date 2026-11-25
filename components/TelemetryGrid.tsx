@@ -1,15 +1,14 @@
 "use client";
 
 import { useId, useState } from "react";
-import {
-  Wind,
-  Compass,
-  Activity,
-  Gauge,
-  TrendingUp,
-  TrendingDown,
-} from "lucide-react";
+import { TrendingUp, TrendingDown } from "lucide-react";
 import { TelemetryData, HistoryPoint, MetricKey } from "@/types";
+import {
+  SolarWindIcon,
+  ImfCompassIcon,
+  MagneticFieldIcon,
+  PressurePulseIcon,
+} from "@/components/SpaceIcons";
 
 interface TelemetryGridProps {
   telemetry: TelemetryData | null;
@@ -21,6 +20,18 @@ interface TelemetryGridProps {
 interface SparkPoint {
   value: number;
   timeIso: string;
+}
+
+function buildSmoothPath(coords: { x: number; y: number }[]) {
+  if (coords.length < 2) return "";
+  let d = `M ${coords[0].x.toFixed(1)},${coords[0].y.toFixed(1)}`;
+  for (let i = 0; i < coords.length - 1; i++) {
+    const p0 = coords[i];
+    const p1 = coords[i + 1];
+    const midX = ((p0.x + p1.x) / 2).toFixed(1);
+    d += ` C ${midX},${p0.y.toFixed(1)} ${midX},${p1.y.toFixed(1)} ${p1.x.toFixed(1)},${p1.y.toFixed(1)}`;
+  }
+  return d;
 }
 
 function InteractiveSparkline({
@@ -39,8 +50,8 @@ function InteractiveSparkline({
 
   if (points.length < 2) {
     return (
-      <div className="flex h-9 w-24 items-center justify-end text-[9px] text-slate-600">
-        NO TREND
+      <div className="flex h-10 w-24 items-center justify-end text-[9px] text-slate-600">
+        No trend
       </div>
     );
   }
@@ -50,24 +61,16 @@ function InteractiveSparkline({
   const max = Math.max(...values);
   const range = max - min || 1;
   const w = 96;
-  const h = 34;
+  const h = 36;
 
   const coords = points.map((p, i) => {
     const x = (i / (points.length - 1)) * w;
-    const y = h - 4 - ((p.value - min) / range) * (h - 9);
+    const y = h - 4 - ((p.value - min) / range) * (h - 10);
     return { x, y, ...p };
   });
 
-  const linePoints = coords
-    .map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`)
-    .join(" ");
-
-  const areaPath = [
-    `M 0,${h}`,
-    ...coords.map((c) => `L ${c.x.toFixed(1)},${c.y.toFixed(1)}`),
-    `L ${w},${h} Z`,
-  ].join(" ");
-
+  const linePath = buildSmoothPath(coords);
+  const areaPath = `${linePath} L ${w},${h} L 0,${h} Z`;
   const active = hoverIdx != null ? coords[hoverIdx] : coords[coords.length - 1];
   const isHovering = hoverIdx != null;
 
@@ -77,9 +80,8 @@ function InteractiveSparkline({
       onMouseLeave={() => setHoverIdx(null)}
     >
       {isHovering && active && (
-        <div className="pointer-events-none -top-6 right-0 absolute z-10 whitespace-nowrap rounded border border-slate-700/90 bg-slate-950/95 px-1.5 py-0.5 text-[9px] font-medium text-slate-100 shadow-lg tabular-nums">
-          {active.value.toFixed(decimals)} {unit} ·{" "}
-          {active.timeIso.slice(11, 16)}Z
+        <div className="pointer-events-none absolute -top-7 right-0 z-10 whitespace-nowrap rounded-md border border-slate-700/90 bg-slate-950/95 px-2 py-0.5 text-[9px] font-semibold text-slate-100 shadow-lg tabular-nums">
+          {active.value.toFixed(decimals)} {unit} at {active.timeIso.slice(11, 16)}Z
         </div>
       )}
 
@@ -95,20 +97,20 @@ function InteractiveSparkline({
       >
         <defs>
           <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={color} stopOpacity="0.35" />
+            <stop offset="0%" stopColor={color} stopOpacity="0.38" />
             <stop offset="100%" stopColor={color} stopOpacity="0.02" />
           </linearGradient>
         </defs>
 
         <path d={areaPath} fill={`url(#${gradId})`} />
 
-        <polyline
+        <path
+          d={linePath}
           fill="none"
           stroke={color}
-          strokeWidth="1.9"
+          strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
-          points={linePoints}
         />
 
         {active && (
@@ -119,7 +121,7 @@ function InteractiveSparkline({
                 y1={0}
                 x2={active.x}
                 y2={h}
-                stroke="rgba(226, 232, 240, 0.25)"
+                stroke="rgba(226, 232, 240, 0.28)"
                 strokeWidth="1"
                 strokeDasharray="2 2"
               />
@@ -127,10 +129,10 @@ function InteractiveSparkline({
             <circle
               cx={active.x}
               cy={active.y}
-              r={isHovering ? "3" : "2.4"}
+              r={isHovering ? "3.2" : "2.5"}
               fill="#f8fafc"
               stroke={color}
-              strokeWidth="1.6"
+              strokeWidth="1.7"
             />
           </>
         )}
@@ -164,34 +166,21 @@ export default function TelemetryGrid({
       ? series[series.length - 1].value - series[series.length - 2].value
       : null;
 
-  const cards: {
-    key: MetricKey;
-    label: string;
-    value: string;
-    unit: string;
-    decimals: number;
-    status: string;
-    tone: string;
-    accentRing: string;
-    iconBg: string;
-    stroke: string;
-    series: SparkPoint[];
-    icon: typeof Wind;
-  }[] = [
+  const cards = [
     {
-      key: "flow_speed",
-      label: "SOLAR WIND",
-      value: speed != null ? speed.toFixed(1) : "---",
+      key: "flow_speed" as MetricKey,
+      label: "Solar Wind",
+      value: speed != null ? speed.toFixed(1) : "0.0",
       unit: "km/s",
       decimals: 1,
       status:
         speed == null
-          ? "AWAITING"
+          ? "Awaiting"
           : speed >= 600
-          ? "HIGH SPEED STREAM"
+          ? "High Speed Stream"
           : speed >= 450
-          ? "ELEVATED FLOW"
-          : "AMBIENT WIND",
+          ? "Elevated Flow"
+          : "Ambient Wind",
       tone:
         speed == null
           ? "text-slate-500"
@@ -201,25 +190,25 @@ export default function TelemetryGrid({
           ? "text-amber-300"
           : "text-emerald-400",
       accentRing: "ring-1 ring-sky-400/50 border-sky-400/40",
-      iconBg: "bg-sky-500/12 text-sky-300 border-sky-500/30",
+      iconBg: "bg-sky-500/14 text-sky-300 border-sky-400/30",
       stroke: "#38bdf8",
       series: getSeries("flow_speed"),
-      icon: Wind,
+      Icon: SolarWindIcon,
     },
     {
-      key: "bz_gse",
-      label: "IMF BZ (GSE)",
-      value: bz != null ? `${bz >= 0 ? "+" : ""}${bz.toFixed(2)}` : "---",
+      key: "bz_gse" as MetricKey,
+      label: "IMF Bz GSE",
+      value: bz != null ? `${bz >= 0 ? "+" : ""}${bz.toFixed(2)}` : "0.00",
       unit: "nT",
       decimals: 2,
       status:
         bz == null
-          ? "AWAITING"
+          ? "Awaiting"
           : bz <= -5
-          ? "SOUTHWARD COUPLING"
+          ? "Southward Coupling"
           : bz < 0
-          ? "WEAK SOUTHWARD"
-          : "NORTHWARD SHIELD",
+          ? "Weak Southward"
+          : "Northward Shield",
       tone:
         bz == null
           ? "text-slate-500"
@@ -229,25 +218,25 @@ export default function TelemetryGrid({
           ? "text-amber-300"
           : "text-emerald-400",
       accentRing: "ring-1 ring-emerald-400/50 border-emerald-400/40",
-      iconBg: "bg-emerald-500/12 text-emerald-300 border-emerald-500/30",
+      iconBg: "bg-emerald-500/14 text-emerald-300 border-emerald-400/30",
       stroke: "#34d399",
       series: getSeries("bz_gse"),
-      icon: Compass,
+      Icon: ImfCompassIcon,
     },
     {
-      key: "bt",
-      label: "TOTAL FIELD BT",
-      value: bt != null ? bt.toFixed(2) : "---",
+      key: "bt" as MetricKey,
+      label: "Total Field Bt",
+      value: bt != null ? bt.toFixed(2) : "0.00",
       unit: "nT",
       decimals: 2,
       status:
         bt == null
-          ? "AWAITING"
+          ? "Awaiting"
           : bt >= 15
-          ? "STRONG IMF"
+          ? "Strong IMF"
           : bt >= 10
-          ? "ENHANCED IMF"
-          : "NOMINAL IMF",
+          ? "Enhanced IMF"
+          : "Nominal IMF",
       tone:
         bt == null
           ? "text-slate-500"
@@ -257,25 +246,25 @@ export default function TelemetryGrid({
           ? "text-amber-300"
           : "text-indigo-400",
       accentRing: "ring-1 ring-indigo-400/50 border-indigo-400/40",
-      iconBg: "bg-indigo-500/12 text-indigo-300 border-indigo-500/30",
+      iconBg: "bg-indigo-500/14 text-indigo-300 border-indigo-400/30",
       stroke: "#818cf8",
       series: getSeries("bt"),
-      icon: Activity,
+      Icon: MagneticFieldIcon,
     },
     {
-      key: "p_dyn",
-      label: "DYN PRESSURE",
-      value: pdyn != null ? pdyn.toFixed(2) : "---",
+      key: "p_dyn" as MetricKey,
+      label: "Dyn Pressure",
+      value: pdyn != null ? pdyn.toFixed(2) : "0.00",
       unit: "nPa",
       decimals: 2,
       status:
         pdyn == null
-          ? "AWAITING"
+          ? "Awaiting"
           : pdyn >= 5
-          ? "COMPRESSION PULSE"
+          ? "Compression Pulse"
           : pdyn >= 2.5
-          ? "MODERATE LOAD"
-          : "LOW PRESSURE",
+          ? "Moderate Load"
+          : "Low Pressure",
       tone:
         pdyn == null
           ? "text-slate-500"
@@ -285,17 +274,17 @@ export default function TelemetryGrid({
           ? "text-amber-300"
           : "text-amber-400",
       accentRing: "ring-1 ring-amber-400/50 border-amber-400/40",
-      iconBg: "bg-amber-500/12 text-amber-300 border-amber-500/30",
+      iconBg: "bg-amber-500/14 text-amber-300 border-amber-400/30",
       stroke: "#fbbf24",
       series: getSeries("p_dyn"),
-      icon: Gauge,
+      Icon: PressurePulseIcon,
     },
   ];
 
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {cards.map((card) => {
-        const Icon = card.icon;
+        const { Icon } = card;
         const delta = getDelta(card.series);
         const isSelected = selectedMetric === card.key;
 
@@ -311,17 +300,19 @@ export default function TelemetryGrid({
                 onSelectMetric(card.key);
               }
             }}
-            className={`ops-panel ops-panel-interactive rounded-2xl p-4 text-left ${
+            className={`ops-panel ops-panel-3d ops-panel-interactive rounded-2xl p-4 text-left ${
               isSelected ? card.accentRing : ""
             }`}
-            title={`Inspect ${card.label} in the telemetry chart below`}
+            title={`Inspect ${card.label} in the chart`}
           >
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-semibold tracking-[0.14em] text-slate-400">
+              <span className="text-[11px] font-semibold tracking-wide text-slate-300">
                 {card.label}
               </span>
-              <span className={`rounded-md border p-1 ${card.iconBg}`}>
-                <Icon className="h-3.5 w-3.5" />
+              <span
+                className={`flex h-7 w-7 items-center justify-center rounded-lg border shadow-inner ${card.iconBg}`}
+              >
+                <Icon className="h-4 w-4" />
               </span>
             </div>
 
@@ -341,19 +332,19 @@ export default function TelemetryGrid({
             </div>
 
             <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-800/70 pt-2">
-              <span className={`text-[9px] font-semibold tracking-wider ${card.tone}`}>
+              <span className={`text-[10px] font-semibold ${card.tone}`}>
                 {card.status}
               </span>
               {delta != null && (
                 <span
-                  className={`inline-flex items-center gap-0.5 text-[10px] font-medium tabular-nums ${
-                    delta >= 0 ? "text-slate-300" : "text-slate-400"
+                  className={`inline-flex items-center gap-0.5 rounded bg-slate-950/80 px-1.5 py-0.5 text-[10px] font-medium tabular-nums ${
+                    delta >= 0 ? "text-sky-300" : "text-rose-300"
                   }`}
                 >
                   {delta >= 0 ? (
-                    <TrendingUp className="h-3 w-3 text-sky-400" />
+                    <TrendingUp className="h-3 w-3" />
                   ) : (
-                    <TrendingDown className="h-3 w-3 text-rose-400" />
+                    <TrendingDown className="h-3 w-3" />
                   )}
                   {delta >= 0 ? "+" : ""}
                   {delta.toFixed(1)}

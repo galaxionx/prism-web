@@ -36,7 +36,7 @@ export default function SpaceWeatherOps() {
   const [selectedMetric, setSelectedMetric] = useState<MetricKey>("bz_gse");
 
   return (
-    <main className="mx-auto min-h-screen max-w-[1440px] px-4 py-6 font-sans antialiased sm:px-6 lg:px-8">
+    <main className="mx-auto min-h-screen max-w-[1440px] px-4 py-5 font-sans antialiased sm:px-6 lg:px-8">
       <Header
         systemStatus={systemStatus}
         telemetryTime={telemetry?.time}
@@ -59,7 +59,7 @@ export default function SpaceWeatherOps() {
               Viewing{" "}
               <strong className="uppercase">
                 {scenarioMode === "severe"
-                  ? "G4 Severe Storm + X-Class Flare"
+                  ? "G4 Severe Storm and X-Class Flare"
                   : "G2 Geomagnetic Watch"}
               </strong>{" "}
               scenario preview. Live telemetry polling is paused.
@@ -90,13 +90,14 @@ export default function SpaceWeatherOps() {
       {loading ? (
         <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-12">
           <div className="ops-panel h-11 animate-pulse rounded-xl lg:col-span-12" />
-          <div className="ops-panel h-52 animate-pulse rounded-xl lg:col-span-6" />
-          <div className="ops-panel h-52 animate-pulse rounded-xl lg:col-span-6" />
-          <div className="ops-panel h-[460px] animate-pulse rounded-xl lg:col-span-8" />
-          <div className="ops-panel h-[460px] animate-pulse rounded-xl lg:col-span-4" />
+          <div className="ops-panel h-60 animate-pulse rounded-2xl lg:col-span-4" />
+          <div className="ops-panel h-60 animate-pulse rounded-2xl lg:col-span-4" />
+          <div className="ops-panel h-60 animate-pulse rounded-2xl lg:col-span-4" />
+          <div className="ops-panel h-[460px] animate-pulse rounded-2xl lg:col-span-8" />
+          <div className="ops-panel h-[460px] animate-pulse rounded-2xl lg:col-span-4" />
         </div>
       ) : (
-        <div className="mt-5 space-y-5">
+        <div className="mt-4 space-y-4">
           <MissionPulseBar
             alertData={alertData}
             telemetry={telemetry}
@@ -108,10 +109,11 @@ export default function SpaceWeatherOps() {
             alertData={alertData}
             forecast={forecast}
             flare={flare}
+            telemetry={telemetry}
           />
 
-          <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-            <div className="flex h-full flex-col gap-5 lg:col-span-8">
+          <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <div className="flex h-full flex-col gap-4 lg:col-span-8">
               <TelemetryGrid
                 telemetry={telemetry}
                 history={history}

@@ -5,6 +5,8 @@ import {
   ResponsiveContainer,
   AreaChart,
   Area,
+  BarChart,
+  Bar,
   ComposedChart,
   Line,
   XAxis,
@@ -13,7 +15,7 @@ import {
   Tooltip,
   ReferenceLine,
 } from "recharts";
-import { Layers2 } from "lucide-react";
+import { BarChart3, AreaChart as AreaIcon, Layers2 } from "lucide-react";
 import { HistoryPoint, MetricKey, WindowHours } from "@/types";
 
 interface TelemetryChartProps {
@@ -21,6 +23,8 @@ interface TelemetryChartProps {
   selectedMetric: MetricKey;
   onSelectMetric: (metric: MetricKey) => void;
 }
+
+type ChartMode = "area" | "bars" | "dual";
 
 const METRICS: Record<
   MetricKey,
@@ -33,18 +37,18 @@ const METRICS: Record<
   }
 > = {
   bz_gse: {
-    label: "IMF Bz (GSE)",
+    label: "IMF Bz GSE",
     short: "IMF Bz",
     unit: "nT",
     stroke: "#10b981",
-    refLine: { y: 0, label: "0 nT (Southward < 0)", color: "#f43f5e" },
+    refLine: { y: 0, label: "0 nT Southward Gate", color: "#f43f5e" },
   },
   flow_speed: {
     label: "Solar Wind Speed",
     short: "Wind Speed",
     unit: "km/s",
     stroke: "#06b6d4",
-    refLine: { y: 500, label: "500 km/s HSS", color: "#f59e0b" },
+    refLine: { y: 500, label: "500 km/s High Speed", color: "#f59e0b" },
   },
   bt: {
     label: "Total Magnetic Field Bt",
@@ -133,7 +137,7 @@ export default function TelemetryChart({
   onSelectMetric,
 }: TelemetryChartProps) {
   const [windowHrs, setWindowHrs] = useState<WindowHours>(24);
-  const [dualOverlay, setDualOverlay] = useState(false);
+  const [chartMode, setChartMode] = useState<ChartMode>("area");
   const cfg = METRICS[selectedMetric];
 
   const chartData = useMemo(() => {
@@ -148,7 +152,7 @@ export default function TelemetryChart({
             hour12: true,
           })
         : pt.time_iso.slice(11, 16);
-      const utcLabel = valid ? d.toISOString().slice(11, 16) + "Z" : "—";
+      const utcLabel = valid ? d.toISOString().slice(11, 16) + "Z" : "Pending";
       return { ...pt, localTimeLabel, utcLabel };
     });
   }, [history, windowHrs]);
@@ -171,35 +175,52 @@ export default function TelemetryChart({
       : undefined;
 
   return (
-    <div className="ops-panel flex flex-1 flex-col rounded-2xl p-5">
+    <div className="ops-panel ops-panel-3d flex flex-1 flex-col rounded-2xl p-5">
       <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <div>
-          <h3 className="text-xs font-semibold tracking-[0.14em] text-slate-200">
-            SOLAR WIND TELEMETRY TRENDS
-          </h3>
+          <div className="flex items-center gap-2">
+            <h3 className="text-xs font-semibold tracking-wider text-slate-200 uppercase">
+              Solar Wind Telemetry
+            </h3>
+            <span className="rounded border border-slate-800 bg-slate-950/80 px-2 py-0.5 text-[10px] font-medium text-slate-400">
+              {chartMode === "dual"
+                ? "Bz & Wind Coupling"
+                : `${cfg.label} (${cfg.unit})`}
+            </span>
+          </div>
           <p className="mt-0.5 text-[11px] text-slate-400">
-            {dualOverlay
-              ? "L1 Coupling Overlay · IMF Bz (nT) vs Solar Wind Speed (km/s)"
-              : `L1 OMNI-equivalent cadence · ${cfg.label} (${cfg.unit})`}
+            L1 OMNI cadence time series
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setDualOverlay((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[10px] font-semibold tracking-wider transition ${
-              dualOverlay
-                ? "border-sky-400/50 bg-sky-500/20 text-sky-200"
-                : "border-slate-800 bg-slate-950/80 text-slate-400 hover:text-slate-200"
-            }`}
-            title="Compare IMF Bz and Solar Wind Speed on dual axes"
-          >
-            <Layers2 className="h-3.5 w-3.5" />
-            <span>COUPLING DUAL</span>
-          </button>
+          {/* Chart Mode Switcher */}
+          <div className="ops-inset flex gap-0.5 rounded-lg p-1">
+            {(
+              [
+                { id: "area", label: "Area", Icon: AreaIcon },
+                { id: "bars", label: "Bars", Icon: BarChart3 },
+                { id: "dual", label: "Dual", Icon: Layers2 },
+              ] as const
+            ).map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setChartMode(id)}
+                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-semibold transition ${
+                  chartMode === id
+                    ? "bg-sky-500/20 text-sky-200 ring-1 ring-sky-400/40"
+                    : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                <Icon className="h-3 w-3" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
 
-          <div className="flex gap-1 rounded-lg border border-slate-800 bg-slate-950/80 p-1">
+          {/* Window Hours */}
+          <div className="ops-inset flex gap-0.5 rounded-lg p-1">
             {([6, 12, 24] as WindowHours[]).map((hrs) => (
               <button
                 key={hrs}
@@ -207,7 +228,7 @@ export default function TelemetryChart({
                 onClick={() => setWindowHrs(hrs)}
                 className={`rounded-md px-2 py-1 text-[10px] font-semibold transition ${
                   windowHrs === hrs
-                    ? "bg-sky-500/20 text-sky-200 ring-1 ring-sky-400/40"
+                    ? "bg-slate-800 text-white ring-1 ring-slate-600/80"
                     : "text-slate-500 hover:text-slate-300"
                 }`}
               >
@@ -216,8 +237,8 @@ export default function TelemetryChart({
             ))}
           </div>
 
-          {!dualOverlay && (
-            <div className="flex flex-wrap gap-1 rounded-lg border border-slate-800 bg-slate-950/80 p-1">
+          {chartMode !== "dual" && (
+            <div className="ops-inset flex flex-wrap gap-0.5 rounded-lg p-1">
               {(Object.keys(METRICS) as MetricKey[]).map((key) => {
                 const active = selectedMetric === key;
                 return (
@@ -240,19 +261,19 @@ export default function TelemetryChart({
         </div>
       </div>
 
-      {stats && !dualOverlay && (
+      {stats && chartMode !== "dual" && (
         <div className="mt-3.5 flex flex-wrap gap-2 text-[11px] tabular-nums">
-          <span className="rounded-md border border-slate-800/80 bg-slate-950/60 px-2.5 py-1 text-slate-400">
-            MIN <strong className="ml-1 text-slate-200">{stats.min.toFixed(2)}</strong>
+          <span className="ops-inset rounded-md px-2.5 py-1 text-slate-400">
+            Min <strong className="ml-1 text-slate-200">{stats.min.toFixed(2)}</strong>
           </span>
-          <span className="rounded-md border border-slate-800/80 bg-slate-950/60 px-2.5 py-1 text-slate-400">
-            AVG <strong className="ml-1 text-slate-200">{stats.avg.toFixed(2)}</strong>
+          <span className="ops-inset rounded-md px-2.5 py-1 text-slate-400">
+            Avg <strong className="ml-1 text-slate-200">{stats.avg.toFixed(2)}</strong>
           </span>
-          <span className="rounded-md border border-slate-800/80 bg-slate-950/60 px-2.5 py-1 text-slate-400">
-            PEAK <strong className="ml-1 text-slate-200">{stats.max.toFixed(2)}</strong>
+          <span className="ops-inset rounded-md px-2.5 py-1 text-slate-400">
+            Peak <strong className="ml-1 text-slate-200">{stats.max.toFixed(2)}</strong>
           </span>
-          <span className="rounded-md border border-slate-800/80 bg-slate-950/60 px-2.5 py-1 text-slate-400">
-            LATEST{" "}
+          <span className="ops-inset rounded-md px-2.5 py-1 text-slate-400">
+            Latest{" "}
             <strong className="ml-1 text-white">
               {stats.latest.toFixed(2)} {cfg.unit}
             </strong>
@@ -260,26 +281,26 @@ export default function TelemetryChart({
         </div>
       )}
 
-      <div className="mt-4 min-h-[320px] w-full flex-1">
+      <div className="mt-4 min-h-[300px] w-full flex-1">
         {chartData.length === 0 ? (
           <div className="flex h-full items-center justify-center text-xs text-slate-500">
             No history available yet.
           </div>
-        ) : dualOverlay ? (
-          <ResponsiveContainer width="100%" height="100%" minHeight={320}>
+        ) : chartMode === "dual" ? (
+          <ResponsiveContainer width="100%" height="100%" minHeight={300}>
             <ComposedChart
               data={chartData}
-              margin={{ top: 14, right: 8, left: -12, bottom: 0 }}
+              margin={{ top: 18, right: 16, left: -12, bottom: 2 }}
             >
               <defs>
                 <linearGradient id="grad-dual-bz" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#10b981" stopOpacity={0.34} />
+                  <stop offset="5%" stopColor="#10b981" stopOpacity={0.35} />
                   <stop offset="95%" stopColor="#10b981" stopOpacity={0.02} />
                 </linearGradient>
               </defs>
               <CartesianGrid
                 strokeDasharray="3 3"
-                stroke="rgba(148, 163, 184, 0.09)"
+                stroke="rgba(148, 163, 184, 0.08)"
                 vertical={false}
               />
               <XAxis
@@ -302,7 +323,7 @@ export default function TelemetryChart({
                 tick={{ fill: "#38bdf8", fontSize: 10 }}
                 axisLine={false}
                 tickLine={false}
-                width={46}
+                width={44}
               />
               <Tooltip
                 content={
@@ -326,6 +347,13 @@ export default function TelemetryChart({
                   stroke="#f43f5e"
                   strokeDasharray="4 4"
                   strokeWidth={1.3}
+                  label={{
+                    position: "insideTopRight",
+                    value: "NOW",
+                    fill: "#f43f5e",
+                    fontSize: 10,
+                    offset: 6,
+                  }}
                 />
               )}
               <Area
@@ -348,11 +376,77 @@ export default function TelemetryChart({
               />
             </ComposedChart>
           </ResponsiveContainer>
+        ) : chartMode === "bars" ? (
+          <ResponsiveContainer width="100%" height="100%" minHeight={300}>
+            <BarChart
+              data={chartData}
+              margin={{ top: 18, right: 24, left: -12, bottom: 2 }}
+            >
+              <defs>
+                <linearGradient
+                  id={`bar-${selectedMetric}`}
+                  x1="0"
+                  y1="0"
+                  x2="0"
+                  y2="1"
+                >
+                  <stop offset="0%" stopColor={cfg.stroke} stopOpacity={0.95} />
+                  <stop offset="100%" stopColor={cfg.stroke} stopOpacity={0.3} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid
+                strokeDasharray="3 3"
+                stroke="rgba(148, 163, 184, 0.08)"
+                vertical={false}
+              />
+              <XAxis
+                dataKey="localTimeLabel"
+                tick={{ fill: "#64748b", fontSize: 10 }}
+                axisLine={{ stroke: "rgba(148, 163, 184, 0.15)" }}
+                tickLine={false}
+                minTickGap={28}
+              />
+              <YAxis
+                tick={{ fill: "#64748b", fontSize: 10 }}
+                axisLine={false}
+                tickLine={false}
+                width={48}
+              />
+              <Tooltip
+                content={
+                  <CustomTelemetryTooltip
+                    singleMetric={selectedMetric}
+                    dualMode={false}
+                  />
+                }
+              />
+              {cfg.refLine && (
+                <ReferenceLine
+                  y={cfg.refLine.y}
+                  stroke={cfg.refLine.color}
+                  strokeDasharray="4 4"
+                  strokeOpacity={0.65}
+                  label={{
+                    value: cfg.refLine.label,
+                    position: "insideTopLeft",
+                    fill: cfg.refLine.color,
+                    fontSize: 10,
+                  }}
+                />
+              )}
+              <Bar
+                dataKey={selectedMetric}
+                fill={`url(#bar-${selectedMetric})`}
+                radius={[4, 4, 0, 0]}
+                isAnimationActive={false}
+              />
+            </BarChart>
+          </ResponsiveContainer>
         ) : (
-          <ResponsiveContainer width="100%" height="100%" minHeight={320}>
+          <ResponsiveContainer width="100%" height="100%" minHeight={300}>
             <AreaChart
               data={chartData}
-              margin={{ top: 14, right: 16, left: -12, bottom: 0 }}
+              margin={{ top: 18, right: 28, left: -12, bottom: 2 }}
             >
               <defs>
                 <linearGradient
@@ -362,13 +456,13 @@ export default function TelemetryChart({
                   x2="0"
                   y2="1"
                 >
-                  <stop offset="5%" stopColor={cfg.stroke} stopOpacity={0.42} />
+                  <stop offset="5%" stopColor={cfg.stroke} stopOpacity={0.44} />
                   <stop offset="95%" stopColor={cfg.stroke} stopOpacity={0.02} />
                 </linearGradient>
               </defs>
               <CartesianGrid
                 strokeDasharray="3 3"
-                stroke="rgba(148, 163, 184, 0.09)"
+                stroke="rgba(148, 163, 184, 0.08)"
                 vertical={false}
               />
               <XAxis
@@ -413,11 +507,11 @@ export default function TelemetryChart({
                   strokeDasharray="4 4"
                   strokeWidth={1.4}
                   label={{
-                    position: "insideTopLeft",
+                    position: "insideTopRight",
                     value: "NOW",
                     fill: "#f43f5e",
                     fontSize: 10,
-                    offset: 8,
+                    offset: 6,
                   }}
                 />
               )}
