@@ -323,7 +323,7 @@ const ATMO_FRAG = `
     vec3 L = normalize(uSunPos - vWorldPos);
 
     // BackSide outer Rayleigh shell: brightest right at Earth's horizon, fading to zero at outer rim
-    float radial = clamp(-dot(N, V) / 0.42, 0.0, 1.0);
+    float radial = clamp(-dot(N, V) / 0.40, 0.0, 1.0);
     float rim = pow(radial, 2.2);
     float sunFacing = smoothstep(-0.3, 0.45, dot(N, L));
     float alpha = rim * (0.06 + 0.94 * sunFacing);
@@ -449,7 +449,7 @@ export default function SpaceCosmosWebGL({
     const scene = new THREE.Scene();
 
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 200);
-    camera.position.set(-0.9, 1.05, 7.6);
+    camera.position.set(-0.85, 1.05, 9.2);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -468,7 +468,7 @@ export default function SpaceCosmosWebGL({
     controls.dampingFactor = 0.06;
     controls.enableZoom = false; // Keep vertical page scroll smooth
     controls.enablePan = false;
-    controls.target.set(-0.75, 0.04, 0.15);
+    controls.target.set(-0.85, 0.05, -0.4);
 
     const onControlStart = () => setInteracted(true);
     controls.addEventListener("start", onControlStart);
@@ -552,7 +552,7 @@ export default function SpaceCosmosWebGL({
     scene.add(starField);
 
     // 2. Sun Group (Core + Volumetric BackSide Corona + Soft Halo Sprite)
-    const sunPos = new THREE.Vector3(0.18, 0.08, 0.35);
+    const sunPos = new THREE.Vector3(-0.15, 0.14, 0.2);
     const sunGroup = new THREE.Group();
     sunGroup.position.copy(sunPos);
     scene.add(sunGroup);
@@ -566,7 +566,7 @@ export default function SpaceCosmosWebGL({
         uFlareProb: { value: 0.1 },
       },
     });
-    const sunMesh = new THREE.Mesh(new THREE.SphereGeometry(1.12, 72, 72), sunMat);
+    const sunMesh = new THREE.Mesh(new THREE.SphereGeometry(1.22, 72, 72), sunMat);
     sunGroup.add(sunMesh);
 
     const coronaMat = new THREE.ShaderMaterial({
@@ -581,31 +581,31 @@ export default function SpaceCosmosWebGL({
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    const coronaMesh = new THREE.Mesh(new THREE.SphereGeometry(1.42, 64, 64), coronaMat);
+    const coronaMesh = new THREE.Mesh(new THREE.SphereGeometry(1.52, 64, 64), coronaMat);
     sunGroup.add(coronaMesh);
 
     const haloSpriteMat = new THREE.SpriteMaterial({
       map: glowSpriteTex,
       color: 0xffa040,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.68,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
     const haloSprite = new THREE.Sprite(haloSpriteMat);
-    haloSprite.scale.set(5.4, 5.4, 1);
+    haloSprite.scale.set(5.8, 5.8, 1);
     sunGroup.add(haloSprite);
 
-    // 3. Elliptical Solar-Terrestrial Orbit Path
-    const orbitA = 2.48;
-    const orbitB = 1.56;
+    // 3. Wide Elliptical Solar-Terrestrial Orbit Path
+    const orbitA = 4.4;
+    const orbitB = 2.8;
     const orbitPoints: THREE.Vector3[] = [];
-    for (let i = 0; i <= 128; i++) {
-      const a = (i / 128) * Math.PI * 2;
+    for (let i = 0; i <= 160; i++) {
+      const a = (i / 160) * Math.PI * 2;
       orbitPoints.push(
         new THREE.Vector3(
           sunPos.x + Math.cos(a) * orbitA,
-          sunPos.y + Math.sin(a) * -0.18,
+          sunPos.y + Math.sin(a) * -0.22,
           sunPos.z + Math.sin(a) * orbitB
         )
       );
@@ -614,12 +614,12 @@ export default function SpaceCosmosWebGL({
     const orbitMat = new THREE.LineBasicMaterial({
       color: 0xf59e0b,
       transparent: true,
-      opacity: 0.28,
+      opacity: 0.2,
     });
     const orbitLine = new THREE.LineLoop(orbitGeo, orbitMat);
     scene.add(orbitLine);
 
-    // 4. Photorealistic 4-Layer Earth Group (23.4 deg Axial Tilt)
+    // 4. Photorealistic 4-Layer Earth Group (proportional planet scale & 23.4 deg Axial Tilt)
     const earthGroup = new THREE.Group();
     scene.add(earthGroup);
 
@@ -641,7 +641,7 @@ export default function SpaceCosmosWebGL({
       },
     });
     const earthSurface = new THREE.Mesh(
-      new THREE.SphereGeometry(0.54, 72, 72),
+      new THREE.SphereGeometry(0.3, 72, 72),
       earthSurfaceMat
     );
     earthTilt.add(earthSurface);
@@ -658,7 +658,7 @@ export default function SpaceCosmosWebGL({
       depthWrite: false,
     });
     const earthClouds = new THREE.Mesh(
-      new THREE.SphereGeometry(0.548, 64, 64),
+      new THREE.SphereGeometry(0.305, 64, 64),
       earthCloudsMat
     );
     earthTilt.add(earthClouds);
@@ -675,7 +675,7 @@ export default function SpaceCosmosWebGL({
       depthWrite: false,
     });
     const earthAtmo = new THREE.Mesh(
-      new THREE.SphereGeometry(0.582, 64, 64),
+      new THREE.SphereGeometry(0.326, 64, 64),
       earthAtmoMat
     );
     earthTilt.add(earthAtmo);
@@ -693,24 +693,24 @@ export default function SpaceCosmosWebGL({
       depthWrite: false,
     });
     const earthAurora = new THREE.Mesh(
-      new THREE.SphereGeometry(0.556, 64, 64),
+      new THREE.SphereGeometry(0.309, 64, 64),
       earthAuroraMat
     );
     earthTilt.add(earthAurora);
 
-    // 5. Magnetopause Bow Shock Ribs around Earth
+    // 5. Magnetopause Bow Shock Ribs scaled cleanly to Earth
     const bowShockGroup = new THREE.Group();
     earthGroup.add(bowShockGroup);
     const bowRibsMat = new THREE.LineBasicMaterial({
       color: 0x38bdf8,
       transparent: true,
-      opacity: 0.25,
+      opacity: 0.28,
     });
     for (const phi of [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5]) {
       const pts: THREE.Vector3[] = [];
       for (let s = 0; s <= 20; s++) {
-        const r = (s / 20) * 0.92;
-        const forward = 0.8 - r * r * 1.25;
+        const r = (s / 20) * 0.52;
+        const forward = 0.45 - r * r * 2.1;
         pts.push(
           new THREE.Vector3(-forward, Math.cos(phi) * r, Math.sin(phi) * r)
         );
@@ -723,17 +723,17 @@ export default function SpaceCosmosWebGL({
     const l1Group = new THREE.Group();
     scene.add(l1Group);
     const l1Core = new THREE.Mesh(
-      new THREE.SphereGeometry(0.036, 16, 16),
+      new THREE.SphereGeometry(0.024, 16, 16),
       new THREE.MeshBasicMaterial({ color: 0xe0f2fe })
     );
     l1Group.add(l1Core);
     const l1Ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.06, 0.08, 32),
+      new THREE.RingGeometry(0.042, 0.056, 32),
       new THREE.MeshBasicMaterial({
         color: 0x38bdf8,
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.7,
+        opacity: 0.72,
       })
     );
     l1Group.add(l1Ring);
@@ -744,27 +744,27 @@ export default function SpaceCosmosWebGL({
     ]);
     const linkMat = new THREE.LineDashedMaterial({
       color: 0x38bdf8,
-      dashSize: 0.09,
-      gapSize: 0.07,
+      dashSize: 0.07,
+      gapSize: 0.06,
       transparent: true,
-      opacity: 0.45,
+      opacity: 0.48,
     });
     const linkLine = new THREE.Line(linkGeo, linkMat);
     scene.add(linkLine);
 
-    // 7. Solar Wind Particle Stream
-    const windCount = 120;
+    // 7. Solar Wind Particle Stream across wide Sun-Earth corridor
+    const windCount = 150;
     const windProgress = Float32Array.from({ length: windCount }, () => Math.random());
     const windSpread = Array.from({ length: windCount }, () => ({
-      lat: (Math.random() - 0.5) * 1.2,
-      lon: (Math.random() - 0.5) * 1.2,
+      lat: (Math.random() - 0.5) * 1.15,
+      lon: (Math.random() - 0.5) * 1.15,
       mul: 0.75 + Math.random() * 0.65,
     }));
     const windPos = new Float32Array(windCount * 3);
     const windGeo = new THREE.BufferGeometry();
     windGeo.setAttribute("position", new THREE.BufferAttribute(windPos, 3));
     const windMat = new THREE.PointsMaterial({
-      size: 0.065,
+      size: 0.048,
       map: particleTex,
       color: 0xfbbf24,
       transparent: true,
@@ -795,8 +795,8 @@ export default function SpaceCosmosWebGL({
     let lastReset = resetTriggerRef.current;
     let isGliding = true;
 
-    const goalTarget = new THREE.Vector3(-0.78, 0.04, 0.15);
-    const goalCameraOffset = new THREE.Vector3(-0.08, 1.0, 7.6);
+    const goalTarget = new THREE.Vector3(-0.85, 0.05, -0.4);
+    const goalCameraOffset = new THREE.Vector3(0.0, 1.0, 9.6);
 
     const animate = (now: number) => {
       const dt = Math.min(0.05, (now - lastTs) / 1000);
@@ -813,11 +813,11 @@ export default function SpaceCosmosWebGL({
         zenMode: curZen,
       } = metricsRef.current;
 
-      // Gentle orbital motion starting in a crisp ~60% sunlit / ~40% nightside phase well inside viewport
-      const orbitAngle = -0.26 + Math.sin(elapsed * 0.045) * 0.1;
+      // Gentle orbital motion starting at wide ~4.1-unit separation in a ~60% sunlit gibbous phase
+      const orbitAngle = -0.52 + Math.sin(elapsed * 0.035) * 0.08;
       const earthPos = new THREE.Vector3(
         sunPos.x + Math.cos(orbitAngle) * orbitA,
-        sunPos.y + Math.sin(orbitAngle) * -0.18,
+        sunPos.y + Math.sin(orbitAngle) * -0.22,
         sunPos.z + Math.sin(orbitAngle) * orbitB
       );
       earthGroup.position.copy(earthPos);
@@ -850,8 +850,8 @@ export default function SpaceCosmosWebGL({
       bowShockGroup.scale.setScalar(bowCompression);
       bowRibsMat.color.setHex(curKp >= 5 ? 0xf43f5e : 0x38bdf8);
 
-      // Position L1 Sentinel between Sun & Earth
-      const l1Pos = new THREE.Vector3().lerpVectors(sunPos, earthPos, 0.72);
+      // Position L1 Sentinel ahead of Earth's magnetosphere along the Sun-Earth line
+      const l1Pos = new THREE.Vector3().lerpVectors(sunPos, earthPos, 0.84);
       l1Group.position.copy(l1Pos);
       l1Ring.lookAt(camera.position);
 
@@ -863,20 +863,20 @@ export default function SpaceCosmosWebGL({
 
       // Update solar wind particle stream
       const streamDir = new THREE.Vector3().subVectors(earthPos, sunPos);
-      const windSpeedNorm = (Math.max(250, curSpeed) / 420) * 0.25;
+      const windSpeedNorm = (Math.max(250, curSpeed) / 420) * 0.22;
       windMat.color.setHex(curBz <= -6 ? 0xf43f5e : curBz <= -2 ? 0xfb923c : 0xfbbf24);
 
       const windPosAttr = windGeo.getAttribute("position") as THREE.BufferAttribute;
       for (let i = 0; i < windCount; i++) {
         windProgress[i] += dt * windSpeedNorm * windSpread[i].mul;
-        if (windProgress[i] > 0.94) windProgress[i] = 0.28;
+        if (windProgress[i] > 0.94) windProgress[i] = 0.26;
         const t = windProgress[i];
-        const spread = 0.16 + t * 0.36;
+        const spread = 0.14 + t * 0.32;
         windPosAttr.setXYZ(
           i,
-          sunPos.x + streamDir.x * t + windSpread[i].lat * spread * 0.25,
+          sunPos.x + streamDir.x * t + windSpread[i].lat * spread * 0.22,
           sunPos.y + streamDir.y * t + Math.sin(t * 7 + windSpread[i].lon * 5) * 0.08,
-          sunPos.z + streamDir.z * t + windSpread[i].lon * spread * 0.25
+          sunPos.z + streamDir.z * t + windSpread[i].lon * spread * 0.22
         );
       }
       windPosAttr.needsUpdate = true;
@@ -895,25 +895,25 @@ export default function SpaceCosmosWebGL({
 
       if (curPreset === "heliosphere") {
         goalTarget.set(
-          curZen ? sunPos.x + 0.95 : -0.78,
-          0.04,
-          0.0
+          curZen ? sunPos.x + 1.55 : -0.85,
+          0.05,
+          -0.4
         );
-        goalCameraOffset.set(0.05, 0.95, (curZen ? 6.6 : 7.8) / zoomMulRef.current);
+        goalCameraOffset.set(0.0, 1.0, (curZen ? 8.2 : 9.6) / zoomMulRef.current);
       } else if (curPreset === "sun") {
         goalTarget.set(
-          curZen ? sunPos.x : sunPos.x - 0.92,
+          curZen ? sunPos.x : sunPos.x - 1.0,
           sunPos.y,
           sunPos.z
         );
-        goalCameraOffset.set(0.0, 0.2, 3.35 / zoomMulRef.current);
+        goalCameraOffset.set(0.0, 0.22, 3.65 / zoomMulRef.current);
       } else {
         goalTarget.set(
-          curZen ? earthPos.x : earthPos.x - 0.58,
+          curZen ? earthPos.x : earthPos.x - 0.34,
           earthPos.y,
           earthPos.z
         );
-        goalCameraOffset.set(-0.22, 0.28, 2.2 / zoomMulRef.current);
+        goalCameraOffset.set(-0.14, 0.16, 1.28 / zoomMulRef.current);
       }
 
       if (isGliding) {
