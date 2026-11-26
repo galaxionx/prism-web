@@ -2,10 +2,24 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronRight, Radio, Layers, Activity } from "lucide-react";
+import {
+  ArrowRight,
+  ChevronRight,
+  ChevronDown,
+  Radio,
+  Layers,
+  Activity,
+  Sun,
+  Globe,
+  Orbit,
+  Eye,
+  EyeOff,
+} from "lucide-react";
 import { API_BASE } from "@/hooks/useSpaceWeatherData";
 import { ForecastData, FlareData, TelemetryData } from "@/types";
-import SolarSystemHero3D from "@/components/SolarSystemHero3D";
+import SpaceCosmosWebGL, {
+  CosmosCameraPreset,
+} from "@/components/SpaceCosmosWebGL";
 import {
   GeomagneticShieldIcon,
   SolarFlareIcon,
@@ -20,6 +34,7 @@ interface LiveSnapshot {
   kpPeak: number | null;
   flowSpeed: number | null;
   bzGse: number | null;
+  pDyn: number | null;
   flareProb: number | null;
 }
 
@@ -29,8 +44,13 @@ export default function LandingPage() {
     kpPeak: null,
     flowSpeed: null,
     bzGse: null,
+    pDyn: null,
     flareProb: null,
   });
+
+  const [cameraPreset, setCameraPreset] =
+    useState<CosmosCameraPreset>("heliosphere");
+  const [zenMode, setZenMode] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -49,12 +69,16 @@ export default function LandingPage() {
         if (!active) return;
 
         const telem = telemJson?.telemetry as TelemetryData | null;
-        const kpPeak = Math.max(forecastJson?.kp_3h ?? 0, forecastJson?.kp_6h ?? 0);
+        const kpPeak = Math.max(
+          forecastJson?.kp_3h ?? 0,
+          forecastJson?.kp_6h ?? 0
+        );
         setSnapshot({
           online: true,
           kpPeak,
           flowSpeed: telem?.flow_speed ?? null,
           bzGse: telem?.bz_gse ?? null,
+          pDyn: telem?.p_dyn ?? null,
           flareProb: flareJson?.flare_probability ?? null,
         });
       } catch {
@@ -74,47 +98,74 @@ export default function LandingPage() {
   }, []);
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden">
-      {/* Subtle PRISM Brand Solar & Atmospheric Glow */}
-      <div className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_70%_45%_at_18%_10%,rgba(245,158,11,0.11),transparent_65%),radial-gradient(ellipse_60%_45%_at_85%_15%,rgba(56,189,248,0.11),transparent_65%)]" />
-
-      {/* Top Navigation */}
-      <header className="mx-auto flex max-w-[1320px] items-center justify-between px-5 py-5 sm:px-8">
-        <Link href="/" className="flex items-center gap-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/prism-logo.png"
-            alt="PRISM Predictive Risk & Intelligence for Space Monitoring"
-            className="h-12 w-auto object-contain drop-shadow-[0_6px_18px_rgba(245,158,11,0.25)] sm:h-14"
+    <div className="relative min-h-screen overflow-x-hidden bg-[#02050d]">
+      {/* FULL-SCREEN 3D REALISTIC COSMOS HERO */}
+      <section className="relative h-[100dvh] min-h-[680px] w-full overflow-hidden">
+        {/* Interactive 3D WebGL Sun, L1 Sentinel & Textured Earth */}
+        <div className="absolute inset-0">
+          <SpaceCosmosWebGL
+            kp={snapshot.kpPeak ?? 1.8}
+            flowSpeed={snapshot.flowSpeed ?? 390}
+            bz={snapshot.bzGse ?? -1.2}
+            pDyn={snapshot.pDyn ?? 0.9}
+            flareProb={snapshot.flareProb ?? 0.14}
+            preset={cameraPreset}
+            zenMode={zenMode}
+            onChangePreset={setCameraPreset}
           />
-        </Link>
+        </div>
 
-        <nav className="hidden items-center gap-7 text-xs font-medium tracking-wide text-slate-300 md:flex">
-          <a href="#snapshot" className="transition hover:text-amber-300">
-            Live Telemetry
-          </a>
-          <a href="#capabilities" className="transition hover:text-amber-300">
-            Intelligence Engines
-          </a>
-          <a href="#architecture" className="transition hover:text-amber-300">
-            Architecture
-          </a>
-        </nav>
+        {/* Directional readability scrim behind left text (does not block pointer drag!) */}
+        <div
+          className={`pointer-events-none absolute inset-y-0 left-0 z-10 w-full max-w-3xl bg-gradient-to-r from-[#02050d]/92 via-[#02050d]/55 to-transparent transition-opacity duration-500 ${
+            zenMode ? "opacity-0" : "opacity-100"
+          }`}
+        />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-32 bg-gradient-to-t from-[#02050d] to-transparent" />
 
-        <Link
-          href="/dashboard"
-          className="inline-flex items-center gap-2 rounded-xl border border-amber-400/40 bg-gradient-to-r from-amber-500/20 via-orange-500/15 to-sky-500/20 px-4 py-2.5 text-xs font-semibold tracking-wide text-white shadow-[0_10px_28px_-10px_rgba(245,158,11,0.45)] transition hover:border-amber-300/70 hover:brightness-110"
+        {/* Floating Glass Top Navigation */}
+        <header className="pointer-events-none relative z-20 mx-auto flex max-w-[1360px] items-center justify-between px-5 py-5 sm:px-8">
+          <Link
+            href="/"
+            className="pointer-events-auto flex items-center gap-3 rounded-xl"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/prism-logo.png"
+              alt="PRISM Predictive Risk & Intelligence for Space Monitoring"
+              className="h-12 w-auto object-contain drop-shadow-[0_6px_22px_rgba(245,158,11,0.3)] sm:h-14"
+            />
+          </Link>
+
+          <nav className="ops-inset pointer-events-auto hidden items-center gap-6 rounded-full px-5 py-2 text-xs font-medium tracking-wide text-slate-300 backdrop-blur-md md:flex">
+            <a href="#snapshot" className="transition hover:text-amber-300">
+              Live Telemetry
+            </a>
+            <a href="#capabilities" className="transition hover:text-amber-300">
+              Intelligence Engines
+            </a>
+            <a href="#architecture" className="transition hover:text-amber-300">
+              Architecture
+            </a>
+          </nav>
+
+          <Link
+            href="/dashboard"
+            className="pointer-events-auto inline-flex items-center gap-2 rounded-xl border border-amber-400/45 bg-slate-950/75 px-4 py-2.5 text-xs font-semibold tracking-wide text-white shadow-[0_10px_28px_-10px_rgba(245,158,11,0.45)] backdrop-blur-md transition hover:border-amber-300/80 hover:bg-amber-500/15"
+          >
+            <span>Launch Console</span>
+            <ArrowRight className="h-3.5 w-3.5 text-amber-300" />
+          </Link>
+        </header>
+
+        {/* Floating Left Hero Typography */}
+        <div
+          className={`pointer-events-none relative z-20 mx-auto flex h-[calc(100%-150px)] max-w-[1360px] items-center px-5 sm:px-8 transition-all duration-500 ${
+            zenMode ? "translate-y-4 opacity-0" : "translate-y-0 opacity-100"
+          }`}
         >
-          <span>Launch Console</span>
-          <ArrowRight className="h-3.5 w-3.5 text-amber-300" />
-        </Link>
-      </header>
-
-      <main className="mx-auto max-w-[1320px] px-5 pb-20 pt-6 sm:px-8 sm:pt-10">
-        {/* Hero Section */}
-        <section className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
-          <div className="space-y-6 lg:col-span-6">
-            <div className="inline-flex items-center gap-2.5 rounded-full border border-slate-800 bg-slate-950/80 px-3.5 py-1.5 text-[11px] font-medium text-slate-300">
+          <div className="max-w-xl space-y-6">
+            <div className="pointer-events-auto inline-flex items-center gap-2.5 rounded-full border border-slate-700/70 bg-slate-950/75 px-3.5 py-1.5 text-[11px] font-medium text-slate-200 backdrop-blur-md">
               <span
                 className={`h-2 w-2 rounded-full ${
                   snapshot.online
@@ -125,27 +176,27 @@ export default function LandingPage() {
               <span>
                 {snapshot.online
                   ? "Live Telemetry Stream Connected"
-                  : "Operational Space Weather Platform"}
+                  : "Interactive 3D Space Monitoring Platform"}
               </span>
             </div>
 
-            <h1 className="text-3xl leading-[1.12] font-bold tracking-tight text-white sm:text-5xl">
+            <h1 className="text-4xl leading-[1.08] font-bold tracking-tight text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)] sm:text-5xl lg:text-6xl">
               Predictive Risk &amp; Intelligence for{" "}
               <span className="bg-gradient-to-r from-amber-300 via-orange-400 to-sky-300 bg-clip-text text-transparent">
                 Space Monitoring
               </span>
             </h1>
 
-            <p className="max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
-              PRISM fuses L1 solar wind telemetry, Temporal Convolutional
-              Networks, and multi-spectral SDO imagery into a single operational
-              command surface for geomagnetic storms and solar flare forecasting.
+            <p className="max-w-lg text-sm leading-relaxed text-slate-200/90 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] sm:text-base">
+              Real-time geomagnetic storm forecasting via Temporal Convolutional
+              Networks and multi-spectral SDO solar flare vision, fused across
+              the Sun to L1 to Earth corridor.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="pointer-events-auto flex flex-wrap items-center gap-3 pt-1">
               <Link
                 href="/dashboard"
-                className="inline-flex items-center gap-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-6 py-3 text-sm font-semibold text-slate-950 shadow-[0_14px_34px_-10px_rgba(245,158,11,0.6)] transition hover:brightness-110"
+                className="inline-flex items-center gap-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-6 py-3 text-sm font-semibold text-slate-950 shadow-[0_14px_34px_-10px_rgba(245,158,11,0.65)] transition hover:brightness-110"
               >
                 <span>Open Live Dashboard</span>
                 <ArrowRight className="h-4 w-4" />
@@ -153,25 +204,89 @@ export default function LandingPage() {
 
               <a
                 href="#architecture"
-                className="ops-inset inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-medium text-slate-200 transition hover:border-slate-700 hover:text-white"
+                className="ops-inset inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-medium text-slate-200 backdrop-blur-md transition hover:border-slate-600 hover:text-white"
               >
                 <span>Explore Architecture</span>
                 <ChevronRight className="h-4 w-4 text-slate-400" />
               </a>
             </div>
           </div>
+        </div>
 
-          <div className="lg:col-span-6">
-            <SolarSystemHero3D
-              kp={snapshot.kpPeak ?? 1.4}
-              flareProb={snapshot.flareProb ?? 0.12}
-            />
+        {/* Bottom Interactive Camera Preset & Scroll Dock */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-5 z-20 mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-3 px-5 sm:px-8">
+          <div className="ops-inset pointer-events-auto flex flex-wrap items-center gap-1 rounded-xl p-1 backdrop-blur-md">
+            {(
+              [
+                { id: "heliosphere", label: "Heliosphere", Icon: Orbit },
+                { id: "sun", label: "Solar Disk", Icon: Sun },
+                { id: "earth", label: "Earth & Aurora", Icon: Globe },
+              ] as const
+            ).map(({ id, label, Icon }) => {
+              const active = cameraPreset === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setCameraPreset(id)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-medium transition ${
+                    active
+                      ? "bg-amber-500/20 text-amber-200 ring-1 ring-amber-400/50"
+                      : "text-slate-300 hover:bg-slate-900/70 hover:text-white"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+
+            <div className="mx-1 h-4 w-px bg-slate-800" />
+
+            <button
+              type="button"
+              onClick={() => setZenMode((v) => !v)}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-medium transition ${
+                zenMode
+                  ? "bg-sky-500/20 text-sky-200 ring-1 ring-sky-400/45"
+                  : "text-slate-300 hover:bg-slate-900/70 hover:text-white"
+              }`}
+              title="Toggle fullscreen unobstructed 3D cosmos view"
+            >
+              {zenMode ? (
+                <>
+                  <Eye className="h-3.5 w-3.5" />
+                  <span>Show UI</span>
+                </>
+              ) : (
+                <>
+                  <EyeOff className="h-3.5 w-3.5" />
+                  <span>Zen View</span>
+                </>
+              )}
+            </button>
           </div>
-        </section>
 
+          <div className="pointer-events-auto hidden items-center gap-3 sm:flex">
+            <span className="text-[11px] text-slate-400">
+              Drag anywhere in space to orbit
+            </span>
+            <a
+              href="#snapshot"
+              className="ops-inset inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-medium text-slate-200 backdrop-blur-md transition hover:border-slate-600 hover:text-white"
+            >
+              <span>Telemetry</span>
+              <ChevronDown className="h-3.5 w-3.5 text-amber-300" />
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* BELOW THE FOLD: LIVE TELEMETRY, DUAL ENGINES & PIPELINE */}
+      <main className="mx-auto max-w-[1320px] px-5 pb-20 pt-12 sm:px-8">
         {/* Live Telemetry Snapshot Bar */}
-        <section id="snapshot" className="mt-14">
-          <div className="mb-3 flex items-center justify-between">
+        <section id="snapshot">
+          <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-slate-400 uppercase">
               <Radio className="h-3.5 w-3.5 text-amber-400" />
               <span>Real Time Telemetry Snapshot</span>
@@ -189,10 +304,13 @@ export default function LandingPage() {
               {
                 label: "Peak Kp Forecast",
                 value:
-                  snapshot.kpPeak != null ? snapshot.kpPeak.toFixed(2) : "Standby",
+                  snapshot.kpPeak != null
+                    ? snapshot.kpPeak.toFixed(2)
+                    : "Standby",
                 sub: "3h and 6h Horizon",
                 tone: "text-emerald-300",
-                iconBg: "bg-emerald-500/12 text-emerald-300 border-emerald-400/30",
+                iconBg:
+                  "bg-emerald-500/12 text-emerald-300 border-emerald-400/30",
                 Icon: GeomagneticShieldIcon,
               },
               {
