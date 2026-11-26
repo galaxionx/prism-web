@@ -7,6 +7,9 @@ import {
   HistoryPoint,
   ForecastData,
   FlareData,
+  FlareDetailsData,
+  KpComparisonData,
+  SyncProgress,
   SystemStatus,
   PollIntervalSec,
   ScenarioMode,
@@ -21,6 +24,8 @@ function buildScenarioData(mode: Exclude<ScenarioMode, "live">): {
   history: HistoryPoint[];
   forecast: ForecastData;
   flare: FlareData;
+  kpComparison: KpComparisonData;
+  flareDetails: FlareDetailsData;
 } {
   const now = Date.now();
   const isSevere = mode === "severe";
@@ -51,7 +56,51 @@ function buildScenarioData(mode: Exclude<ScenarioMode, "live">): {
 
   const latest = history[history.length - 1];
 
+  const prism_3h = history.map((pt, idx) => {
+    const ramp = idx > 12 ? (idx - 12) / 11 : 0;
+    const base = isSevere ? 2.8 + ramp * 4.6 : 2.1 + ramp * 3.0;
+    return {
+      time_iso: pt.time_iso,
+      kp_pred: Number(Math.min(9, Math.max(0, base + Math.sin(idx * 0.4) * 0.35)).toFixed(2)),
+    };
+  });
+
+  const prism_6h = history.map((pt, idx) => {
+    const ramp = idx > 11 ? (idx - 11) / 12 : 0;
+    const base = isSevere ? 3.2 + ramp * 5.0 : 2.4 + ramp * 3.4;
+    return {
+      time_iso: pt.time_iso,
+      kp_pred: Number(Math.min(9, Math.max(0, base + Math.cos(idx * 0.35) * 0.3)).toFixed(2)),
+    };
+  });
+
+  const noaa_kp = history
+    .filter((_, idx) => idx % 3 === 0)
+    .map((pt, idx) => {
+      const val = prism_3h[Math.min(prism_3h.length - 1, idx * 3)].kp_pred - 0.3;
+      return {
+        time_iso: pt.time_iso,
+        kp: Number(Math.max(0.33, val).toFixed(2)),
+        observed: idx < 6 ? "observed" : "estimated",
+        noaa_scale: val >= 7 ? "G3" : val >= 5 ? "G1" : null,
+      };
+    });
+
   if (isSevere) {
+    const flare: FlareData = {
+      timestamp: latest.time_iso,
+      flare_probability: 0.784,
+      cnn_vision_probability: 0.692,
+      risk_level: "HIGH (X-Class Potential)",
+      high_threshold: 0.555,
+      mx_flares_24h: 3,
+      mx_flares_72h: 7,
+      bz_p995: 0.91,
+      pil_shear_max: 0.96,
+      goes_feed_status: "OK",
+      model_version: "v2.5-hybrid-calibrated",
+    };
+
     return {
       alertData: {
         time: latest.time_iso,
@@ -65,24 +114,79 @@ function buildScenarioData(mode: Exclude<ScenarioMode, "live">): {
         bz_gse: latest.bz_gse,
         p_dyn: latest.p_dyn,
         bt: latest.bt,
+        proton_density: 16.4,
+        by_gsm: -4.2,
       },
       history,
       forecast: { kp_3h: 7.4, kp_6h: 8.2 },
-      flare: {
-        timestamp: latest.time_iso,
-        flare_probability: 0.784,
-        cnn_vision_probability: 0.692,
-        risk_level: "HIGH (X-Class Potential)",
-        high_threshold: 0.555,
-        mx_flares_24h: 3,
-        mx_flares_72h: 7,
-        bz_p995: 0.91,
-        pil_shear_max: 0.96,
-        goes_feed_status: "OK",
-        model_version: "v2.5-hybrid-calibrated",
+      flare,
+      kpComparison: {
+        prism_3h,
+        prism_6h,
+        noaa_kp,
+        fused_alerts: [{ time_iso: latest.time_iso, storm_alert_fused: "SEVERE" }],
+      },
+      flareDetails: {
+        ...flare,
+        holdout_metrics: { roc_auc: 0.8097, tss: 0.5471 },
+        physics: {
+          euv_p99: 0.89,
+          euv_p995: 0.94,
+          bz_p995: 0.91,
+          pil_max: 0.96,
+          pil_p998: 0.92,
+        },
+        persistence: {
+          mx_cnt_24h: 3,
+          mx_cnt_72h: 7,
+          x_cnt_72h: 2,
+          decay_recency: 0.88,
+          max_score_24h: 2.24,
+        },
+        contributions: {
+          bz_p995: 0.74,
+          euv_p995: 0.58,
+          decay_recency: 0.52,
+          mx_cnt_72h: 0.44,
+          pil_sum_log: 0.36,
+        },
+        recent_events: [
+          {
+            begin_time: new Date(now - 2 * 3600_000).toISOString(),
+            class_type: "X1.7",
+            is_x: true,
+            score: 2.23,
+          },
+          {
+            begin_time: new Date(now - 9 * 3600_000).toISOString(),
+            class_type: "M6.4",
+            is_x: false,
+            score: 1.81,
+          },
+          {
+            begin_time: new Date(now - 19 * 3600_000).toISOString(),
+            class_type: "M3.2",
+            is_x: false,
+            score: 1.51,
+          },
+        ],
       },
     };
   }
+
+  const flare: FlareData = {
+    timestamp: latest.time_iso,
+    flare_probability: 0.428,
+    cnn_vision_probability: 0.365,
+    risk_level: "ELEVATED (M-Class Watch)",
+    high_threshold: 0.555,
+    mx_flares_24h: 1,
+    mx_flares_72h: 3,
+    bz_p995: 0.76,
+    pil_shear_max: 0.84,
+    goes_feed_status: "OK",
+    model_version: "v2.5-hybrid-calibrated",
+  };
 
   return {
     alertData: {
@@ -97,21 +201,56 @@ function buildScenarioData(mode: Exclude<ScenarioMode, "live">): {
       bz_gse: latest.bz_gse,
       p_dyn: latest.p_dyn,
       bt: latest.bt,
+      proton_density: 8.6,
+      by_gsm: 2.1,
     },
     history,
     forecast: { kp_3h: 5.1, kp_6h: 5.8 },
-    flare: {
-      timestamp: latest.time_iso,
-      flare_probability: 0.428,
-      cnn_vision_probability: 0.365,
-      risk_level: "ELEVATED (M-Class Watch)",
-      high_threshold: 0.555,
-      mx_flares_24h: 1,
-      mx_flares_72h: 3,
-      bz_p995: 0.76,
-      pil_shear_max: 0.84,
-      goes_feed_status: "OK",
-      model_version: "v2.5-hybrid-calibrated",
+    flare,
+    kpComparison: {
+      prism_3h,
+      prism_6h,
+      noaa_kp,
+      fused_alerts: [{ time_iso: latest.time_iso, storm_alert_fused: "WATCH" }],
+    },
+    flareDetails: {
+      ...flare,
+      holdout_metrics: { roc_auc: 0.8097, tss: 0.5471 },
+      physics: {
+        euv_p99: 0.78,
+        euv_p995: 0.83,
+        bz_p995: 0.76,
+        pil_max: 0.84,
+        pil_p998: 0.81,
+      },
+      persistence: {
+        mx_cnt_24h: 1,
+        mx_cnt_72h: 3,
+        x_cnt_72h: 0,
+        decay_recency: 0.61,
+        max_score_24h: 1.38,
+      },
+      contributions: {
+        bz_p995: 0.34,
+        decay_recency: 0.28,
+        euv_p995: 0.22,
+        mx_cnt_72h: 0.16,
+        pil_sum_log: 0.14,
+      },
+      recent_events: [
+        {
+          begin_time: new Date(now - 7 * 3600_000).toISOString(),
+          class_type: "M2.4",
+          is_x: false,
+          score: 1.38,
+        },
+        {
+          begin_time: new Date(now - 38 * 3600_000).toISOString(),
+          class_type: "M1.3",
+          is_x: false,
+          score: 1.11,
+        },
+      ],
     },
   };
 }
@@ -122,6 +261,9 @@ export function useSpaceWeatherData() {
   const [history, setHistory] = useState<HistoryPoint[]>([]);
   const [forecast, setForecast] = useState<ForecastData | null>(null);
   const [flare, setFlare] = useState<FlareData | null>(null);
+  const [kpComparison, setKpComparison] = useState<KpComparisonData | null>(null);
+  const [flareDetails, setFlareDetails] = useState<FlareDetailsData | null>(null);
+  const [syncProgress, setSyncProgress] = useState<SyncProgress | null>(null);
   const [systemStatus, setSystemStatus] =
     useState<SystemStatus["status"]>("ready");
   const [loading, setLoading] = useState(true);
@@ -134,11 +276,13 @@ export function useSpaceWeatherData() {
   const [pollIntervalSec, setPollIntervalSec] = useState<PollIntervalSec>(60);
   const [scenarioMode, setScenarioMode] = useState<ScenarioMode>("live");
   const isMountedRef = useRef(true);
+  const eventSourceRef = useRef<EventSource | null>(null);
 
   useEffect(() => {
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
+      eventSourceRef.current?.close();
     };
   }, []);
 
@@ -152,6 +296,8 @@ export function useSpaceWeatherData() {
         forecastRes,
         flareRes,
         statusRes,
+        compRes,
+        detailsRes,
       ] = await Promise.all([
         fetch(`${API_BASE}/api/alerts`, { cache: "no-store" }),
         fetch(`${API_BASE}/api/telemetry`, { cache: "no-store" }),
@@ -159,6 +305,8 @@ export function useSpaceWeatherData() {
         fetch(`${API_BASE}/api/forecast`, { cache: "no-store" }),
         fetch(`${API_BASE}/api/flare`, { cache: "no-store" }),
         fetch(`${API_BASE}/api/status`, { cache: "no-store" }),
+        fetch(`${API_BASE}/api/kp/comparison`, { cache: "no-store" }).catch(() => null),
+        fetch(`${API_BASE}/api/flare/details`, { cache: "no-store" }).catch(() => null),
       ]);
 
       const [
@@ -168,6 +316,8 @@ export function useSpaceWeatherData() {
         forecastJson,
         flareJson,
         statusJson,
+        compJson,
+        detailsJson,
       ] = await Promise.all([
         alertRes.json(),
         telemRes.json(),
@@ -175,6 +325,8 @@ export function useSpaceWeatherData() {
         forecastRes.json(),
         flareRes.json(),
         statusRes.json(),
+        compRes && compRes.ok ? compRes.json() : Promise.resolve(null),
+        detailsRes && detailsRes.ok ? detailsRes.json() : Promise.resolve(null),
       ]);
 
       if (!isMountedRef.current) return;
@@ -184,6 +336,8 @@ export function useSpaceWeatherData() {
       setHistory(Array.isArray(histJson.history) ? histJson.history : []);
       setForecast(forecastJson ?? null);
       setFlare(flareJson ?? null);
+      if (compJson) setKpComparison(compJson);
+      if (detailsJson) setFlareDetails(detailsJson);
       setSystemStatus(statusJson?.status === "updating" ? "updating" : "ready");
       setError(null);
       setLastSynced(new Date());
@@ -208,25 +362,93 @@ export function useSpaceWeatherData() {
     }
     setRefreshing(true);
     setSystemStatus("updating");
+    setSyncProgress({
+      running: true,
+      status: "running",
+      step: 0,
+      total_steps: 10,
+      current_step: "starting",
+      error: null,
+      last_completed_at: null,
+    });
+
     try {
       await fetch(`${API_BASE}/api/sync`, { method: "POST" });
 
-      // Poll /api/status every 3s until pipeline completes (max ~90s)
-      for (let i = 0; i < 30; i++) {
-        await new Promise((r) => setTimeout(r, 3000));
-        if (!isMountedRef.current) return;
-        const res = await fetch(`${API_BASE}/api/status`, { cache: "no-store" });
-        const json = await res.json();
-        if (json?.status === "ready") {
-          break;
+      eventSourceRef.current?.close();
+
+      await new Promise<void>((resolve) => {
+        if (typeof EventSource === "undefined") {
+          resolve();
+          return;
         }
-      }
+
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          es.close();
+          if (eventSourceRef.current === es) {
+            eventSourceRef.current = null;
+          }
+          resolve();
+        };
+
+        const es = new EventSource(`${API_BASE}/api/sync/stream`);
+        eventSourceRef.current = es;
+
+        const fallbackTimer = setTimeout(finish, 95_000);
+
+        es.onmessage = (evt) => {
+          try {
+            const payload = JSON.parse(evt.data) as SyncProgress;
+            if (!isMountedRef.current) {
+              clearTimeout(fallbackTimer);
+              finish();
+              return;
+            }
+            setSyncProgress(payload);
+            if (!payload.running && (payload.status === "ready" || payload.status === "error")) {
+              clearTimeout(fallbackTimer);
+              finish();
+            }
+          } catch {
+            // Ignore malformed chunk
+          }
+        };
+
+        es.onerror = async () => {
+          clearTimeout(fallbackTimer);
+          es.close();
+          if (eventSourceRef.current === es) {
+            eventSourceRef.current = null;
+          }
+          // Fallback status polling if SSE stream closes early
+          for (let i = 0; i < 30; i++) {
+            await new Promise((r) => setTimeout(r, 2500));
+            if (!isMountedRef.current) break;
+            try {
+              const res = await fetch(`${API_BASE}/api/status`, { cache: "no-store" });
+              const json = await res.json();
+              if (json?.status === "ready") break;
+            } catch {
+              break;
+            }
+          }
+          finish();
+        };
+      });
+
       await fetchData(true);
+      if (isMountedRef.current) {
+        setSyncProgress(null);
+      }
     } catch (err) {
       console.error("Manual sync failed:", err);
       if (isMountedRef.current) {
         setSystemStatus("offline");
         setRefreshing(false);
+        setSyncProgress(null);
       }
     }
   }, [fetchData, scenarioMode]);
@@ -261,6 +483,9 @@ export function useSpaceWeatherData() {
     history: scenarioSnapshot ? scenarioSnapshot.history : history,
     forecast: scenarioSnapshot ? scenarioSnapshot.forecast : forecast,
     flare: scenarioSnapshot ? scenarioSnapshot.flare : flare,
+    kpComparison: scenarioSnapshot ? scenarioSnapshot.kpComparison : kpComparison,
+    flareDetails: scenarioSnapshot ? scenarioSnapshot.flareDetails : flareDetails,
+    syncProgress,
     systemStatus: scenarioSnapshot ? "ready" : systemStatus,
     loading: scenarioSnapshot ? false : loading,
     refreshing,

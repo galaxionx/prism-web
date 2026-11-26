@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Sparkles } from "lucide-react";
+import { AlertTriangle, Sparkles, Bell, X } from "lucide-react";
 import { useSpaceWeatherData } from "@/hooks/useSpaceWeatherData";
+import { useAlertNotifications } from "@/hooks/useAlertNotifications";
 import { MetricKey } from "@/types";
 import Header from "@/components/Header";
 import MissionPulseBar from "@/components/MissionPulseBar";
@@ -10,6 +11,8 @@ import DualThreatHero from "@/components/DualThreatHero";
 import TelemetryGrid from "@/components/TelemetryGrid";
 import TelemetryChart from "@/components/TelemetryChart";
 import SolarObservatory from "@/components/SolarObservatory";
+import KpComparisonChart from "@/components/KpComparisonChart";
+import FlareEventsDrawer from "@/components/FlareEventsDrawer";
 
 export default function DashboardPage() {
   const {
@@ -18,6 +21,9 @@ export default function DashboardPage() {
     history,
     forecast,
     flare,
+    kpComparison,
+    flareDetails,
+    syncProgress,
     systemStatus,
     loading,
     refreshing,
@@ -33,6 +39,9 @@ export default function DashboardPage() {
     refetch,
   } = useSpaceWeatherData();
 
+  const { alertsEnabled, toggleAlerts, visibleToast, dismissToast } =
+    useAlertNotifications(alertData, flare);
+
   const [selectedMetric, setSelectedMetric] = useState<MetricKey>("bz_gse");
 
   return (
@@ -42,14 +51,71 @@ export default function DashboardPage() {
         telemetryTime={telemetry?.time}
         lastSynced={lastSynced}
         refreshing={refreshing}
+        syncProgress={syncProgress}
         autoPoll={autoPoll}
         onToggleAutoPoll={() => setAutoPoll((v) => !v)}
         pollIntervalSec={pollIntervalSec}
         onChangePollInterval={setPollIntervalSec}
         scenarioMode={scenarioMode}
         onChangeScenarioMode={setScenarioMode}
+        alertsEnabled={alertsEnabled}
+        onToggleAlerts={toggleAlerts}
         onRefresh={refetch}
       />
+
+      {syncProgress && syncProgress.running && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-500/35 bg-sky-500/10 px-4 py-2 text-xs text-sky-100">
+          <span>
+            Running live pipeline step{" "}
+            <strong className="tabular-nums">
+              {syncProgress.step} of {syncProgress.total_steps}
+            </strong>{" "}
+            <span className="text-sky-300">{syncProgress.current_step}</span>
+          </span>
+          <div className="h-1.5 w-36 overflow-hidden rounded-full bg-slate-900">
+            <div
+              className="h-full rounded-full bg-sky-400 transition-all duration-300"
+              style={{
+                width: `${Math.min(
+                  100,
+                  Math.round(
+                    (syncProgress.step / Math.max(1, syncProgress.total_steps)) *
+                      100
+                  )
+                )}%`,
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {alertsEnabled && visibleToast && (
+        <div
+          className={`mt-4 flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-xs ${
+            visibleToast.severity === "severe"
+              ? "border-rose-500/45 bg-rose-500/15 text-rose-100"
+              : visibleToast.severity === "warning"
+              ? "border-orange-500/45 bg-orange-500/15 text-orange-100"
+              : "border-amber-500/45 bg-amber-500/15 text-amber-100"
+          }`}
+        >
+          <div className="flex items-center gap-2.5">
+            <Bell className="h-4 w-4 shrink-0" />
+            <div>
+              <strong className="mr-2">{visibleToast.title}</strong>
+              <span className="opacity-90">{visibleToast.message}</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={dismissToast}
+            className="rounded p-1 opacity-70 transition hover:opacity-100"
+            title="Dismiss alert"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
 
       {scenarioMode !== "live" && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-500/35 bg-sky-500/10 px-4 py-2.5 text-xs text-sky-100">
@@ -129,6 +195,15 @@ export default function DashboardPage() {
 
             <div className="lg:col-span-4">
               <SolarObservatory flare={flare} imgVersion={imgVersion} />
+            </div>
+          </section>
+
+          <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <div className="lg:col-span-7">
+              <KpComparisonChart comparison={kpComparison} />
+            </div>
+            <div className="lg:col-span-5">
+              <FlareEventsDrawer details={flareDetails} />
             </div>
           </section>
         </div>

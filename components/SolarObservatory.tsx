@@ -10,6 +10,7 @@ import {
   Crosshair,
   ZoomIn,
   SlidersHorizontal,
+  Columns2,
 } from "lucide-react";
 import { FlareData, SdoLayer } from "@/types";
 import { API_BASE } from "@/hooks/useSpaceWeatherData";
@@ -75,6 +76,8 @@ export default function SolarObservatory({
   const [filterMode, setFilterMode] = useState<FilterMode>("natural");
   const [zoom, setZoom] = useState<ZoomLevel>(1);
   const [expanded, setExpanded] = useState(false);
+  const [splitCompare, setSplitCompare] = useState(false);
+  const [compareLayer, setCompareLayer] = useState<SdoLayer>("hmi_mag");
 
   const currentMeta = LAYERS.find((l) => l.id === activeLayer) || LAYERS[0];
   const currentFilter =
@@ -343,7 +346,9 @@ export default function SolarObservatory({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="ops-panel relative w-full max-w-2xl rounded-2xl p-4"
+            className={`ops-panel relative w-full rounded-2xl p-4 transition-all ${
+              splitCompare ? "max-w-5xl" : "max-w-2xl"
+            }`}
           >
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -362,21 +367,36 @@ export default function SolarObservatory({
             </div>
 
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="ops-inset flex gap-1 rounded-lg p-1">
-                {LAYERS.map((layer) => (
-                  <button
-                    key={layer.id}
-                    type="button"
-                    onClick={() => setActiveLayer(layer.id)}
-                    className={`rounded-md px-2.5 py-1 text-[10px] font-semibold transition ${
-                      activeLayer === layer.id
-                        ? "bg-sky-500/25 text-sky-200 ring-1 ring-sky-400/40"
-                        : "text-slate-400 hover:text-slate-200"
-                    }`}
-                  >
-                    {layer.label}
-                  </button>
-                ))}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="ops-inset flex gap-1 rounded-lg p-1">
+                  {LAYERS.map((layer) => (
+                    <button
+                      key={layer.id}
+                      type="button"
+                      onClick={() => setActiveLayer(layer.id)}
+                      className={`rounded-md px-2.5 py-1 text-[10px] font-semibold transition ${
+                        activeLayer === layer.id
+                          ? "bg-sky-500/25 text-sky-200 ring-1 ring-sky-400/40"
+                          : "text-slate-400 hover:text-slate-200"
+                      }`}
+                    >
+                      {layer.label}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setSplitCompare((v) => !v)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[10px] font-semibold transition ${
+                    splitCompare
+                      ? "border-sky-400/50 bg-sky-500/20 text-sky-200"
+                      : "border-slate-800 bg-slate-950/80 text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  <Columns2 className="h-3.5 w-3.5" />
+                  <span>Compare Split</span>
+                </button>
               </div>
 
               <div className="flex items-center gap-1.5">
@@ -397,15 +417,61 @@ export default function SolarObservatory({
               </div>
             </div>
 
-            <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-slate-800 bg-black">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={imgUrl}
-                alt={`Full resolution SDO ${currentMeta.label}`}
-                style={{ transform: `scale(${zoom})` }}
-                className={`h-full w-full object-contain transition duration-300 ${currentFilter.css}`}
-              />
-            </div>
+            {splitCompare ? (
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                {[activeLayer, compareLayer].map((layerId, idx) => {
+                  const meta = LAYERS.find((l) => l.id === layerId) || LAYERS[0];
+                  return (
+                    <div key={idx} className="space-y-2">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="font-semibold text-slate-200">
+                          {idx === 0 ? "Primary Channel" : "Comparison Channel"}
+                        </span>
+                        {idx === 1 ? (
+                          <div className="ops-inset flex gap-1 rounded-md p-0.5">
+                            {LAYERS.map((opt) => (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => setCompareLayer(opt.id)}
+                                className={`rounded px-2 py-0.5 text-[10px] font-medium ${
+                                  compareLayer === opt.id
+                                    ? "bg-slate-800 text-white"
+                                    : "text-slate-400 hover:text-slate-200"
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-sky-300">{meta.label}</span>
+                        )}
+                      </div>
+                      <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-slate-800 bg-black">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={`${API_BASE}/api/sdo/${layerId}?v=${imgVersion}`}
+                          alt={`SDO ${meta.label}`}
+                          style={{ transform: `scale(${zoom})` }}
+                          className={`h-full w-full object-contain transition duration-300 ${currentFilter.css}`}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-slate-800 bg-black">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={imgUrl}
+                  alt={`Full resolution SDO ${currentMeta.label}`}
+                  style={{ transform: `scale(${zoom})` }}
+                  className={`h-full w-full object-contain transition duration-300 ${currentFilter.css}`}
+                />
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -2,20 +2,32 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { RefreshCw, Clock, Satellite, Pause, Play, ArrowLeft } from "lucide-react";
-import { PollIntervalSec, ScenarioMode, SystemStatus } from "@/types";
+import {
+  RefreshCw,
+  Clock,
+  Satellite,
+  Pause,
+  Play,
+  ArrowLeft,
+  Bell,
+  BellOff,
+} from "lucide-react";
+import { PollIntervalSec, ScenarioMode, SyncProgress, SystemStatus } from "@/types";
 
 interface HeaderProps {
   systemStatus: SystemStatus["status"];
   telemetryTime?: string;
   lastSynced: Date | null;
   refreshing: boolean;
+  syncProgress?: SyncProgress | null;
   autoPoll: boolean;
   onToggleAutoPoll: () => void;
   pollIntervalSec: PollIntervalSec;
   onChangePollInterval: (sec: PollIntervalSec) => void;
   scenarioMode: ScenarioMode;
   onChangeScenarioMode: (mode: ScenarioMode) => void;
+  alertsEnabled?: boolean;
+  onToggleAlerts?: () => void;
   onRefresh: () => void;
 }
 
@@ -46,12 +58,15 @@ export default function Header({
   telemetryTime,
   lastSynced,
   refreshing,
+  syncProgress,
   autoPoll,
   onToggleAutoPoll,
   pollIntervalSec,
   onChangePollInterval,
   scenarioMode,
   onChangeScenarioMode,
+  alertsEnabled = false,
+  onToggleAlerts,
   onRefresh,
 }: HeaderProps) {
   const [now, setNow] = useState<Date | null>(null);
@@ -207,6 +222,29 @@ export default function Header({
 
           <div className="mx-1 h-4 w-px bg-slate-800" />
 
+          {onToggleAlerts && (
+            <button
+              type="button"
+              onClick={onToggleAlerts}
+              className={`mr-1 rounded-md p-1.5 transition ${
+                alertsEnabled
+                  ? "bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/40"
+                  : "text-slate-400 hover:text-slate-200"
+              }`}
+              title={
+                alertsEnabled
+                  ? "Desktop & banner threshold alerts enabled"
+                  : "Enable storm and flare threshold alerts"
+              }
+            >
+              {alertsEnabled ? (
+                <Bell className="h-3.5 w-3.5" />
+              ) : (
+                <BellOff className="h-3.5 w-3.5" />
+              )}
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onRefresh}
@@ -219,7 +257,13 @@ export default function Header({
                 refreshing ? "animate-spin text-sky-300" : "group-hover:rotate-45"
               }`}
             />
-            <span>{refreshing ? "Running" : "Sync"}</span>
+            <span>
+              {refreshing
+                ? syncProgress && syncProgress.total_steps > 0
+                  ? `Step ${syncProgress.step}/${syncProgress.total_steps}`
+                  : "Running"
+                : "Sync"}
+            </span>
             {!refreshing && autoPoll && scenarioMode === "live" && (
               <svg viewBox="0 0 18 18" className="h-3.5 w-3.5 -rotate-90">
                 <circle
