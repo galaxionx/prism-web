@@ -416,7 +416,8 @@ export function useSpaceWeatherData() {
     });
 
     try {
-      const effectiveToken = (overrideToken ?? syncToken).trim();
+      const candidateToken = typeof overrideToken === "string" ? overrideToken : syncToken;
+      const effectiveToken = candidateToken.trim();
       const headers: Record<string, string> = {};
       if (effectiveToken) {
         headers["X-API-Key"] = effectiveToken;
@@ -580,6 +581,7 @@ export function useSpaceWeatherData() {
     setPollIntervalSec,
     scenarioMode,
     setScenarioMode,
-    refetch: triggerSync,
+    refetch: () => triggerSync(),
+    unlockAndSync: (token: string) => triggerSync(token),
   };
 }

@@ -43,6 +43,7 @@ export default function DashboardPage() {
     scenarioMode,
     setScenarioMode,
     refetch,
+    unlockAndSync,
   } = useSpaceWeatherData();
 
   const { alertsEnabled, toggleAlerts, visibleToast, dismissToast } =
@@ -109,7 +110,7 @@ export default function DashboardPage() {
                 onSubmit={(e) => {
                   e.preventDefault();
                   setSyncToken(tokenInput);
-                  void refetch(tokenInput);
+                  void unlockAndSync(tokenInput);
                 }}
                 className="flex items-center gap-1.5"
               >

@@ -247,7 +247,7 @@ export default function Header({
 
           <button
             type="button"
-            onClick={onRefresh}
+            onClick={() => onRefresh()}
             disabled={refreshing}
             className="group inline-flex items-center gap-1.5 rounded-md bg-sky-500/15 px-2.5 py-1 text-[11px] font-semibold text-sky-200 ring-1 ring-sky-400/35 transition hover:bg-sky-500/25 disabled:opacity-50"
             title="Run live NOAA and SDO pipeline now"
