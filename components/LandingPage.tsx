@@ -38,6 +38,25 @@ interface LiveSnapshot {
   flareProb: number | null;
 }
 
+const NOAA_G_SCALES = [
+  { code: "G0", label: "Quiet", kpRange: "Kp 0 to 3", tone: "border-emerald-500/35 bg-emerald-500/10 text-emerald-300" },
+  { code: "G1", label: "Minor", kpRange: "Kp 5", tone: "border-sky-500/35 bg-sky-500/10 text-sky-300" },
+  { code: "G2", label: "Moderate", kpRange: "Kp 6", tone: "border-amber-500/35 bg-amber-500/10 text-amber-300" },
+  { code: "G3", label: "Strong", kpRange: "Kp 7", tone: "border-orange-500/35 bg-orange-500/10 text-orange-300" },
+  { code: "G4", label: "Severe", kpRange: "Kp 8", tone: "border-rose-500/35 bg-rose-500/10 text-rose-300" },
+  { code: "G5", label: "Extreme", kpRange: "Kp 9", tone: "border-fuchsia-500/35 bg-fuchsia-500/10 text-fuchsia-300" },
+];
+
+function getActiveGCode(kp: number | null) {
+  if (kp == null) return "G0";
+  if (kp >= 9) return "G5";
+  if (kp >= 8) return "G4";
+  if (kp >= 7) return "G3";
+  if (kp >= 6) return "G2";
+  if (kp >= 5) return "G1";
+  return "G0";
+}
+
 export default function LandingPage() {
   const [snapshot, setSnapshot] = useState<LiveSnapshot>({
     online: false,
@@ -97,11 +116,13 @@ export default function LandingPage() {
     };
   }, []);
 
+  const activeGCode = getActiveGCode(snapshot.kpPeak);
+
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-[#02050d]">
       {/* FULL-SCREEN 3D REALISTIC COSMOS HERO */}
-      <section className="relative h-[100dvh] min-h-[680px] w-full overflow-hidden">
-        {/* Interactive 3D WebGL Sun, L1 Sentinel & Textured Earth */}
+      <section className="relative h-[100dvh] min-h-[700px] w-full overflow-hidden">
+        {/* Interactive 3D WebGL Sun, L1 Sentinel & NASA Textured Earth */}
         <div className="absolute inset-0">
           <SpaceCosmosWebGL
             kp={snapshot.kpPeak ?? 1.8}
@@ -115,7 +136,7 @@ export default function LandingPage() {
           />
         </div>
 
-        {/* Directional readability scrim behind left text (does not block pointer drag!) */}
+        {/* Directional readability scrim behind left text */}
         <div
           className={`pointer-events-none absolute inset-y-0 left-0 z-10 w-full max-w-3xl bg-gradient-to-r from-[#02050d]/92 via-[#02050d]/55 to-transparent transition-opacity duration-500 ${
             zenMode ? "opacity-0" : "opacity-100"
@@ -160,11 +181,11 @@ export default function LandingPage() {
 
         {/* Floating Left Hero Typography */}
         <div
-          className={`pointer-events-none relative z-20 mx-auto flex h-[calc(100%-150px)] max-w-[1360px] items-center px-5 sm:px-8 transition-all duration-500 ${
+          className={`pointer-events-none relative z-20 mx-auto flex h-[calc(100%-156px)] max-w-[1360px] items-center px-5 sm:px-8 transition-all duration-500 ${
             zenMode ? "translate-y-4 opacity-0" : "translate-y-0 opacity-100"
           }`}
         >
-          <div className="max-w-xl space-y-6">
+          <div className="max-w-xl space-y-5">
             <div className="pointer-events-auto inline-flex items-center gap-2.5 rounded-full border border-slate-700/70 bg-slate-950/75 px-3.5 py-1.5 text-[11px] font-medium text-slate-200 backdrop-blur-md">
               <span
                 className={`h-2 w-2 rounded-full ${
@@ -209,6 +230,43 @@ export default function LandingPage() {
                 <span>Explore Architecture</span>
                 <ChevronRight className="h-4 w-4 text-slate-400" />
               </a>
+            </div>
+
+            {/* Compact Above-the-Fold Live Telemetry Micro-Strip */}
+            <div className="pointer-events-auto flex flex-wrap items-center gap-2 pt-2">
+              <Link
+                href="/dashboard"
+                className="ops-inset inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-[11px] backdrop-blur-md transition hover:border-slate-600"
+              >
+                <span className="text-slate-400">Peak Kp</span>
+                <strong className="text-emerald-300 tabular-nums">
+                  {snapshot.kpPeak != null ? snapshot.kpPeak.toFixed(2) : "Standby"}
+                </strong>
+              </Link>
+
+              <Link
+                href="/dashboard"
+                className="ops-inset inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-[11px] backdrop-blur-md transition hover:border-slate-600"
+              >
+                <span className="text-slate-400">Solar Wind</span>
+                <strong className="text-sky-300 tabular-nums">
+                  {snapshot.flowSpeed != null
+                    ? `${Math.round(snapshot.flowSpeed)} km/s`
+                    : "Standby"}
+                </strong>
+              </Link>
+
+              <Link
+                href="/dashboard"
+                className="ops-inset inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-[11px] backdrop-blur-md transition hover:border-slate-600"
+              >
+                <span className="text-slate-400">Flare Risk</span>
+                <strong className="text-amber-300 tabular-nums">
+                  {snapshot.flareProb != null
+                    ? `${(snapshot.flareProb * 100).toFixed(1)}%`
+                    : "Standby"}
+                </strong>
+              </Link>
             </div>
           </div>
         </div>
@@ -282,7 +340,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* BELOW THE FOLD: LIVE TELEMETRY, DUAL ENGINES & PIPELINE */}
+      {/* BELOW THE FOLD: LIVE TELEMETRY, NOAA SCALE, DUAL ENGINES & PIPELINE */}
       <main className="mx-auto max-w-[1320px] px-5 pb-20 pt-12 sm:px-8">
         {/* Live Telemetry Snapshot Bar */}
         <section id="snapshot">
@@ -368,6 +426,44 @@ export default function LandingPage() {
                 <p className="mt-1 text-[11px] text-slate-500">{item.sub}</p>
               </Link>
             ))}
+          </div>
+
+          {/* NOAA Geomagnetic Scale Live Posture Strip */}
+          <div className="ops-panel mt-4 rounded-2xl p-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold tracking-wider text-slate-300 uppercase">
+                NOAA Geomagnetic Storm Scale Posture
+              </span>
+              <span className="text-[11px] text-slate-400">
+                Active Level{" "}
+                <strong className="ml-1 text-white">{activeGCode}</strong>
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+              {NOAA_G_SCALES.map((scale) => {
+                const isActive = scale.code === activeGCode;
+                return (
+                  <div
+                    key={scale.code}
+                    className={`rounded-xl border px-3 py-2 text-xs transition ${
+                      isActive
+                        ? scale.tone
+                        : "border-slate-800/80 bg-slate-950/60 text-slate-400"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between font-bold">
+                      <span>{scale.code}</span>
+                      <span className="text-[10px] font-medium opacity-80">
+                        {scale.kpRange}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 text-[11px] opacity-90">
+                      {scale.label}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </section>
 

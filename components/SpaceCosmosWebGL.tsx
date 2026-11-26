@@ -82,15 +82,12 @@ function mat4LookAt(
   out[0] = xx;
   out[1] = yx;
   out[2] = zx;
-  out[3] = 0;
   out[4] = xy;
   out[5] = yy;
   out[6] = zy;
-  out[7] = 0;
   out[8] = xz;
   out[9] = yz;
   out[10] = zz;
-  out[11] = 0;
   out[12] = -(xx * eye[0] + xy * eye[1] + xz * eye[2]);
   out[13] = -(yx * eye[0] + yy * eye[1] + yz * eye[2]);
   out[14] = -(zx * eye[0] + zy * eye[1] + zz * eye[2]);
@@ -111,7 +108,6 @@ function mat4TranslateRotateY(
   const cz = Math.cos(tiltZ);
   const sz = Math.sin(tiltZ);
 
-  // T * Rz * Ry * S
   const m = mat4Identity();
   m[0] = cz * cy * scale;
   m[1] = sz * cy * scale;
@@ -119,7 +115,6 @@ function mat4TranslateRotateY(
 
   m[4] = -sz * scale;
   m[5] = cz * scale;
-  m[6] = 0;
 
   m[8] = cz * sy * scale;
   m[9] = sz * sy * scale;
@@ -156,8 +151,9 @@ function projectPoint(
   };
 }
 
-function buildSphereMesh(latBands = 48, lonBands = 64) {
+function buildSphereMesh(latBands = 56, lonBands = 72) {
   const positions: number[] = [];
+  const tangents: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
 
@@ -172,7 +168,12 @@ function buildSphereMesh(latBands = 48, lonBands = 64) {
       const y = cosTheta;
       const z = Math.sin(phi) * sinTheta;
 
+      // Tangent along increasing u (west-to-east)
+      const tx = Math.sin(phi);
+      const tz = -Math.cos(phi);
+
       positions.push(x, y, z);
+      tangents.push(tx, 0, tz);
       uvs.push(1.0 - lon / lonBands, lat / latBands);
     }
   }
@@ -188,6 +189,7 @@ function buildSphereMesh(latBands = 48, lonBands = 64) {
 
   return {
     positions: new Float32Array(positions),
+    tangents: new Float32Array(tangents),
     uvs: new Float32Array(uvs),
     indices: new Uint16Array(indices),
   };
@@ -222,7 +224,11 @@ function createProgram(gl: WebGLRenderingContext, vsSrc: string, fsSrc: string) 
   return prog;
 }
 
-function loadTexture(gl: WebGLRenderingContext, url: string, fallbackColor: [number, number, number, number]) {
+function loadTexture(
+  gl: WebGLRenderingContext,
+  url: string,
+  fallbackColor: [number, number, number, number]
+) {
   const tex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.texImage2D(
@@ -254,11 +260,13 @@ function loadTexture(gl: WebGLRenderingContext, url: string, fallbackColor: [num
 
 const SPHERE_VS = `
   attribute vec3 aPosition;
+  attribute vec3 aTangent;
   attribute vec2 aUv;
   uniform mat4 uVP;
   uniform mat4 uModel;
   varying vec3 vWorldPos;
   varying vec3 vNormal;
+  varying vec3 vTangent;
   varying vec2 vUv;
   varying vec3 vLocalPos;
 
@@ -266,6 +274,7 @@ const SPHERE_VS = `
     vec4 world = uModel * vec4(aPosition, 1.0);
     vWorldPos = world.xyz;
     vNormal = normalize((uModel * vec4(aPosition, 0.0)).xyz);
+    vTangent = normalize((uModel * vec4(aTangent, 0.0)).xyz);
     vUv = aUv;
     vLocalPos = aPosition;
     gl_Position = uVP * world;
@@ -287,22 +296,27 @@ const SUN_FS = `
     vec3 V = normalize(uCameraPos - vWorldPos);
     float ndotv = max(dot(N, V), 0.0);
 
-    // Animated solar plasma convection drift
-    vec2 uv1 = vUv + vec2(uTime * 0.008, sin(vUv.x * 12.0 + uTime * 0.3) * 0.004);
-    vec2 uv2 = vUv * 1.6 - vec2(uTime * 0.011, cos(vUv.y * 10.0 - uTime * 0.25) * 0.005);
+    // Dual-layer boiling solar convection drift
+    vec2 uv1 = vUv + vec2(uTime * 0.006, sin(vUv.x * 16.0 + uTime * 0.35) * 0.003);
+    vec2 uv2 = vUv * 1.35 - vec2(uTime * 0.009, cos(vUv.y * 14.0 - uTime * 0.28) * 0.0035);
 
     vec3 texA = texture2D(uSunTex, uv1).rgb;
     vec3 texB = texture2D(uSunTex, uv2).rgb;
-    vec3 plasma = mix(texA, texB, 0.35);
+    vec3 raw = mix(texA, texB, 0.28);
 
-    // Realistic solar limb darkening & fiery chromosphere rim
-    float limb = pow(ndotv, 0.42);
-    float rim = pow(1.0 - ndotv, 2.8);
+    // High dynamic range solar curve: blazing active regions & deep convective lanes
+    float lum = dot(raw, vec3(0.299, 0.587, 0.114));
+    vec3 contrasted = pow(raw, vec3(1.18)) * (0.85 + 0.55 * lum);
 
-    vec3 hotCore = plasma * (1.15 + uFlareProb * 0.28) * (0.48 + 0.65 * limb);
-    vec3 chromo = vec3(1.0, 0.34, 0.04) * rim * (1.1 + uFlareProb * 0.65);
+    // Authentic solar limb darkening (bright yellow-white center -> fiery crimson-orange edge)
+    float limb = pow(ndotv, 0.48);
+    vec3 limbTint = mix(vec3(0.95, 0.22, 0.02), vec3(1.08, 0.98, 0.88), limb);
 
-    vec3 color = hotCore + chromo;
+    // Subtle chromospheric rim flare
+    float rim = pow(1.0 - ndotv, 4.2);
+    vec3 chromo = vec3(1.0, 0.46, 0.08) * rim * (0.95 + uFlareProb * 0.75);
+
+    vec3 color = contrasted * limbTint * (0.58 + 0.68 * limb) + chromo;
     gl_FragColor = vec4(color, 1.0);
   }
 `;
@@ -313,63 +327,75 @@ const EARTH_FS = `
   uniform sampler2D uNightTex;
   uniform sampler2D uCloudsTex;
   uniform sampler2D uSpecTex;
+  uniform sampler2D uNormalTex;
   uniform vec3 uCameraPos;
   uniform vec3 uSunPos;
   uniform float uTime;
   uniform float uKp;
   varying vec3 vWorldPos;
   varying vec3 vNormal;
+  varying vec3 vTangent;
   varying vec2 vUv;
   varying vec3 vLocalPos;
 
   void main() {
-    vec3 N = normalize(vNormal);
+    vec3 geoN = normalize(vNormal);
+    vec3 T = normalize(vTangent - geoN * dot(geoN, vTangent));
+    vec3 B = cross(geoN, T);
+
+    // Sample NASA topographic normal map for real mountain relief shading
+    vec3 mapN = texture2D(uNormalTex, vUv).xyz * 2.0 - 1.0;
+    vec3 N = normalize(geoN + T * mapN.x * 0.48 + B * mapN.y * 0.48);
+
     vec3 V = normalize(uCameraPos - vWorldPos);
     vec3 L = normalize(uSunPos - vWorldPos);
 
+    float ndotlGeo = dot(geoN, L);
     float ndotl = dot(N, L);
-    float dayMask = smoothstep(-0.12, 0.16, ndotl);
-    float twilight = smoothstep(-0.18, 0.02, ndotl) * (1.0 - smoothstep(0.02, 0.22, ndotl));
+    float dayMask = smoothstep(-0.10, 0.16, ndotlGeo);
+    float twilight = smoothstep(-0.16, 0.01, ndotlGeo) * (1.0 - smoothstep(0.01, 0.18, ndotlGeo));
 
     vec3 dayColor = texture2D(uDayTex, vUv).rgb;
     vec3 nightColor = texture2D(uNightTex, vUv).rgb;
     float oceanMask = texture2D(uSpecTex, vUv).r;
 
-    // Independent drifting cloud layer
-    vec2 cloudUv = vUv + vec2(uTime * 0.0045, 0.0);
+    // Independent drifting cloud layer + subtle cloud shadow on ground/oceans
+    vec2 cloudUv = vUv + vec2(uTime * 0.0038, 0.0);
+    vec2 cloudShadowUv = cloudUv - vec2(0.0035, 0.002);
     vec4 clouds = texture2D(uCloudsTex, cloudUv);
+    float cloudShadow = texture2D(uCloudsTex, cloudShadowUv).a;
 
-    // Diffuse sunlight + ocean specular glint
+    // Physical sunlit diffuse + crisp ocean specular reflection
     float diffuse = max(ndotl, 0.0);
     vec3 H = normalize(L + V);
-    float specAngle = max(dot(N, H), 0.0);
-    float spec = pow(specAngle, 34.0) * oceanMask * (1.0 - clouds.a * 0.85) * 0.65 * dayMask;
+    float spec = pow(max(dot(geoN, H), 0.0), 42.0) * oceanMask * (1.0 - clouds.a * 0.9) * 0.62 * dayMask;
 
-    vec3 litDay = dayColor * (0.06 + diffuse * 1.18) + vec3(1.0, 0.94, 0.85) * spec;
-    litDay = mix(litDay, clouds.rgb * (0.12 + diffuse * 1.15), clouds.a * 0.78);
+    vec3 groundLit = dayColor * (0.04 + diffuse * 1.08) * (1.0 - cloudShadow * 0.26) + vec3(1.0, 0.95, 0.86) * spec;
+    vec3 cloudLit = vec3(0.96, 0.98, 1.0) * (0.08 + max(ndotlGeo, 0.0) * 1.05);
+    vec3 litDay = mix(groundLit, cloudLit, clouds.a * 0.82);
 
-    // Night side with city lights dimmed slightly beneath thick clouds
-    vec3 litNight = dayColor * 0.035 + nightColor * (1.0 - clouds.a * 0.65) * 1.35;
+    // Night hemisphere with crisp NASA city lights
+    vec3 litNight = dayColor * 0.025 + nightColor * (1.0 - clouds.a * 0.72) * 1.45;
     vec3 surface = mix(litNight, litDay, dayMask);
 
-    // Warm atmospheric terminator scattering
-    surface += vec3(0.95, 0.42, 0.14) * twilight * 0.14;
+    // Warm sunset/sunrise terminator scatter
+    surface += vec3(0.95, 0.42, 0.14) * twilight * 0.13;
 
-    // Rayleigh blue atmospheric Fresnel rim glow
-    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.1);
-    vec3 atmoColor = mix(vec3(0.18, 0.52, 0.96), vec3(0.45, 0.82, 1.0), dayMask);
-    surface += atmoColor * fresnel * (0.28 + 0.62 * dayMask);
+    // Tight, realistic Rayleigh blue atmospheric horizon scatter
+    float fresnel = pow(1.0 - max(dot(geoN, V), 0.0), 4.0);
+    vec3 atmoColor = mix(vec3(0.14, 0.42, 0.88), vec3(0.38, 0.75, 1.0), dayMask);
+    surface += atmoColor * fresnel * (0.16 + 0.68 * dayMask);
 
-    // Dynamic Polar Aurora Ovals driven by live Kp index
+    // Crisp Polar Aurora Ovals driven by live Kp index
     float absLat = abs(vLocalPos.y);
-    float auroraCenter = 0.84 - clamp(uKp, 0.0, 9.0) * 0.016;
-    float auroraBand = exp(-pow((absLat - auroraCenter) / 0.048, 2.0));
-    float curtain = 0.55 + 0.45 * sin(vUv.x * 46.0 + uTime * 2.2) * cos(vUv.x * 19.0 - uTime * 1.4);
-    float nightAuroraMask = 1.0 - dayMask * 0.72;
+    float auroraCenter = 0.87 - clamp(uKp, 0.0, 9.0) * 0.015;
+    float auroraBand = exp(-pow((absLat - auroraCenter) / 0.028, 2.0));
+    float curtain = 0.55 + 0.45 * sin(vUv.x * 52.0 + uTime * 2.4) * cos(vUv.x * 23.0 - uTime * 1.5);
+    float nightAuroraMask = 1.0 - dayMask * 0.82;
     vec3 auroraHue = uKp >= 5.5
-      ? mix(vec3(0.2, 0.95, 0.55), vec3(0.96, 0.25, 0.48), clamp((uKp - 5.0) / 4.0, 0.0, 1.0))
-      : vec3(0.18, 0.92, 0.58);
-    surface += auroraHue * auroraBand * curtain * nightAuroraMask * (0.28 + uKp * 0.11);
+      ? mix(vec3(0.16, 0.95, 0.58), vec3(0.96, 0.24, 0.52), clamp((uKp - 5.0) / 4.0, 0.0, 1.0))
+      : vec3(0.16, 0.92, 0.58);
+    surface += auroraHue * auroraBand * curtain * nightAuroraMask * (0.24 + uKp * 0.10);
 
     gl_FragColor = vec4(surface, 1.0);
   }
@@ -390,14 +416,14 @@ export default function SpaceCosmosWebGL({
 
   const metricsRef = useRef({ kp, flowSpeed, bz, pDyn, flareProb, preset, zenMode });
   const camStateRef = useRef({
-    yaw: 0.14,
+    yaw: 0.12,
     pitch: 0.18,
     zoom: 1,
     dragging: false,
     lastX: 0,
     lastY: 0,
-    eye: [-0.9, 1.2, 7.6] as [number, number, number],
-    target: [-0.95, 0.05, 0.0] as [number, number, number],
+    eye: [-0.75, 1.25, 7.6] as [number, number, number],
+    target: [-0.72, 0.04, 0.15] as [number, number, number],
   });
   const [rotated, setRotated] = useState(false);
 
@@ -418,11 +444,15 @@ export default function SpaceCosmosWebGL({
     const earthProg = createProgram(gl, SPHERE_VS, EARTH_FS);
     if (!sunProg || !earthProg) return;
 
-    const sphere = buildSphereMesh(48, 64);
+    const sphere = buildSphereMesh(56, 72);
 
     const posBuf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
     gl.bufferData(gl.ARRAY_BUFFER, sphere.positions, gl.STATIC_DRAW);
+
+    const tanBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, tanBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, sphere.tangents, gl.STATIC_DRAW);
 
     const uvBuf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
@@ -434,25 +464,26 @@ export default function SpaceCosmosWebGL({
 
     const sunTex = loadTexture(gl, "/textures/sun-surface.jpg", [251, 146, 60, 255]);
     const dayTex = loadTexture(gl, "/textures/earth-day.jpg", [24, 96, 148, 255]);
-    const nightTex = loadTexture(gl, "/textures/earth-night.jpg", [12, 16, 28, 255]);
-    const cloudsTex = loadTexture(gl, "/textures/earth-clouds.png", [255, 255, 255, 40]);
-    const specTex = loadTexture(gl, "/textures/earth-spec.png", [160, 160, 160, 255]);
+    const nightTex = loadTexture(gl, "/textures/earth-night.png", [12, 16, 28, 255]);
+    const cloudsTex = loadTexture(gl, "/textures/earth-clouds.png", [255, 255, 255, 30]);
+    const specTex = loadTexture(gl, "/textures/earth-spec.jpg", [140, 140, 140, 255]);
+    const normalTex = loadTexture(gl, "/textures/earth-normal.jpg", [128, 128, 255, 255]);
 
-    const stars = Array.from({ length: 190 }, () => ({
-      x: (Math.random() - 0.5) * 42,
-      y: (Math.random() - 0.5) * 26,
+    const stars = Array.from({ length: 210 }, () => ({
+      x: (Math.random() - 0.5) * 44,
+      y: (Math.random() - 0.5) * 28,
       z: -12 - Math.random() * 18,
-      r: 0.55 + Math.random() * 1.25,
+      r: 0.5 + Math.random() * 1.25,
       alpha: 0.2 + Math.random() * 0.72,
-      tint: Math.random() > 0.8 ? "253, 224, 172" : "226, 232, 240",
+      tint: Math.random() > 0.78 ? "253, 224, 172" : "226, 232, 240",
     }));
 
-    const windParticles = Array.from({ length: 65 }, () => ({
+    const windParticles = Array.from({ length: 70 }, () => ({
       t: Math.random(),
-      lat: (Math.random() - 0.5) * 1.35,
-      lon: (Math.random() - 0.5) * 1.35,
+      lat: (Math.random() - 0.5) * 1.2,
+      lon: (Math.random() - 0.5) * 1.2,
       speedMul: 0.75 + Math.random() * 0.6,
-      size: 1.0 + Math.random() * 1.5,
+      size: 1.0 + Math.random() * 1.4,
     }));
 
     const resize = () => {
@@ -478,10 +509,18 @@ export default function SpaceCosmosWebGL({
 
     const bindSphereAttributes = (prog: WebGLProgram) => {
       const posLoc = gl.getAttribLocation(prog, "aPosition");
+      const tanLoc = gl.getAttribLocation(prog, "aTangent");
       const uvLoc = gl.getAttribLocation(prog, "aUv");
+
       gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
       gl.enableVertexAttribArray(posLoc);
       gl.vertexAttribPointer(posLoc, 3, gl.FLOAT, false, 0, 0);
+
+      if (tanLoc >= 0) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, tanBuf);
+        gl.enableVertexAttribArray(tanLoc);
+        gl.vertexAttribPointer(tanLoc, 3, gl.FLOAT, false, 0, 0);
+      }
 
       gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
       gl.enableVertexAttribArray(uvLoc);
@@ -513,34 +552,33 @@ export default function SpaceCosmosWebGL({
         zenMode: curZen,
       } = metricsRef.current;
 
-      // Sun and orbiting Earth framed cleanly on the center-right when hero text is visible
-      const sunPos: [number, number, number] = [0.65, 0.12, -0.25];
-      const orbitA = 2.85;
-      const orbitB = 1.75;
-      const orbitAngle = 0.42 + time * 0.045;
+      // Keep both Sun and Earth well inside the frame with generous right-edge margin
+      const sunPos: [number, number, number] = [0.22, 0.08, -0.22];
+      const orbitA = 2.42;
+      const orbitB = 1.52;
+      const orbitAngle = 0.34 + time * 0.04;
       const earthPos: [number, number, number] = [
         sunPos[0] + Math.cos(orbitAngle) * orbitA,
-        sunPos[1] + Math.sin(orbitAngle) * -0.22,
+        sunPos[1] + Math.sin(orbitAngle) * -0.2,
         sunPos[2] + Math.sin(orbitAngle) * orbitB,
       ];
 
-      // Camera target & orbit goal per preset
       const cam = camStateRef.current;
       let goalTarget: [number, number, number] = curZen
-        ? [sunPos[0] + 0.55, 0.05, 0.15]
-        : [-0.95, 0.05, 0.15];
-      let baseDist = curZen ? 6.6 : 7.3;
+        ? [sunPos[0] + 0.65, 0.04, 0.15]
+        : [-0.72, 0.04, 0.15];
+      let baseDist = curZen ? 6.6 : 7.6;
 
       if (curPreset === "sun") {
         goalTarget = curZen
           ? [sunPos[0], sunPos[1], sunPos[2]]
-          : [sunPos[0] - 0.95, sunPos[1], sunPos[2]];
-        baseDist = 3.25;
+          : [sunPos[0] - 0.9, sunPos[1], sunPos[2]];
+        baseDist = 3.2;
       } else if (curPreset === "earth") {
         goalTarget = curZen
           ? [earthPos[0], earthPos[1], earthPos[2]]
-          : [earthPos[0] - 0.55, earthPos[1], earthPos[2]];
-        baseDist = 1.95;
+          : [earthPos[0] - 0.52, earthPos[1], earthPos[2]];
+        baseDist = 1.92;
       }
 
       const dist = baseDist / cam.zoom;
@@ -561,9 +599,9 @@ export default function SpaceCosmosWebGL({
       const view = mat4LookAt(cam.eye, cam.target, [0, 1, 0]);
       const vp = mat4Multiply(proj, view);
 
-      // 1. 2D Space Backdrop + Starfield + Corona Halo
       ctx.clearRect(0, 0, w, h);
 
+      // 1. Starfield
       for (const s of stars) {
         const sp = projectPoint(
           [s.x + cam.yaw * 1.4, s.y + cam.pitch * 1.1, s.z],
@@ -578,37 +616,59 @@ export default function SpaceCosmosWebGL({
         ctx.fill();
       }
 
-      // Draw volumetric additive-feel solar corona glow behind the 3D Sun
+      // 2. Volumetric Solar Corona + Animated Streamer Rays & Prominence Loops
       const sunScreen = projectPoint(sunPos, vp, w, h);
-      const sunEdge = projectPoint([sunPos[0] + 1.05, sunPos[1], sunPos[2]], vp, w, h);
+      const sunEdge = projectPoint([sunPos[0] + 1.04, sunPos[1], sunPos[2]], vp, w, h);
       const sunPxR = Math.max(24, Math.hypot(sunEdge.sx - sunScreen.sx, sunEdge.sy - sunScreen.sy));
       if (sunScreen.visible) {
-        const coronaR = sunPxR * (2.6 + curFlare * 0.65);
+        const coronaR = sunPxR * (2.85 + curFlare * 0.7);
         const corona = ctx.createRadialGradient(
           sunScreen.sx,
           sunScreen.sy,
-          sunPxR * 0.55,
+          sunPxR * 0.85,
           sunScreen.sx,
           sunScreen.sy,
           coronaR
         );
-        corona.addColorStop(0, "rgba(255, 220, 140, 0.55)");
-        corona.addColorStop(0.28, "rgba(251, 146, 60, 0.34)");
-        corona.addColorStop(0.58, "rgba(234, 88, 12, 0.10)");
+        corona.addColorStop(0, "rgba(255, 224, 150, 0.72)");
+        corona.addColorStop(0.18, "rgba(251, 146, 60, 0.42)");
+        corona.addColorStop(0.45, "rgba(234, 88, 12, 0.14)");
         corona.addColorStop(1, "rgba(234, 88, 12, 0)");
         ctx.fillStyle = corona;
         ctx.beginPath();
         ctx.arc(sunScreen.sx, sunScreen.sy, coronaR, 0, Math.PI * 2);
         ctx.fill();
+
+        // Organic coronal streamers around solar limb
+        ctx.save();
+        ctx.translate(sunScreen.sx, sunScreen.sy);
+        for (let r = 0; r < 14; r++) {
+          const baseAng = (r / 14) * Math.PI * 2 + time * 0.03 * (r % 2 === 0 ? 1 : -0.6);
+          const rayLen = sunPxR * (1.38 + 0.35 * Math.sin(time * 0.8 + r * 1.9));
+          ctx.save();
+          ctx.rotate(baseAng);
+          const rayGrad = ctx.createLinearGradient(sunPxR * 0.9, 0, rayLen, 0);
+          rayGrad.addColorStop(0, "rgba(251, 191, 36, 0.24)");
+          rayGrad.addColorStop(1, "rgba(251, 146, 60, 0)");
+          ctx.fillStyle = rayGrad;
+          ctx.beginPath();
+          ctx.moveTo(sunPxR * 0.9, -sunPxR * 0.08);
+          ctx.lineTo(rayLen, 0);
+          ctx.lineTo(sunPxR * 0.9, sunPxR * 0.08);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
       }
 
-      // Draw Elliptical Orbit Path
+      // 3. Elliptical Orbit Path
       ctx.beginPath();
       let started = false;
       for (let i = 0; i <= 96; i++) {
         const a = (i / 96) * Math.PI * 2;
         const ox = sunPos[0] + Math.cos(a) * orbitA;
-        const oy = sunPos[1] + Math.sin(a) * -0.25;
+        const oy = sunPos[1] + Math.sin(a) * -0.2;
         const oz = sunPos[2] + Math.sin(a) * orbitB;
         const pt = projectPoint([ox, oy, oz], vp, w, h);
         if (pt.visible) {
@@ -622,11 +682,11 @@ export default function SpaceCosmosWebGL({
           started = false;
         }
       }
-      ctx.strokeStyle = "rgba(245, 158, 11, 0.36)";
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = "rgba(245, 158, 11, 0.34)";
+      ctx.lineWidth = 1.3;
       ctx.stroke();
 
-      // Draw Sun-to-Earth solar wind stream & L1 Sentinel
+      // 4. Solar Wind Stream & L1 Sentinel
       const dirX = earthPos[0] - sunPos[0];
       const dirY = earthPos[1] - sunPos[1];
       const dirZ = earthPos[2] - sunPos[2];
@@ -636,25 +696,24 @@ export default function SpaceCosmosWebGL({
 
       for (const wp of windParticles) {
         wp.t += dt * streamSpeed * wp.speedMul;
-        if (wp.t > 1) wp.t = 0.14;
-        const spread = 0.28 + wp.t * 0.55;
-        const px = sunPos[0] + dirX * wp.t + wp.lat * spread * 0.35;
-        const py = sunPos[1] + dirY * wp.t + Math.sin(wp.t * 6 + wp.lon) * 0.12;
-        const pz = sunPos[2] + dirZ * wp.t + wp.lon * spread * 0.35;
+        if (wp.t > 1) wp.t = 0.16;
+        const spread = 0.26 + wp.t * 0.5;
+        const px = sunPos[0] + dirX * wp.t + wp.lat * spread * 0.32;
+        const py = sunPos[1] + dirY * wp.t + Math.sin(wp.t * 6 + wp.lon) * 0.1;
+        const pz = sunPos[2] + dirZ * wp.t + wp.lon * spread * 0.32;
         const pt = projectPoint([px, py, pz], vp, w, h);
         if (!pt.visible) continue;
-        const fade = Math.sin(((wp.t - 0.14) / 0.86) * Math.PI);
+        const fade = Math.sin(((wp.t - 0.16) / 0.84) * Math.PI);
         ctx.fillStyle = `rgba(${streamColor}, ${(0.72 * Math.max(0, fade)).toFixed(2)})`;
         ctx.beginPath();
         ctx.arc(pt.sx, pt.sy, wp.size, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // L1 Sentinel Node at ~82% distance from Sun toward Earth
       const l1Pos: [number, number, number] = [
-        sunPos[0] + dirX * 0.78,
-        sunPos[1] + dirY * 0.78,
-        sunPos[2] + dirZ * 0.78,
+        sunPos[0] + dirX * 0.76,
+        sunPos[1] + dirY * 0.76,
+        sunPos[2] + dirZ * 0.76,
       ];
       const l1Screen = projectPoint(l1Pos, vp, w, h);
       const earthScreen = projectPoint(earthPos, vp, w, h);
@@ -663,7 +722,7 @@ export default function SpaceCosmosWebGL({
         ctx.beginPath();
         ctx.moveTo(l1Screen.sx, l1Screen.sy);
         ctx.lineTo(earthScreen.sx, earthScreen.sy);
-        ctx.strokeStyle = "rgba(56, 189, 248, 0.32)";
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.34)";
         ctx.setLineDash([4, 5]);
         ctx.lineWidth = 1.2;
         ctx.stroke();
@@ -674,21 +733,20 @@ export default function SpaceCosmosWebGL({
         ctx.arc(l1Screen.sx, l1Screen.sy, 3.2, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.strokeStyle = "rgba(56, 189, 248, 0.75)";
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.78)";
         ctx.lineWidth = 1.3;
         ctx.beginPath();
         ctx.arc(l1Screen.sx, l1Screen.sy, 7.5, 0, Math.PI * 2);
         ctx.stroke();
       }
 
-      // 3D Magnetopause Bow Shock Arc in front of Earth (compressed by pDyn)
+      // 5. 3D Magnetopause Bow Shock Arc in front of Earth
       const bowCompression = Math.max(0.65, Math.min(1.2, 1.02 - Math.log10(Math.max(0.3, curPdyn)) * 0.16));
       const lenSunEarth = Math.hypot(dirX, dirY, dirZ) || 1;
       const sunUnitX = -dirX / lenSunEarth;
       const sunUnitY = -dirY / lenSunEarth;
       const sunUnitZ = -dirZ / lenSunEarth;
 
-      // Orthogonal basis around Sun-Earth line
       let upX = 0;
       let upY = 1;
       let upZ = 0;
@@ -708,8 +766,8 @@ export default function SpaceCosmosWebGL({
         ctx.beginPath();
         let ribStarted = false;
         for (let s = 0; s <= 16; s++) {
-          const r = (s / 16) * 0.85;
-          const forward = (0.72 - r * r * 1.25) * bowCompression;
+          const r = (s / 16) * 0.88;
+          const forward = (0.76 - r * r * 1.25) * bowCompression;
           const radial = r * bowCompression;
           const rx =
             earthPos[0] +
@@ -738,22 +796,21 @@ export default function SpaceCosmosWebGL({
         ctx.stroke();
       }
 
-      // 2. WebGL Photorealistic 3D Textured Sun & Earth
+      // 6. WebGL 3D Textured Sun & NASA Blue Marble Earth
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST);
       gl.enable(gl.CULL_FACE);
 
-      // Draw Sun Sphere
       gl.useProgram(sunProg);
       bindSphereAttributes(sunProg);
       const sunModel = mat4TranslateRotateY(
         sunPos[0],
         sunPos[1],
         sunPos[2],
-        time * 0.08,
+        time * 0.07,
         0.12,
-        1.05
+        1.04
       );
       gl.uniformMatrix4fv(gl.getUniformLocation(sunProg, "uVP"), false, vp);
       gl.uniformMatrix4fv(gl.getUniformLocation(sunProg, "uModel"), false, sunModel);
@@ -766,16 +823,15 @@ export default function SpaceCosmosWebGL({
       gl.uniform1i(gl.getUniformLocation(sunProg, "uSunTex"), 0);
       gl.drawElements(gl.TRIANGLES, sphere.indices.length, gl.UNSIGNED_SHORT, 0);
 
-      // Draw Earth Sphere
       gl.useProgram(earthProg);
       bindSphereAttributes(earthProg);
       const earthModel = mat4TranslateRotateY(
         earthPos[0],
         earthPos[1],
         earthPos[2],
-        time * 0.18,
-        0.41, // 23.5 deg axial tilt
-        0.46
+        time * 0.16,
+        0.41,
+        0.49
       );
       gl.uniformMatrix4fv(gl.getUniformLocation(earthProg, "uVP"), false, vp);
       gl.uniformMatrix4fv(gl.getUniformLocation(earthProg, "uModel"), false, earthModel);
@@ -800,6 +856,10 @@ export default function SpaceCosmosWebGL({
       gl.bindTexture(gl.TEXTURE_2D, specTex);
       gl.uniform1i(gl.getUniformLocation(earthProg, "uSpecTex"), 3);
 
+      gl.activeTexture(gl.TEXTURE4);
+      gl.bindTexture(gl.TEXTURE_2D, normalTex);
+      gl.uniform1i(gl.getUniformLocation(earthProg, "uNormalTex"), 4);
+
       gl.drawElements(gl.TRIANGLES, sphere.indices.length, gl.UNSIGNED_SHORT, 0);
 
       animId = requestAnimationFrame(render);
@@ -810,6 +870,7 @@ export default function SpaceCosmosWebGL({
       cancelAnimationFrame(animId);
       obs.disconnect();
       gl.deleteBuffer(posBuf);
+      gl.deleteBuffer(tanBuf);
       gl.deleteBuffer(uvBuf);
       gl.deleteBuffer(idxBuf);
       gl.deleteTexture(sunTex);
@@ -817,6 +878,7 @@ export default function SpaceCosmosWebGL({
       gl.deleteTexture(nightTex);
       gl.deleteTexture(cloudsTex);
       gl.deleteTexture(specTex);
+      gl.deleteTexture(normalTex);
       gl.deleteProgram(sunProg);
       gl.deleteProgram(earthProg);
     };
@@ -824,13 +886,11 @@ export default function SpaceCosmosWebGL({
 
   return (
     <div className="relative h-full w-full select-none">
-      {/* 2D Starfield, Orbit, L1 Sentinel & Bow Shock Overlay */}
       <canvas
         ref={overlayCanvasRef}
         className="pointer-events-none absolute inset-0 h-full w-full"
       />
 
-      {/* WebGL 3D Photorealistic Sun & Earth */}
       <canvas
         ref={glCanvasRef}
         onPointerDown={(e) => {
@@ -865,7 +925,7 @@ export default function SpaceCosmosWebGL({
         <button
           type="button"
           onClick={() => {
-            camStateRef.current.yaw = 0.14;
+            camStateRef.current.yaw = 0.12;
             camStateRef.current.pitch = 0.18;
             camStateRef.current.zoom = 1;
             setRotated(false);
