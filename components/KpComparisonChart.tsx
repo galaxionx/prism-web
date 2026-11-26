@@ -295,7 +295,30 @@ export default function KpComparisonChart({
         </div>
       </div>
 
-      <div className="mt-4 min-h-[250px] w-full flex-1">
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-slate-400">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-0.5 w-3.5 rounded bg-emerald-400" />
+          PRISM +3h Forecast
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-0.5 w-3.5 border-t-2 border-dashed border-sky-400" />
+          PRISM +6h Forecast
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-xs border border-amber-400 bg-amber-400/45" />
+          NOAA Observed
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-xs border border-amber-500 bg-amber-500/25" />
+          NOAA Est (Current Bin)
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-xs border border-slate-500 bg-slate-400/20" />
+          NOAA SWPC Forecast
+        </span>
+      </div>
+
+      <div className="mt-3 min-h-[240px] w-full flex-1">
         {merged.length === 0 ? (
           <div className="flex h-full items-center justify-center text-xs text-slate-500">
             Run Sync to populate multi-hour Kp predictions.
