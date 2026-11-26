@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Sparkles, Bell, X } from "lucide-react";
+import { AlertTriangle, Sparkles, Bell, KeyRound, ShieldAlert, X } from "lucide-react";
 import { useSpaceWeatherData } from "@/hooks/useSpaceWeatherData";
 import { useAlertNotifications } from "@/hooks/useAlertNotifications";
 import { MetricKey } from "@/types";
@@ -13,6 +13,7 @@ import TelemetryChart from "@/components/TelemetryChart";
 import SolarObservatory from "@/components/SolarObservatory";
 import KpComparisonChart from "@/components/KpComparisonChart";
 import FlareEventsDrawer from "@/components/FlareEventsDrawer";
+import SiteFooter from "@/components/SiteFooter";
 
 export default function DashboardPage() {
   const {
@@ -24,6 +25,11 @@ export default function DashboardPage() {
     kpComparison,
     flareDetails,
     syncProgress,
+    syncNotice,
+    dismissSyncNotice,
+    syncAuthRequired,
+    syncToken,
+    setSyncToken,
     systemStatus,
     loading,
     refreshing,
@@ -43,6 +49,7 @@ export default function DashboardPage() {
     useAlertNotifications(alertData, flare);
 
   const [selectedMetric, setSelectedMetric] = useState<MetricKey>("bz_gse");
+  const [tokenInput, setTokenInput] = useState(syncToken);
 
   return (
     <main className="mx-auto min-h-screen max-w-[1440px] px-4 py-5 font-sans antialiased sm:px-6 lg:px-8">
@@ -85,6 +92,53 @@ export default function DashboardPage() {
                 )}%`,
               }}
             />
+          </div>
+        </div>
+      )}
+
+      {(syncNotice || syncAuthRequired) && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-100">
+          <div className="flex items-center gap-2.5">
+            <ShieldAlert className="h-4 w-4 shrink-0 text-amber-300" />
+            <span>{syncNotice || "Operator sync key required in protected mode."}</span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {syncAuthRequired && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setSyncToken(tokenInput);
+                  void refetch(tokenInput);
+                }}
+                className="flex items-center gap-1.5"
+              >
+                <KeyRound className="h-3.5 w-3.5 text-amber-300" />
+                <input
+                  type="password"
+                  value={tokenInput}
+                  onChange={(e) => setTokenInput(e.target.value)}
+                  placeholder="Operator sync token"
+                  autoComplete="off"
+                  aria-label="Operator sync token"
+                  className="rounded-lg border border-slate-700 bg-slate-950/90 px-2.5 py-1 text-[11px] text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  className="rounded-lg bg-amber-500/90 px-2.5 py-1 text-[11px] font-semibold text-slate-950 transition hover:bg-amber-400"
+                >
+                  Unlock &amp; Sync
+                </button>
+              </form>
+            )}
+            <button
+              type="button"
+              onClick={dismissSyncNotice}
+              className="rounded p-1 opacity-70 transition hover:opacity-100"
+              aria-label="Dismiss sync notice"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
           </div>
         </div>
       )}
@@ -211,6 +265,8 @@ export default function DashboardPage() {
           </section>
         </div>
       )}
+
+      <SiteFooter compact />
     </main>
   );
 }

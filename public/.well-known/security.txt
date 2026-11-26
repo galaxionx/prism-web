@@ -1,0 +1,5 @@
+Contact: mailto:security@prism.space
+Expires: 2027-11-26T23:59:59Z
+Preferred-Languages: en
+Canonical: https://prism.space/.well-known/security.txt
+Policy: https://prism.space/terms

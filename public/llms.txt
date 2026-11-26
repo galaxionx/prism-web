@@ -1,0 +1,12 @@
+# PRISM — Predictive Risk & Intelligence for Space Monitoring
+
+> Real-time geomagnetic storm forecasting (Temporal Convolutional Networks at +3h and +6h horizons) and SDO multi-spectral + GOES calibrated solar flare prediction across the Sun–L1–Earth corridor.
+
+## Primary Pages
+- [Overview & 3D Heliosphere](https://prism.space/): Interactive Three.js Sun–L1–Earth scene, NOAA G0–G5 posture scale, and dual intelligence architecture summary.
+- [Operations Console](https://prism.space/dashboard): Live RTSW solar wind telemetry, 3D magnetosphere bow shock visualization, SDO AIA 193Å / HMI Magnetogram / Physics RGB inspection, TCN vs NOAA Kp comparison, and GOES flare diagnostics.
+
+## Compliance & Governance
+- [Privacy Policy](https://prism.space/privacy): Zero-tracking privacy-first policy, telemetry non-PII posture, and GDPR/CCPA disclosures.
+- [Terms of Service](https://prism.space/terms): Operational decision-support disclaimer, NOAA/NASA public data attribution, and acceptable API usage terms.
+- [Cookie & Storage Policy](https://prism.space/cookies): Complete inventory of strictly necessary functional storage and browser permissions.

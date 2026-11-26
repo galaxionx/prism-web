@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { API_BASE as CONFIGURED_API_BASE } from "@/lib/siteConfig";
 import {
   AlertData,
   TelemetryData,
@@ -15,8 +16,17 @@ import {
   ScenarioMode,
 } from "@/types";
 
-export const API_BASE =
-  process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8000";
+export const API_BASE = CONFIGURED_API_BASE;
+const SYNC_KEY_STORAGE = "prism_operator_sync_key";
+
+function readSessionSyncKey(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    return window.sessionStorage.getItem(SYNC_KEY_STORAGE) || "";
+  } catch {
+    return "";
+  }
+}
 
 function buildScenarioData(mode: Exclude<ScenarioMode, "live">): {
   alertData: AlertData;
@@ -267,6 +277,9 @@ export function useSpaceWeatherData() {
   const [kpComparison, setKpComparison] = useState<KpComparisonData | null>(null);
   const [flareDetails, setFlareDetails] = useState<FlareDetailsData | null>(null);
   const [syncProgress, setSyncProgress] = useState<SyncProgress | null>(null);
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  const [syncAuthRequired, setSyncAuthRequired] = useState(false);
+  const [syncToken, setSyncTokenState] = useState("");
   const [systemStatus, setSystemStatus] =
     useState<SystemStatus["status"]>("ready");
   const [loading, setLoading] = useState(true);
@@ -283,8 +296,15 @@ export function useSpaceWeatherData() {
 
   useEffect(() => {
     isMountedRef.current = true;
+    const hydrateTimer = setTimeout(() => {
+      const saved = readSessionSyncKey();
+      if (saved && isMountedRef.current) {
+        setSyncTokenState(saved);
+      }
+    }, 0);
     return () => {
       isMountedRef.current = false;
+      clearTimeout(hydrateTimer);
       eventSourceRef.current?.close();
     };
   }, []);
@@ -358,12 +378,32 @@ export function useSpaceWeatherData() {
     }
   }, []);
 
-  const triggerSync = useCallback(async () => {
+  const saveSyncToken = useCallback((token: string) => {
+    const cleaned = token.trim();
+    setSyncTokenState(cleaned);
+    if (typeof window !== "undefined") {
+      try {
+        if (cleaned) {
+          window.sessionStorage.setItem(SYNC_KEY_STORAGE, cleaned);
+        } else {
+          window.sessionStorage.removeItem(SYNC_KEY_STORAGE);
+        }
+      } catch {
+        // Ignore sessionStorage errors
+      }
+    }
+    if (cleaned) {
+      setSyncNotice(null);
+    }
+  }, []);
+
+  const triggerSync = useCallback(async (overrideToken?: string) => {
     if (scenarioMode !== "live") {
       setLastSynced(new Date());
       return;
     }
     setRefreshing(true);
+    setSyncNotice(null);
     setSystemStatus("updating");
     setSyncProgress({
       running: true,
@@ -376,7 +416,41 @@ export function useSpaceWeatherData() {
     });
 
     try {
-      await fetch(`${API_BASE}/api/sync`, { method: "POST" });
+      const effectiveToken = (overrideToken ?? syncToken).trim();
+      const headers: Record<string, string> = {};
+      if (effectiveToken) {
+        headers["X-API-Key"] = effectiveToken;
+      }
+
+      const syncRes = await fetch(`${API_BASE}/api/sync`, {
+        method: "POST",
+        headers,
+      });
+
+      if (!syncRes.ok) {
+        const body = await syncRes.json().catch(() => null);
+        const detail =
+          body && typeof body.detail === "string" ? body.detail : null;
+
+        if (syncRes.status === 401 || syncRes.status === 403) {
+          setSyncAuthRequired(true);
+          setSyncNotice(
+            detail || "Operator sync token required to trigger live pipeline sync."
+          );
+        } else if (syncRes.status === 429) {
+          setSyncNotice(
+            detail || "Pipeline sync cooldown active. Retry in a moment."
+          );
+        } else {
+          setSyncNotice(detail || `Sync request rejected (${syncRes.status}).`);
+        }
+        setSystemStatus("ready");
+        setRefreshing(false);
+        setSyncProgress(null);
+        return;
+      }
+
+      setSyncAuthRequired(false);
 
       eventSourceRef.current?.close();
 
@@ -454,7 +528,7 @@ export function useSpaceWeatherData() {
         setSyncProgress(null);
       }
     }
-  }, [fetchData, scenarioMode]);
+  }, [fetchData, scenarioMode, syncToken]);
 
   useEffect(() => {
     const initialTimer = setTimeout(() => {
@@ -489,6 +563,11 @@ export function useSpaceWeatherData() {
     kpComparison: scenarioSnapshot ? scenarioSnapshot.kpComparison : kpComparison,
     flareDetails: scenarioSnapshot ? scenarioSnapshot.flareDetails : flareDetails,
     syncProgress,
+    syncNotice,
+    dismissSyncNotice: () => setSyncNotice(null),
+    syncAuthRequired,
+    syncToken,
+    setSyncToken: saveSyncToken,
     systemStatus: scenarioSnapshot ? "ready" : systemStatus,
     loading: scenarioSnapshot ? false : loading,
     refreshing,

@@ -15,8 +15,9 @@ import {
   Eye,
   EyeOff,
 } from "lucide-react";
-import { API_BASE } from "@/hooks/useSpaceWeatherData";
+import { API_BASE } from "@/lib/siteConfig";
 import { ForecastData, FlareData, TelemetryData } from "@/types";
+import SiteFooter from "@/components/SiteFooter";
 import SpaceCosmosWebGL, {
   CosmosCameraPreset,
 } from "@/components/SpaceCosmosWebGL";
@@ -653,21 +654,7 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-slate-800/80 py-8">
-        <div className="mx-auto flex max-w-[1320px] flex-col items-center justify-between gap-4 px-5 sm:flex-row sm:px-8">
-          <div className="flex items-center gap-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/prism-logo.png"
-              alt="PRISM Logo"
-              className="h-9 w-auto object-contain opacity-90"
-            />
-          </div>
-          <p className="text-xs text-slate-500">
-            PRISM Predictive Risk &amp; Intelligence for Space Monitoring
-          </p>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
