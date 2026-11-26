@@ -347,7 +347,7 @@ export default function TelemetryGrid({
                     <TrendingDown className="h-3 w-3" />
                   )}
                   {delta >= 0 ? "+" : ""}
-                  {delta.toFixed(1)}
+                  {delta.toFixed(card.decimals)}
                 </span>
               )}
             </div>

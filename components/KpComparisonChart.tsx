@@ -6,6 +6,7 @@ import {
   ComposedChart,
   Line,
   Bar,
+  Cell,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -17,20 +18,54 @@ import { GeomagneticShieldIcon } from "@/components/SpaceIcons";
 
 interface KpComparisonChartProps {
   comparison: KpComparisonData | null;
+  telemetryTime?: string;
 }
 
 interface MergedKpPoint {
   ts: number;
   localLabel: string;
+  localFullLabel: string;
   utcLabel: string;
   kp3h?: number;
   kp6h?: number;
+  issue3hUtc?: string;
+  issue6hUtc?: string;
   noaaKp?: number;
   noaaType?: string;
 }
 
 interface KpTooltipPayload {
   payload?: MergedKpPoint;
+}
+
+function formatAxisTick(ts: number): string {
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleTimeString(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+}
+
+function formatNoaaLabel(kind?: string): string {
+  if (!kind) return "NOAA Kp";
+  const lower = kind.toLowerCase();
+  if (lower === "observed") return "NOAA Observed";
+  if (lower === "estimated") return "NOAA Estimated";
+  if (lower === "predicted") return "NOAA Predicted";
+  return `NOAA ${kind}`;
+}
+
+function getNoaaBarStyle(kind?: string): { fill: string; stroke: string } {
+  const lower = (kind || "observed").toLowerCase();
+  if (lower === "predicted") {
+    return { fill: "rgba(148, 163, 184, 0.16)", stroke: "#64748b" };
+  }
+  if (lower === "estimated") {
+    return { fill: "rgba(245, 158, 11, 0.24)", stroke: "#f59e0b" };
+  }
+  return { fill: "rgba(251, 191, 36, 0.48)", stroke: "#fbbf24" };
 }
 
 function KpTooltip({
@@ -45,9 +80,9 @@ function KpTooltip({
   if (!pt) return null;
 
   return (
-    <div className="min-w-[195px] rounded-xl border border-slate-700/80 bg-slate-950/95 px-3.5 py-2.5 text-xs text-slate-100 shadow-2xl backdrop-blur-md">
+    <div className="min-w-[220px] rounded-xl border border-slate-700/80 bg-slate-950/95 px-3.5 py-2.5 text-xs text-slate-100 shadow-2xl backdrop-blur-md">
       <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-1.5 text-[10px] text-slate-400 tabular-nums">
-        <span>{pt.localLabel}</span>
+        <span>{pt.localFullLabel}</span>
         <span>{pt.utcLabel}</span>
       </div>
       <div className="mt-2 space-y-1.5 tabular-nums">
@@ -55,7 +90,12 @@ function KpTooltip({
           <div className="flex items-center justify-between gap-4">
             <span className="flex items-center gap-1.5 text-emerald-300">
               <span className="h-2 w-2 rounded-full bg-emerald-400" />
-              PRISM +3h
+              PRISM +3h{" "}
+              {pt.issue3hUtc && (
+                <span className="text-[9px] text-slate-500">
+                  (from {pt.issue3hUtc})
+                </span>
+              )}
             </span>
             <strong className="text-white">{pt.kp3h.toFixed(2)}</strong>
           </div>
@@ -64,7 +104,12 @@ function KpTooltip({
           <div className="flex items-center justify-between gap-4">
             <span className="flex items-center gap-1.5 text-sky-300">
               <span className="h-2 w-2 rounded-full bg-sky-400" />
-              PRISM +6h
+              PRISM +6h{" "}
+              {pt.issue6hUtc && (
+                <span className="text-[9px] text-slate-500">
+                  (from {pt.issue6hUtc})
+                </span>
+              )}
             </span>
             <strong className="text-white">{pt.kp6h.toFixed(2)}</strong>
           </div>
@@ -73,7 +118,7 @@ function KpTooltip({
           <div className="flex items-center justify-between gap-4">
             <span className="flex items-center gap-1.5 text-amber-300">
               <span className="h-2 w-2 rounded-sm bg-amber-400" />
-              NOAA {pt.noaaType || "Kp"}
+              {formatNoaaLabel(pt.noaaType)}
             </span>
             <strong className="text-white">{pt.noaaKp.toFixed(2)}</strong>
           </div>
@@ -83,65 +128,130 @@ function KpTooltip({
   );
 }
 
-export default function KpComparisonChart({ comparison }: KpComparisonChartProps) {
-  const merged = useMemo<MergedKpPoint[]>(() => {
-    if (!comparison) return [];
-    const byHour = new Map<number, MergedKpPoint>();
-
-    const ensurePoint = (iso: string) => {
-      const d = new Date(iso);
-      if (Number.isNaN(d.getTime())) return null;
-      const ts = Math.floor(d.getTime() / 3600_000) * 3600_000;
-      let existing = byHour.get(ts);
-      if (!existing) {
-        existing = {
-          ts,
-          localLabel: d.toLocaleTimeString(undefined, {
-            hour: "numeric",
-            minute: "2-digit",
-            hour12: true,
-          }),
-          utcLabel: d.toISOString().slice(11, 16) + "Z",
+export default function KpComparisonChart({
+  comparison,
+  telemetryTime,
+}: KpComparisonChartProps) {
+  const { merged, domainMin, domainMax, nowTs, peakNoaaObs, peakLabel } =
+    useMemo(() => {
+      if (!comparison) {
+        return {
+          merged: [] as MergedKpPoint[],
+          domainMin: 0,
+          domainMax: 0,
+          nowTs: null as number | null,
+          peakNoaaObs: null as number | null,
+          peakLabel: "NOAA Obs Peak",
         };
-        byHour.set(ts, existing);
       }
-      return existing;
-    };
 
-    for (const p of comparison.prism_3h || []) {
-      const pt = ensurePoint(p.time_iso);
-      if (pt) pt.kp3h = Number(p.kp_pred);
-    }
-    for (const p of comparison.prism_6h || []) {
-      const pt = ensurePoint(p.time_iso);
-      if (pt) pt.kp6h = Number(p.kp_pred);
-    }
+      const byHour = new Map<number, MergedKpPoint>();
+      let maxIssueTs: number | null = null;
 
-    const predTimes = Array.from(byHour.keys());
-    const minTs = predTimes.length ? Math.min(...predTimes) - 6 * 3600_000 : 0;
-    const maxTs = predTimes.length ? Math.max(...predTimes) + 9 * 3600_000 : Infinity;
+      const ensurePoint = (targetTs: number) => {
+        const d = new Date(targetTs);
+        let existing = byHour.get(targetTs);
+        if (!existing) {
+          existing = {
+            ts: targetTs,
+            localLabel: formatAxisTick(targetTs),
+            localFullLabel: d.toLocaleString(undefined, {
+              month: "short",
+              day: "numeric",
+              hour: "numeric",
+              minute: "2-digit",
+              hour12: true,
+            }),
+            utcLabel: d.toISOString().slice(11, 16) + "Z",
+          };
+          byHour.set(targetTs, existing);
+        }
+        return existing;
+      };
 
-    for (const n of comparison.noaa_kp || []) {
-      const d = new Date(n.time_iso);
-      if (Number.isNaN(d.getTime())) continue;
-      const ts = Math.floor(d.getTime() / 3600_000) * 3600_000;
-      if (predTimes.length && (ts < minTs || ts > maxTs)) continue;
-      const pt = ensurePoint(n.time_iso);
-      if (pt) {
+      // Shift issue-stamped PRISM forecasts (+3h / +6h) to their valid target timestamps
+      for (const p of comparison.prism_3h || []) {
+        const d = new Date(p.time_iso);
+        if (Number.isNaN(d.getTime())) continue;
+        const issueHour = Math.floor(d.getTime() / 3600_000) * 3600_000;
+        if (maxIssueTs == null || issueHour > maxIssueTs) maxIssueTs = issueHour;
+        const targetTs = issueHour + 3 * 3600_000;
+        const pt = ensurePoint(targetTs);
+        pt.kp3h = Number(p.kp_pred);
+        pt.issue3hUtc = new Date(issueHour).toISOString().slice(11, 16) + "Z";
+      }
+
+      for (const p of comparison.prism_6h || []) {
+        const d = new Date(p.time_iso);
+        if (Number.isNaN(d.getTime())) continue;
+        const issueHour = Math.floor(d.getTime() / 3600_000) * 3600_000;
+        if (maxIssueTs == null || issueHour > maxIssueTs) maxIssueTs = issueHour;
+        const targetTs = issueHour + 6 * 3600_000;
+        const pt = ensurePoint(targetTs);
+        pt.kp6h = Number(p.kp_pred);
+        pt.issue6hUtc = new Date(issueHour).toISOString().slice(11, 16) + "Z";
+      }
+
+      const predTargetTimes = Array.from(byHour.keys());
+      const minTarget = predTargetTimes.length ? Math.min(...predTargetTimes) : 0;
+      const maxTarget = predTargetTimes.length
+        ? Math.max(...predTargetTimes)
+        : Infinity;
+
+      for (const n of comparison.noaa_kp || []) {
+        const d = new Date(n.time_iso);
+        if (Number.isNaN(d.getTime())) continue;
+        const ts = Math.floor(d.getTime() / 3600_000) * 3600_000;
+        // Restrict NOAA bars strictly to PRISM's valid target coverage so no bars overhang
+        if (
+          predTargetTimes.length &&
+          (ts < minTarget - 1800_000 || ts > maxTarget + 1800_000)
+        ) {
+          continue;
+        }
+        const pt = ensurePoint(ts);
         pt.noaaKp = Number(n.kp);
         pt.noaaType = n.observed || undefined;
       }
-    }
 
-    return Array.from(byHour.values()).sort((a, b) => a.ts - b.ts);
-  }, [comparison]);
+      const points = Array.from(byHour.values()).sort((a, b) => a.ts - b.ts);
+      const firstTs = points.length ? points[0].ts : 0;
+      const lastTs = points.length ? points[points.length - 1].ts : 0;
+
+      let resolvedNow: number | null = maxIssueTs;
+      if (telemetryTime) {
+        const parsedNow = new Date(telemetryTime);
+        if (!Number.isNaN(parsedNow.getTime())) {
+          resolvedNow = Math.floor(parsedNow.getTime() / 3600_000) * 3600_000;
+        }
+      }
+      if (resolvedNow != null && (resolvedNow < firstTs || resolvedNow > lastTs)) {
+        resolvedNow = null;
+      }
+
+      const confirmedObs = points.filter(
+        (m) => m.noaaKp != null && (m.noaaType || "observed").toLowerCase() === "observed"
+      );
+      const estFallback = points.filter(
+        (m) => m.noaaKp != null && (m.noaaType || "").toLowerCase() !== "predicted"
+      );
+      const peakPool = confirmedObs.length ? confirmedObs : estFallback;
+      const peakVal = peakPool.length
+        ? Math.max(...peakPool.map((m) => m.noaaKp as number))
+        : null;
+
+      return {
+        merged: points,
+        domainMin: firstTs - 5400_000,
+        domainMax: lastTs + 5400_000,
+        nowTs: resolvedNow,
+        peakNoaaObs: peakVal,
+        peakLabel: confirmedObs.length ? "NOAA Obs Peak" : "NOAA Est Peak",
+      };
+    }, [comparison, telemetryTime]);
 
   const latest3h = comparison?.prism_3h?.at(-1)?.kp_pred;
   const latest6h = comparison?.prism_6h?.at(-1)?.kp_pred;
-  const peakNoaa = useMemo(() => {
-    const vals = merged.map((m) => m.noaaKp).filter((v): v is number => v != null);
-    return vals.length ? Math.max(...vals) : null;
-  }, [merged]);
 
   return (
     <div className="ops-panel ops-panel-3d flex h-full flex-col rounded-2xl p-5">
@@ -155,7 +265,7 @@ export default function KpComparisonChart({ comparison }: KpComparisonChartProps
               Kp Forecast vs NOAA Observations
             </h3>
             <p className="mt-0.5 text-[11px] text-slate-400">
-              Sliding window TCN predictions against official 3h NOAA Kp bins
+              Target-aligned TCN +3h and +6h horizons against 3h NOAA Kp bins
             </p>
           </div>
         </div>
@@ -177,9 +287,9 @@ export default function KpComparisonChart({ comparison }: KpComparisonChartProps
           </span>
           <span className="ops-inset inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-slate-300">
             <span className="h-2 w-2 rounded-sm bg-amber-400" />
-            NOAA Peak{" "}
+            {peakLabel}{" "}
             <strong className="text-white">
-              {peakNoaa != null ? peakNoaa.toFixed(2) : "Pending"}
+              {peakNoaaObs != null ? peakNoaaObs.toFixed(2) : "Pending"}
             </strong>
           </span>
         </div>
@@ -202,11 +312,15 @@ export default function KpComparisonChart({ comparison }: KpComparisonChartProps
                 vertical={false}
               />
               <XAxis
-                dataKey="localLabel"
+                dataKey="ts"
+                type="number"
+                scale="time"
+                domain={[domainMin, domainMax]}
+                tickFormatter={formatAxisTick}
                 tick={{ fill: "#64748b", fontSize: 10 }}
                 axisLine={{ stroke: "rgba(148, 163, 184, 0.15)" }}
                 tickLine={false}
-                minTickGap={28}
+                minTickGap={42}
               />
               <YAxis
                 domain={[0, 9]}
@@ -241,15 +355,39 @@ export default function KpComparisonChart({ comparison }: KpComparisonChartProps
                   fontSize: 10,
                 }}
               />
+              {nowTs != null && (
+                <ReferenceLine
+                  x={nowTs}
+                  stroke="#f43f5e"
+                  strokeDasharray="4 4"
+                  strokeWidth={1.3}
+                  label={{
+                    position: "insideTopRight",
+                    value: "NOW",
+                    fill: "#f43f5e",
+                    fontSize: 10,
+                    offset: 6,
+                  }}
+                />
+              )}
               <Bar
                 dataKey="noaaKp"
-                fill="rgba(251, 191, 36, 0.35)"
-                stroke="#fbbf24"
-                strokeWidth={1}
-                barSize={10}
+                barSize={12}
                 radius={[3, 3, 0, 0]}
                 isAnimationActive={false}
-              />
+              >
+                {merged.map((entry) => {
+                  const style = getNoaaBarStyle(entry.noaaType);
+                  return (
+                    <Cell
+                      key={entry.ts}
+                      fill={style.fill}
+                      stroke={style.stroke}
+                      strokeWidth={1}
+                    />
+                  );
+                })}
+              </Bar>
               <Line
                 type="monotone"
                 dataKey="kp3h"

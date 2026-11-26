@@ -373,7 +373,10 @@ export default function SolarObservatory({
                     <button
                       key={layer.id}
                       type="button"
-                      onClick={() => setActiveLayer(layer.id)}
+                      onClick={() => {
+                        setActiveLayer(layer.id);
+                        setImgError((prev) => ({ ...prev, [layer.id]: false }));
+                      }}
                       className={`rounded-md px-2.5 py-1 text-[10px] font-semibold transition ${
                         activeLayer === layer.id
                           ? "bg-sky-500/25 text-sky-200 ring-1 ring-sky-400/40"
@@ -387,7 +390,16 @@ export default function SolarObservatory({
 
                 <button
                   type="button"
-                  onClick={() => setSplitCompare((v) => !v)}
+                  onClick={() => {
+                    setSplitCompare((v) => {
+                      const next = !v;
+                      if (next && compareLayer === activeLayer) {
+                        const alt = LAYERS.find((l) => l.id !== activeLayer);
+                        if (alt) setCompareLayer(alt.id);
+                      }
+                      return next;
+                    });
+                  }}
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[10px] font-semibold transition ${
                     splitCompare
                       ? "border-sky-400/50 bg-sky-500/20 text-sky-200"

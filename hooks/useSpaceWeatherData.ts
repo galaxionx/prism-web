@@ -74,17 +74,20 @@ function buildScenarioData(mode: Exclude<ScenarioMode, "live">): {
     };
   });
 
-  const noaa_kp = history
-    .filter((_, idx) => idx % 3 === 0)
-    .map((pt, idx) => {
-      const val = prism_3h[Math.min(prism_3h.length - 1, idx * 3)].kp_pred - 0.3;
-      return {
-        time_iso: pt.time_iso,
-        kp: Number(Math.max(0.33, val).toFixed(2)),
-        observed: idx < 6 ? "observed" : "estimated",
-        noaa_scale: val >= 7 ? "G3" : val >= 5 ? "G1" : null,
-      };
-    });
+  // Scenario NOAA 3h bins cover [now - 20h, now + 6h] to match shifted target timestamps
+  const anchorHour = Math.floor(now / 3600_000) * 3600_000;
+  const noaaOffsets = [-18, -15, -12, -9, -6, -3, 0, 3, 6];
+  const noaa_kp = noaaOffsets.map((offsetHr, idx) => {
+    const targetMs = anchorHour + offsetHr * 3600_000;
+    const refIdx = Math.min(prism_3h.length - 1, Math.max(0, idx * 3));
+    const val = Math.max(0.33, prism_3h[refIdx].kp_pred - 0.35);
+    return {
+      time_iso: new Date(targetMs).toISOString(),
+      kp: Number(val.toFixed(2)),
+      observed: offsetHr < 0 ? "observed" : offsetHr === 0 ? "estimated" : "predicted",
+      noaa_scale: val >= 7 ? "G3" : val >= 5 ? "G1" : null,
+    };
+  });
 
   if (isSevere) {
     const flare: FlareData = {

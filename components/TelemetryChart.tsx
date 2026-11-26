@@ -7,6 +7,7 @@ import {
   Area,
   BarChart,
   Bar,
+  Cell,
   ComposedChart,
   Line,
   XAxis,
@@ -65,11 +66,52 @@ const METRICS: Record<
   },
 };
 
+function formatTimeTick(ts: number): string {
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleTimeString(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+}
+
+function computeMetricDomain(
+  metric: MetricKey,
+  vals: number[]
+): [number, number] {
+  if (!vals.length) return [0, 1];
+  const min = Math.min(...vals);
+  const max = Math.max(...vals);
+
+  if (metric === "bz_gse") {
+    const lo = Math.floor(Math.min(-1, min - 0.5));
+    const hi = Math.ceil(Math.max(1, max + 0.5));
+    return [lo, hi];
+  }
+  if (metric === "flow_speed") {
+    const lo = Math.max(0, Math.floor((min - 15) / 10) * 10);
+    const hi = Math.ceil((max + 15) / 10) * 10;
+    return [lo, Math.max(lo + 20, hi)];
+  }
+  if (metric === "bt") {
+    const lo = Math.max(0, Math.floor((min - 0.5) * 2) / 2);
+    const hi = Math.ceil((max + 0.5) * 2) / 2;
+    return [lo, Math.max(lo + 1, hi)];
+  }
+  const hi = Math.max(1.5, Math.ceil((max + 0.25) * 2) / 2);
+  return [0, hi];
+}
+
 interface TooltipPayloadItem {
   value?: number;
   dataKey?: string;
   color?: string;
-  payload?: HistoryPoint & { localTimeLabel: string; utcLabel: string };
+  payload?: HistoryPoint & {
+    ts: number;
+    localTimeLabel: string;
+    utcLabel: string;
+  };
 }
 
 function CustomTelemetryTooltip({
@@ -142,18 +184,15 @@ export default function TelemetryChart({
 
   const chartData = useMemo(() => {
     const sliced = history.slice(-windowHrs);
-    return sliced.map((pt) => {
+    return sliced.map((pt, idx) => {
       const d = new Date(pt.time_iso);
       const valid = !Number.isNaN(d.getTime());
+      const ts = valid ? d.getTime() : idx * 3600_000;
       const localTimeLabel = valid
-        ? d.toLocaleTimeString(undefined, {
-            hour: "numeric",
-            minute: "2-digit",
-            hour12: true,
-          })
+        ? formatTimeTick(ts)
         : pt.time_iso.slice(11, 16);
       const utcLabel = valid ? d.toISOString().slice(11, 16) + "Z" : "Pending";
-      return { ...pt, localTimeLabel, utcLabel };
+      return { ...pt, ts, localTimeLabel, utcLabel };
     });
   }, [history, windowHrs]);
 
@@ -169,10 +208,38 @@ export default function TelemetryChart({
     return { min, avg, max, latest };
   }, [chartData, selectedMetric]);
 
-  const latestTimestamp =
-    chartData.length > 0
-      ? chartData[chartData.length - 1].localTimeLabel
-      : undefined;
+  const metricDomain = useMemo(() => {
+    const vals = chartData
+      .map((d) => Number(d[selectedMetric]))
+      .filter(Number.isFinite);
+    return computeMetricDomain(selectedMetric, vals);
+  }, [chartData, selectedMetric]);
+
+  const dualDomains = useMemo(() => {
+    const bzVals = chartData.map((d) => Number(d.bz_gse)).filter(Number.isFinite);
+    const speedVals = chartData
+      .map((d) => Number(d.flow_speed))
+      .filter(Number.isFinite);
+    return {
+      bz: computeMetricDomain("bz_gse", bzVals),
+      speed: computeMetricDomain("flow_speed", speedVals),
+    };
+  }, [chartData]);
+
+  const bzZeroOffset = useMemo(() => {
+    const [lo, hi] = selectedMetric === "bz_gse" ? metricDomain : dualDomains.bz;
+    if (hi <= 0) return 0;
+    if (lo >= 0) return 1;
+    return hi / (hi - lo);
+  }, [selectedMetric, metricDomain, dualDomains.bz]);
+
+  const showRefLine =
+    cfg.refLine != null &&
+    cfg.refLine.y >= metricDomain[0] &&
+    cfg.refLine.y <= metricDomain[1];
+
+  const latestTs =
+    chartData.length > 0 ? chartData[chartData.length - 1].ts : undefined;
 
   return (
     <div className="ops-panel ops-panel-3d flex flex-1 flex-col rounded-2xl p-5">
@@ -189,7 +256,7 @@ export default function TelemetryChart({
             </span>
           </div>
           <p className="mt-0.5 text-[11px] text-slate-400">
-            L1 OMNI cadence time series
+            L1 active spacecraft OMNI cadence time series
           </p>
         </div>
 
@@ -294,8 +361,10 @@ export default function TelemetryChart({
             >
               <defs>
                 <linearGradient id="grad-dual-bz" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#10b981" stopOpacity={0.35} />
-                  <stop offset="95%" stopColor="#10b981" stopOpacity={0.02} />
+                  <stop offset="0%" stopColor="#10b981" stopOpacity={0.36} />
+                  <stop offset={bzZeroOffset} stopColor="#10b981" stopOpacity={0.04} />
+                  <stop offset={bzZeroOffset} stopColor="#f43f5e" stopOpacity={0.06} />
+                  <stop offset="100%" stopColor="#f43f5e" stopOpacity={0.32} />
                 </linearGradient>
               </defs>
               <CartesianGrid
@@ -304,14 +373,19 @@ export default function TelemetryChart({
                 vertical={false}
               />
               <XAxis
-                dataKey="localTimeLabel"
+                dataKey="ts"
+                type="number"
+                scale="time"
+                domain={["dataMin", "dataMax"]}
+                tickFormatter={(v) => formatTimeTick(Number(v))}
                 tick={{ fill: "#64748b", fontSize: 10 }}
                 axisLine={{ stroke: "rgba(148, 163, 184, 0.15)" }}
                 tickLine={false}
-                minTickGap={28}
+                minTickGap={34}
               />
               <YAxis
                 yAxisId="bz"
+                domain={dualDomains.bz}
                 tick={{ fill: "#34d399", fontSize: 10 }}
                 axisLine={false}
                 tickLine={false}
@@ -320,10 +394,11 @@ export default function TelemetryChart({
               <YAxis
                 yAxisId="speed"
                 orientation="right"
+                domain={dualDomains.speed}
                 tick={{ fill: "#38bdf8", fontSize: 10 }}
                 axisLine={false}
                 tickLine={false}
-                width={44}
+                width={46}
               />
               <Tooltip
                 content={
@@ -340,10 +415,10 @@ export default function TelemetryChart({
                 strokeDasharray="4 4"
                 strokeOpacity={0.6}
               />
-              {latestTimestamp && (
+              {latestTs != null && (
                 <ReferenceLine
                   yAxisId="bz"
-                  x={latestTimestamp}
+                  x={latestTs}
                   stroke="#f43f5e"
                   strokeDasharray="4 4"
                   strokeWidth={1.3}
@@ -380,7 +455,7 @@ export default function TelemetryChart({
           <ResponsiveContainer width="100%" height="100%" minHeight={300}>
             <BarChart
               data={chartData}
-              margin={{ top: 18, right: 24, left: -12, bottom: 2 }}
+              margin={{ top: 18, right: 28, left: -12, bottom: 2 }}
             >
               <defs>
                 <linearGradient
@@ -400,13 +475,15 @@ export default function TelemetryChart({
                 vertical={false}
               />
               <XAxis
-                dataKey="localTimeLabel"
+                dataKey="ts"
+                tickFormatter={(v) => formatTimeTick(Number(v))}
                 tick={{ fill: "#64748b", fontSize: 10 }}
                 axisLine={{ stroke: "rgba(148, 163, 184, 0.15)" }}
                 tickLine={false}
-                minTickGap={28}
+                minTickGap={34}
               />
               <YAxis
+                domain={metricDomain}
                 tick={{ fill: "#64748b", fontSize: 10 }}
                 axisLine={false}
                 tickLine={false}
@@ -420,7 +497,7 @@ export default function TelemetryChart({
                   />
                 }
               />
-              {cfg.refLine && (
+              {showRefLine && cfg.refLine && (
                 <ReferenceLine
                   y={cfg.refLine.y}
                   stroke={cfg.refLine.color}
@@ -428,18 +505,48 @@ export default function TelemetryChart({
                   strokeOpacity={0.65}
                   label={{
                     value: cfg.refLine.label,
-                    position: "insideTopLeft",
+                    position: "insideBottomLeft",
                     fill: cfg.refLine.color,
                     fontSize: 10,
+                    dy: -4,
+                  }}
+                />
+              )}
+              {latestTs != null && (
+                <ReferenceLine
+                  x={latestTs}
+                  stroke="#f43f5e"
+                  strokeDasharray="4 4"
+                  strokeWidth={1.4}
+                  label={{
+                    position: "insideTopRight",
+                    value: "NOW",
+                    fill: "#f43f5e",
+                    fontSize: 10,
+                    offset: 6,
                   }}
                 />
               )}
               <Bar
                 dataKey={selectedMetric}
-                fill={`url(#bar-${selectedMetric})`}
                 radius={[4, 4, 0, 0]}
                 isAnimationActive={false}
-              />
+              >
+                {chartData.map((entry) => {
+                  const isSouthward =
+                    selectedMetric === "bz_gse" && Number(entry.bz_gse) < 0;
+                  return (
+                    <Cell
+                      key={entry.ts}
+                      fill={
+                        isSouthward
+                          ? "rgba(244, 63, 94, 0.72)"
+                          : `url(#bar-${selectedMetric})`
+                      }
+                    />
+                  );
+                })}
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         ) : (
@@ -449,16 +556,25 @@ export default function TelemetryChart({
               margin={{ top: 18, right: 28, left: -12, bottom: 2 }}
             >
               <defs>
-                <linearGradient
-                  id={`grad-${selectedMetric}`}
-                  x1="0"
-                  y1="0"
-                  x2="0"
-                  y2="1"
-                >
-                  <stop offset="5%" stopColor={cfg.stroke} stopOpacity={0.44} />
-                  <stop offset="95%" stopColor={cfg.stroke} stopOpacity={0.02} />
-                </linearGradient>
+                {selectedMetric === "bz_gse" ? (
+                  <linearGradient id="grad-bz_gse" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#10b981" stopOpacity={0.44} />
+                    <stop offset={bzZeroOffset} stopColor="#10b981" stopOpacity={0.05} />
+                    <stop offset={bzZeroOffset} stopColor="#f43f5e" stopOpacity={0.08} />
+                    <stop offset="100%" stopColor="#f43f5e" stopOpacity={0.38} />
+                  </linearGradient>
+                ) : (
+                  <linearGradient
+                    id={`grad-${selectedMetric}`}
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
+                    <stop offset="5%" stopColor={cfg.stroke} stopOpacity={0.44} />
+                    <stop offset="95%" stopColor={cfg.stroke} stopOpacity={0.02} />
+                  </linearGradient>
+                )}
               </defs>
               <CartesianGrid
                 strokeDasharray="3 3"
@@ -466,13 +582,18 @@ export default function TelemetryChart({
                 vertical={false}
               />
               <XAxis
-                dataKey="localTimeLabel"
+                dataKey="ts"
+                type="number"
+                scale="time"
+                domain={["dataMin", "dataMax"]}
+                tickFormatter={(v) => formatTimeTick(Number(v))}
                 tick={{ fill: "#64748b", fontSize: 10 }}
                 axisLine={{ stroke: "rgba(148, 163, 184, 0.15)" }}
                 tickLine={false}
-                minTickGap={28}
+                minTickGap={34}
               />
               <YAxis
+                domain={metricDomain}
                 tick={{ fill: "#64748b", fontSize: 10 }}
                 axisLine={false}
                 tickLine={false}
@@ -486,7 +607,7 @@ export default function TelemetryChart({
                   />
                 }
               />
-              {cfg.refLine && (
+              {showRefLine && cfg.refLine && (
                 <ReferenceLine
                   y={cfg.refLine.y}
                   stroke={cfg.refLine.color}
@@ -494,15 +615,16 @@ export default function TelemetryChart({
                   strokeOpacity={0.65}
                   label={{
                     value: cfg.refLine.label,
-                    position: "insideTopLeft",
+                    position: "insideBottomLeft",
                     fill: cfg.refLine.color,
                     fontSize: 10,
+                    dy: -4,
                   }}
                 />
               )}
-              {latestTimestamp && (
+              {latestTs != null && (
                 <ReferenceLine
-                  x={latestTimestamp}
+                  x={latestTs}
                   stroke="#f43f5e"
                   strokeDasharray="4 4"
                   strokeWidth={1.4}
