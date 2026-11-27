@@ -146,6 +146,7 @@ export default function KpComparisonChart({
       }
 
       const byHour = new Map<number, MergedKpPoint>();
+      let minIssueTs: number | null = null;
       let maxIssueTs: number | null = null;
 
       const ensurePoint = (targetTs: number) => {
@@ -174,6 +175,7 @@ export default function KpComparisonChart({
         const d = new Date(p.time_iso);
         if (Number.isNaN(d.getTime())) continue;
         const issueHour = Math.floor(d.getTime() / 3600_000) * 3600_000;
+        if (minIssueTs == null || issueHour < minIssueTs) minIssueTs = issueHour;
         if (maxIssueTs == null || issueHour > maxIssueTs) maxIssueTs = issueHour;
         const targetTs = issueHour + 3 * 3600_000;
         const pt = ensurePoint(targetTs);
@@ -185,6 +187,7 @@ export default function KpComparisonChart({
         const d = new Date(p.time_iso);
         if (Number.isNaN(d.getTime())) continue;
         const issueHour = Math.floor(d.getTime() / 3600_000) * 3600_000;
+        if (minIssueTs == null || issueHour < minIssueTs) minIssueTs = issueHour;
         if (maxIssueTs == null || issueHour > maxIssueTs) maxIssueTs = issueHour;
         const targetTs = issueHour + 6 * 3600_000;
         const pt = ensurePoint(targetTs);
@@ -193,7 +196,7 @@ export default function KpComparisonChart({
       }
 
       const predTargetTimes = Array.from(byHour.keys());
-      const minTarget = predTargetTimes.length ? Math.min(...predTargetTimes) : 0;
+      const minWindowStart = minIssueTs ?? (predTargetTimes.length ? Math.min(...predTargetTimes) : 0);
       const maxTarget = predTargetTimes.length
         ? Math.max(...predTargetTimes)
         : Infinity;
@@ -202,10 +205,10 @@ export default function KpComparisonChart({
         const d = new Date(n.time_iso);
         if (Number.isNaN(d.getTime())) continue;
         const ts = Math.floor(d.getTime() / 3600_000) * 3600_000;
-        // Restrict NOAA bars strictly to PRISM's valid target coverage so no bars overhang
+        // Restrict NOAA bars to [earliest issue/target window, latest target] so no far-future bars overhang
         if (
           predTargetTimes.length &&
-          (ts < minTarget - 1800_000 || ts > maxTarget + 1800_000)
+          (ts < minWindowStart - 1800_000 || ts > maxTarget + 1800_000)
         ) {
           continue;
         }
