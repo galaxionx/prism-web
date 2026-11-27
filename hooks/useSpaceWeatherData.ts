@@ -369,7 +369,19 @@ export function useSpaceWeatherData() {
       if (!isMountedRef.current) return;
       console.error("Data synchronization error:", err);
       setSystemStatus("offline");
-      setError("Unable to reach Space Weather API on port 8000.");
+      const isLocal =
+        API_BASE.includes("localhost") || API_BASE.includes("127.0.0.1");
+      if (isLocal) {
+        setError(
+          `Unable to reach local Space Weather API (${API_BASE}). Start the backend with uvicorn api:app --reload.`
+        );
+      } else {
+        const originHint =
+          typeof window !== "undefined" ? window.location.origin : "this site";
+        setError(
+          `Unable to reach Space Weather API (${API_BASE}). Confirm Render is live and PRISM_ALLOWED_ORIGINS allows ${originHint}.`
+        );
+      }
     } finally {
       if (isMountedRef.current) {
         setLoading(false);

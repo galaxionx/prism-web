@@ -199,12 +199,7 @@ export default function DashboardPage() {
       {error && (
         <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
           <AlertTriangle className="h-4 w-4 shrink-0 text-rose-400" />
-          <span>
-            {error} Start the backend with{" "}
-            <code className="rounded bg-black/40 px-1.5 py-0.5 text-rose-100">
-              uvicorn api:app --reload
-            </code>
-          </span>
+          <span>{error}</span>
         </div>
       )}
 
