@@ -105,6 +105,17 @@ export interface SyncProgress {
   current_step: string;
   error: string | null;
   last_completed_at: string | null;
+  ml_worker_status?:
+    | "idle"
+    | "local"
+    | "pending"
+    | "dispatching"
+    | "dispatched"
+    | "missing_config"
+    | "failed"
+    | "not_requested"
+    | null;
+  ml_worker_error?: string | null;
 }
 
 export interface SystemStatus {

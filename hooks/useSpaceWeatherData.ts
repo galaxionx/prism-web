@@ -464,11 +464,46 @@ export function useSpaceWeatherData() {
       }
 
       setSyncAuthRequired(false);
+      setSyncNotice(null);
+
+      const syncBody = await syncRes.json().catch(() => null);
+      const initialWorkerStatus =
+        syncBody && typeof syncBody.ml_worker_status === "string"
+          ? syncBody.ml_worker_status
+          : null;
 
       eventSourceRef.current?.close();
 
+      let workerRefreshScheduled = false;
+      const scheduleWorkerRefresh = (statusValue?: string | null, errText?: string | null) => {
+        if (statusValue === "missing_config") {
+          setSyncNotice(
+            "Fast telemetry synced (4 steps). Add PRISM_GH_REPO & PRISM_GH_DISPATCH_TOKEN on Render to auto-trigger the GitHub ML worker on Sync."
+          );
+        } else if (statusValue === "failed") {
+          setSyncNotice(
+            errText
+              ? `Fast telemetry synced, but GitHub ML worker dispatch failed (${errText}).`
+              : "Fast telemetry synced, but GitHub ML worker dispatch failed."
+          );
+        } else if (statusValue === "dispatched" || statusValue === "dispatching") {
+          setSyncNotice(
+            "Fast telemetry synced — GitHub Keras ML worker dispatched (~50s); refreshing forecasts automatically."
+          );
+          if (!workerRefreshScheduled) {
+            workerRefreshScheduled = true;
+            setTimeout(() => {
+              if (isMountedRef.current) {
+                void fetchData();
+              }
+            }, 55_000);
+          }
+        }
+      };
+
       await new Promise<void>((resolve) => {
         if (typeof EventSource === "undefined") {
+          scheduleWorkerRefresh(initialWorkerStatus, null);
           resolve();
           return;
         }
@@ -499,6 +534,12 @@ export function useSpaceWeatherData() {
             }
             setSyncProgress(payload);
             if (!payload.running && (payload.status === "ready" || payload.status === "error")) {
+              if (payload.status === "ready") {
+                scheduleWorkerRefresh(
+                  payload.ml_worker_status ?? initialWorkerStatus,
+                  payload.ml_worker_error ?? null
+                );
+              }
               clearTimeout(fallbackTimer);
               finish();
             }
