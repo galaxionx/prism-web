@@ -229,12 +229,60 @@ function getFlareTheme(prob: number, xProb: number, threshold: number) {
   };
 }
 
+function getNoaaSScaleLabel(scale: string): string {
+  switch (scale.toUpperCase()) {
+    case "S5":
+      return "Extreme";
+    case "S4":
+      return "Severe";
+    case "S3":
+      return "Strong";
+    case "S2":
+      return "Moderate";
+    case "S1":
+      return "Minor Storm";
+    default:
+      return "Quiet";
+  }
+}
+
+function getSepPosture(level: string, currScale: string, predScale: string): string {
+  const upper = level.toUpperCase();
+  if (upper === "SEVERE" || currScale === "S3" || currScale === "S4" || currScale === "S5") {
+    return "Severe solar proton storm hazard";
+  }
+  if (upper === "WARNING" || currScale === "S1" || currScale === "S2") {
+    return "Elevated >=10 MeV proton flux active";
+  }
+  if (upper === "WATCH" || predScale !== "S0") {
+    return "Pre-storm proton & West-limb watch";
+  }
+  return "Background radiation nominal";
+}
+
+function formatParkerLink(conn: number): string {
+  if (conn >= 0.7) return "Direct West";
+  if (conn >= 0.35) return "Moderate";
+  return "Weak";
+}
+
+function pfuToLogPct(pfu: number): number {
+  const clamped = Math.min(10_000, Math.max(0.1, pfu));
+  return ((Math.log10(clamped) + 1) / 5) * 100;
+}
+
+function formatPfuValue(pfu: number): string {
+  if (pfu >= 100) return pfu.toFixed(0);
+  if (pfu >= 10) return pfu.toFixed(1);
+  return pfu.toFixed(2);
+}
+
 function getSepTheme(level: string, scale: string) {
   const upper = level.toUpperCase();
   const sNum = Number(scale.replace(/[^0-9]/g, "")) || 0;
   if (upper === "SEVERE" || sNum >= 3) {
     return {
-      aura: "from-rose-500/18 via-rose-500/5 to-transparent",
+      aura: "from-rose-500/20 via-rose-500/5 to-transparent",
       badge: "border-rose-500/45 bg-rose-500/15 text-rose-300",
       bar: "bg-rose-400",
       stroke: "#f43f5e",
@@ -242,7 +290,7 @@ function getSepTheme(level: string, scale: string) {
   }
   if (upper === "WARNING" || sNum === 2) {
     return {
-      aura: "from-orange-500/18 via-orange-500/5 to-transparent",
+      aura: "from-orange-500/20 via-orange-500/5 to-transparent",
       badge: "border-orange-500/45 bg-orange-500/15 text-orange-300",
       bar: "bg-orange-400",
       stroke: "#fb923c",
@@ -250,14 +298,14 @@ function getSepTheme(level: string, scale: string) {
   }
   if (upper === "WATCH" || sNum === 1) {
     return {
-      aura: "from-amber-400/16 via-amber-400/4 to-transparent",
+      aura: "from-amber-400/18 via-amber-400/5 to-transparent",
       badge: "border-amber-500/45 bg-amber-500/15 text-amber-300",
       bar: "bg-amber-400",
       stroke: "#fbbf24",
     };
   }
   return {
-    aura: "from-indigo-400/14 via-violet-500/4 to-transparent",
+    aura: "from-indigo-400/14 via-indigo-400/3 to-transparent",
     badge: "border-indigo-400/35 bg-indigo-500/10 text-indigo-300",
     bar: "bg-indigo-400",
     stroke: "#818cf8",
@@ -319,16 +367,26 @@ export default function DualThreatHero({
   const sepCurrScale = sep?.current_s_scale || "S0";
   const sepPredScale = sep?.predicted_s_scale_24h || "S0";
   const sepTheme = getSepTheme(sepLevel, sepPredScale);
+  const sepPosture = getSepPosture(sepLevel, sepCurrScale, sepPredScale);
   const p10Curr = sep?.p10_current_pfu ?? 0;
   const s1Prob6h = sep?.s1_prob_6h ?? 0;
   const s1Prob24h = sep?.s1_prob_24h ?? 0;
   const peakPfu24h = sep?.predicted_peak_pfu_24h ?? 0.25;
   const parkerWest = sep?.parker_west_conn ?? 0;
   const p10Excess = sep?.p10_excess_14d ?? 0;
-  const p10LogPct = Math.min(
-    100,
-    Math.max(4, ((Math.log10(Math.max(0.05, p10Curr)) + 1.3) / 4.3) * 100)
-  );
+  const liveLogPct = pfuToLogPct(p10Curr);
+  const peakLogPct = pfuToLogPct(peakPfu24h);
+  const bridgeLeftPct = Math.min(liveLogPct, peakLogPct);
+  const bridgeWidthPct = Math.max(0, Math.abs(peakLogPct - liveLogPct));
+  const linkLabel = formatParkerLink(parkerWest);
+  const sepMeterNote =
+    p10Curr >= 10
+      ? `Active ${sepCurrScale} storm · 24h peak ${sepPredScale} forecast`
+      : peakPfu24h >= 10
+      ? `Forecasting ${sepPredScale}+ threshold crossing (>10 pfu)`
+      : sepLevel === "WATCH"
+      ? "Elevated trend below S1 (10 pfu) storm gate"
+      : "Below S1 (10 pfu) storm threshold";
 
   return (
     <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-12">
@@ -545,18 +603,19 @@ export default function DualThreatHero({
       </div>
 
       {/* BOTTOM TRI-THREAT SPAN: SOLAR ENERGETIC PARTICLE ENGINE (NOAA S-SCALE) */}
-      <div className="ops-panel ops-panel-3d relative overflow-hidden rounded-2xl p-4 sm:p-5 md:col-span-2 xl:col-span-12">
+      <div className="ops-panel ops-panel-3d relative overflow-hidden rounded-2xl p-5 md:col-span-2 xl:col-span-12">
         <div
-          className={`pointer-events-none absolute inset-0 bg-gradient-to-r ${sepTheme.aura}`}
+          className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${sepTheme.aura}`}
         />
 
-        <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-center gap-3 lg:min-w-[270px]">
-            <div className={`rounded-lg border p-2 ${sepTheme.badge}`}>
-              <RadiationParticleIcon className="h-4 w-4" />
-            </div>
-            <div>
+        <div className="relative grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-center">
+          {/* ZONE 1: STATUS + HERO ARC GAUGE */}
+          <div className="flex items-start justify-between gap-3 lg:col-span-4">
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
+                <div className={`rounded-lg border p-1.5 ${sepTheme.badge}`}>
+                  <RadiationParticleIcon className="h-4 w-4" />
+                </div>
                 <span className="text-[11px] font-semibold tracking-wide text-slate-300">
                   Radiation Storm Engine
                 </span>
@@ -564,90 +623,176 @@ export default function DualThreatHero({
                   SEP v1.2
                 </span>
               </div>
-              <div className="mt-1 flex flex-wrap items-center gap-2">
-                <h2 className="text-xl font-bold tracking-wide text-white">
+
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <h2 className="text-2xl font-bold tracking-wide text-white">
                   {sepLevel}
                 </h2>
                 <span
                   className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold ${sepTheme.badge}`}
                 >
-                  NOAA {sepCurrScale} Now · Peak {sepPredScale}
+                  NOAA {sepCurrScale} {getNoaaSScaleLabel(sepCurrScale)}
                 </span>
               </div>
+              <p className="mt-0.5 text-[11px] text-slate-400">{sepPosture}</p>
+            </div>
+
+            <ArcGauge
+              ratio={s1Prob24h}
+              valueText={`${(s1Prob24h * 100).toFixed(s1Prob24h < 0.01 ? 2 : 1)}%`}
+              subText="24H S1+ RISK"
+              strokeColor={sepTheme.stroke}
+              markerRatio={0.35}
+              ticks={10}
+              activePulse={sepLevel !== "LOW" || s1Prob24h >= 0.12}
+            />
+          </div>
+
+          {/* ZONE 2: UNIFIED LOGARITHMIC S-SCALE PROTON METER (0.1 TO 10,000 PFU) */}
+          <div className="ops-inset rounded-xl px-4 py-3 lg:col-span-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums">
+              <span className="inline-flex items-center gap-1.5 text-slate-300">
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{
+                    backgroundColor: sepTheme.stroke,
+                    boxShadow: `0 0 8px ${sepTheme.stroke}`,
+                  }}
+                />
+                <span className="text-slate-400">Live &ge;10 MeV:</span>
+                <strong className="text-white">
+                  {formatPfuValue(p10Curr)} pfu
+                </strong>
+              </span>
+
+              <span className="inline-flex items-center gap-1.5 text-slate-300">
+                <span className="h-2.5 w-0.5 rounded-full bg-sky-300" />
+                <span className="text-slate-400">24h Peak Est:</span>
+                <strong className="text-sky-200">
+                  {formatPfuValue(peakPfu24h)} pfu · {sepPredScale}
+                </strong>
+              </span>
+            </div>
+
+            {/* 5-decade log bar (0.1 .. 10,000 pfu) */}
+            <div className="relative mt-3 pt-1">
+              <div className="relative h-2.5 w-full rounded-full bg-slate-800/95 ring-1 ring-slate-700/50">
+                {/* S1/S2/S3 internal threshold ticks (40%, 60%, 80%) */}
+                {[40, 60, 80].map((pct) => (
+                  <span
+                    key={pct}
+                    className="pointer-events-none absolute top-0 bottom-0 z-10 w-px bg-slate-500/45"
+                    style={{ left: `${pct}%` }}
+                  />
+                ))}
+
+                {/* Current flux fill */}
+                <div
+                  className={`absolute top-0 bottom-0 left-0 rounded-full transition-all duration-700 ${sepTheme.bar}`}
+                  style={{ width: `${Math.max(1.5, liveLogPct)}%` }}
+                />
+
+                {/* Expected excursion bridge between Live and 24h Peak */}
+                {bridgeWidthPct > 0.5 && (
+                  <div
+                    className="absolute top-0 bottom-0 rounded-full bg-sky-400/28 transition-all duration-700"
+                    style={{
+                      left: `${bridgeLeftPct}%`,
+                      width: `${bridgeWidthPct}%`,
+                    }}
+                  />
+                )}
+
+                {/* Secondary tick/marker for predicted 24h peak */}
+                <span
+                  className="pointer-events-none absolute top-1/2 z-20 h-4 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-200 shadow-[0_0_8px_rgba(125,211,252,0.85)] transition-all duration-700"
+                  style={{ left: `${peakLogPct}%` }}
+                  title={`24h Peak Est: ${formatPfuValue(peakPfu24h)} pfu (${sepPredScale})`}
+                />
+
+                {/* Glowing indicator for live >=10 MeV flux */}
+                <span
+                  className="pointer-events-none absolute top-1/2 z-30 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white transition-all duration-700"
+                  style={{
+                    left: `${liveLogPct}%`,
+                    backgroundColor: sepTheme.stroke,
+                    boxShadow: `0 0 10px ${sepTheme.stroke}`,
+                  }}
+                  title={`Live >=10 MeV: ${formatPfuValue(p10Curr)} pfu (${sepCurrScale})`}
+                />
+              </div>
+
+              <div className="relative mt-2 h-3.5 text-[9px] font-medium text-slate-500 tabular-nums">
+                <span className="absolute left-0">0.1</span>
+                <span className="absolute left-[40%] -translate-x-1/2 text-slate-400">
+                  S1 (10)
+                </span>
+                <span className="absolute left-[60%] -translate-x-1/2">
+                  S2 (100)
+                </span>
+                <span className="absolute left-[80%] -translate-x-1/2">
+                  S3 (1k)
+                </span>
+                <span className="absolute right-0">S4 (10k)</span>
+              </div>
+            </div>
+
+            <div className="mt-1.5 flex items-center justify-between text-[10px] text-slate-400">
+              <span>{sepMeterNote}</span>
+              <span className="hidden text-slate-500 sm:inline">Log pfu scale</span>
             </div>
           </div>
 
-          <div className="grid flex-1 grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
-            <div className="ops-inset rounded-xl px-3 py-2">
-              <p className="text-[9px] tracking-wider text-slate-400">
-                &ge;10 MEV FLUX
-              </p>
-              <p className="mt-0.5 text-base font-bold text-white tabular-nums">
-                {p10Curr.toFixed(2)}{" "}
-                <span className="text-[10px] font-normal text-slate-400">pfu</span>
-              </p>
-              <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-slate-800">
-                <div
-                  className={`h-full rounded-full transition-all duration-700 ${sepTheme.bar}`}
-                  style={{ width: `${p10LogPct}%` }}
-                />
+          {/* ZONE 3: TWO COMPACT SECONDARY INSET TILES */}
+          <div className="grid grid-cols-2 gap-2.5 lg:col-span-4">
+            <div className="ops-inset flex flex-col justify-between rounded-xl px-3.5 py-2.5">
+              <div>
+                <p className="text-[9px] tracking-wider text-slate-400">
+                  6H ONSET RISK
+                </p>
+                <p className="mt-1 text-lg font-bold text-white tabular-nums">
+                  {(s1Prob6h * 100).toFixed(s1Prob6h < 0.01 ? 2 : 1)}%
+                </p>
+              </div>
+              <div>
+                <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-slate-800">
+                  <div
+                    className="h-full rounded-full bg-sky-400 transition-all duration-700"
+                    style={{ width: `${Math.min(100, s1Prob6h * 100)}%` }}
+                  />
+                </div>
+                <p className="mt-1.5 text-[9px] text-slate-500">
+                  Near-term S1+ nowcast
+                </p>
               </div>
             </div>
 
-            <div className="ops-inset rounded-xl px-3 py-2">
-              <p className="text-[9px] tracking-wider text-slate-400">
-                +6H S1+ PROB
-              </p>
-              <p className="mt-0.5 text-base font-bold text-slate-100 tabular-nums">
-                {(s1Prob6h * 100).toFixed(2)}%
-              </p>
-              <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-slate-800">
-                <div
-                  className="h-full rounded-full bg-sky-400 transition-all duration-700"
-                  style={{ width: `${Math.min(100, s1Prob6h * 100)}%` }}
-                />
+            <div className="ops-inset flex flex-col justify-between rounded-xl px-3.5 py-2.5">
+              <div>
+                <p className="text-[9px] tracking-wider text-slate-400">
+                  SUN-EARTH LINK
+                </p>
+                <div className="mt-1 flex items-baseline justify-between gap-2">
+                  <span className="truncate text-base font-bold text-slate-100">
+                    {linkLabel}
+                  </span>
+                  <span className="text-xs font-semibold text-slate-300 tabular-nums">
+                    {(parkerWest * 100).toFixed(0)}%
+                  </span>
+                </div>
               </div>
-            </div>
-
-            <div className="ops-inset rounded-xl px-3 py-2">
-              <p className="text-[9px] tracking-wider text-slate-400">
-                +24H S1+ PROB
-              </p>
-              <p className="mt-0.5 text-base font-bold text-slate-100 tabular-nums">
-                {(s1Prob24h * 100).toFixed(2)}%
-              </p>
-              <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-slate-800">
-                <div
-                  className={`h-full rounded-full transition-all duration-700 ${sepTheme.bar}`}
-                  style={{ width: `${Math.min(100, s1Prob24h * 100)}%` }}
-                />
+              <div>
+                <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-slate-800">
+                  <div
+                    className={`h-full rounded-full transition-all duration-700 ${sepTheme.bar}`}
+                    style={{ width: `${Math.min(100, Math.max(4, parkerWest * 100))}%` }}
+                  />
+                </div>
+                <p className="mt-1.5 truncate text-[9px] text-slate-500 tabular-nums">
+                  Parker Spiral · 14d Excess {p10Excess >= 0 ? "+" : ""}
+                  {p10Excess.toFixed(2)}
+                </p>
               </div>
-            </div>
-
-            <div className="ops-inset rounded-xl px-3 py-2">
-              <p className="text-[9px] tracking-wider text-slate-400">
-                24H PEAK FLUX
-              </p>
-              <p className="mt-0.5 text-base font-bold text-slate-100 tabular-nums">
-                {peakPfu24h >= 100 ? peakPfu24h.toFixed(0) : peakPfu24h.toFixed(2)}{" "}
-                <span className="text-[10px] font-normal text-slate-400">pfu</span>
-              </p>
-              <p className="mt-1 text-[9px] text-slate-500">
-                Expected {sepPredScale} Gate (10 pfu)
-              </p>
-            </div>
-
-            <div className="ops-inset col-span-2 rounded-xl px-3 py-2 sm:col-span-1">
-              <p className="text-[9px] tracking-wider text-slate-400">
-                PARKER WEST-LIMB
-              </p>
-              <p className="mt-0.5 text-base font-bold text-slate-100 tabular-nums">
-                {(parkerWest * 100).toFixed(0)}%
-              </p>
-              <p className="mt-1 text-[9px] text-slate-500 tabular-nums">
-                14d Excess {p10Excess >= 0 ? "+" : ""}
-                {p10Excess.toFixed(2)}
-              </p>
             </div>
           </div>
         </div>
