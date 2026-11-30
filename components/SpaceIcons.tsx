@@ -167,3 +167,24 @@ export function PressurePulseIcon({ className = "h-5 w-5" }: { className?: strin
     </svg>
   );
 }
+
+export function RadiationParticleIcon({ className = "h-5 w-5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className}>
+      <circle cx="12" cy="12" r="2.4" fill="currentColor" />
+      <path
+        d="M12 3.2A8.8 8.8 0 0 1 19.6 7.6M19.6 16.4A8.8 8.8 0 0 1 12 20.8M4.4 16.4A8.8 8.8 0 0 1 4.4 7.6"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        opacity="0.7"
+      />
+      <path
+        d="M12 6.8v2.4M16.5 14.6l-2.1-1.2M7.5 14.6l2.1-1.2"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}

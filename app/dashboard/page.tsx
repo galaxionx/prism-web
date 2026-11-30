@@ -22,6 +22,7 @@ export default function DashboardPage() {
     history,
     forecast,
     flare,
+    sep,
     kpComparison,
     flareDetails,
     syncProgress,
@@ -47,7 +48,7 @@ export default function DashboardPage() {
   } = useSpaceWeatherData();
 
   const { alertsEnabled, toggleAlerts, visibleToast, dismissToast } =
-    useAlertNotifications(alertData, flare);
+    useAlertNotifications(alertData, flare, sep);
 
   const [selectedMetric, setSelectedMetric] = useState<MetricKey>("bz_gse");
   const [tokenInput, setTokenInput] = useState(syncToken);
@@ -180,8 +181,8 @@ export default function DashboardPage() {
               Viewing{" "}
               <strong className="uppercase">
                 {scenarioMode === "severe"
-                  ? "G4 Severe Storm and X-Class Flare"
-                  : "G2 Geomagnetic Watch"}
+                  ? "G4 / R3 / S3 Severe Tri-Threat Storm"
+                  : "G2 / R1 / S1 Watch Tri-Threat"}
               </strong>{" "}
               scenario preview. Live telemetry polling is paused.
             </span>
@@ -219,12 +220,14 @@ export default function DashboardPage() {
             telemetry={telemetry}
             forecast={forecast}
             flare={flare}
+            sep={sep}
           />
 
           <DualThreatHero
             alertData={alertData}
             forecast={forecast}
             flare={flare}
+            sep={sep}
             telemetry={telemetry}
           />
 

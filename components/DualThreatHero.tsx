@@ -1,14 +1,19 @@
 "use client";
 
 import { ArrowUpRight, ArrowDownRight, Minus } from "lucide-react";
-import { AlertData, ForecastData, FlareData, TelemetryData } from "@/types";
-import { GeomagneticShieldIcon, SolarFlareIcon } from "@/components/SpaceIcons";
+import { AlertData, ForecastData, FlareData, SepData, TelemetryData } from "@/types";
+import {
+  GeomagneticShieldIcon,
+  RadiationParticleIcon,
+  SolarFlareIcon,
+} from "@/components/SpaceIcons";
 import Magnetosphere3D from "@/components/Magnetosphere3D";
 
 interface DualThreatHeroProps {
   alertData: AlertData | null;
   forecast: ForecastData | null;
   flare: FlareData | null;
+  sep?: SepData | null;
   telemetry: TelemetryData | null;
 }
 
@@ -199,21 +204,21 @@ function formatHorizon(tag: string | undefined, isStormActive: boolean): string 
   return upper.replace(/_/g, " ");
 }
 
-function getFlareTheme(prob: number, threshold: number) {
-  if (prob >= threshold) {
+function getFlareTheme(prob: number, xProb: number, threshold: number) {
+  if (prob >= threshold || xProb >= 0.15) {
     return {
       aura: "from-rose-500/20 via-rose-500/5 to-transparent",
       badge: "border-rose-500/45 bg-rose-500/15 text-rose-300",
       stroke: "#f43f5e",
-      rScale: "R1 to R3 Watch",
+      rScale: xProb >= 0.15 ? "R3+ Severe" : "R1-R2 Alert",
     };
   }
-  if (prob >= 0.25) {
+  if (prob >= 0.25 || xProb >= 0.05) {
     return {
       aura: "from-amber-400/18 via-amber-400/5 to-transparent",
       badge: "border-amber-500/45 bg-amber-500/15 text-amber-300",
       stroke: "#fbbf24",
-      rScale: "Active Watch",
+      rScale: "R1 Watch",
     };
   }
   return {
@@ -221,6 +226,41 @@ function getFlareTheme(prob: number, threshold: number) {
     badge: "border-sky-500/35 bg-sky-500/10 text-sky-300",
     stroke: "#38bdf8",
     rScale: "R0 Nominal",
+  };
+}
+
+function getSepTheme(level: string, scale: string) {
+  const upper = level.toUpperCase();
+  const sNum = Number(scale.replace(/[^0-9]/g, "")) || 0;
+  if (upper === "SEVERE" || sNum >= 3) {
+    return {
+      aura: "from-rose-500/18 via-rose-500/5 to-transparent",
+      badge: "border-rose-500/45 bg-rose-500/15 text-rose-300",
+      bar: "bg-rose-400",
+      stroke: "#f43f5e",
+    };
+  }
+  if (upper === "WARNING" || sNum === 2) {
+    return {
+      aura: "from-orange-500/18 via-orange-500/5 to-transparent",
+      badge: "border-orange-500/45 bg-orange-500/15 text-orange-300",
+      bar: "bg-orange-400",
+      stroke: "#fb923c",
+    };
+  }
+  if (upper === "WATCH" || sNum === 1) {
+    return {
+      aura: "from-amber-400/16 via-amber-400/4 to-transparent",
+      badge: "border-amber-500/45 bg-amber-500/15 text-amber-300",
+      bar: "bg-amber-400",
+      stroke: "#fbbf24",
+    };
+  }
+  return {
+    aura: "from-indigo-400/14 via-violet-500/4 to-transparent",
+    badge: "border-indigo-400/35 bg-indigo-500/10 text-indigo-300",
+    bar: "bg-indigo-400",
+    stroke: "#818cf8",
   };
 }
 
@@ -246,12 +286,17 @@ export default function DualThreatHero({
   alertData,
   forecast,
   flare,
+  sep,
   telemetry,
 }: DualThreatHeroProps) {
   const fusedLevel = String(alertData?.storm_alert_fused || "LOW").toUpperCase();
   const isStormActive = fusedLevel !== "LOW" && fusedLevel !== "NONE";
   const kp3 = forecast?.kp_3h ?? 0;
   const kp6 = forecast?.kp_6h ?? 0;
+  const kp3Q10 = forecast?.kp_3h_q10;
+  const kp3Q90 = forecast?.kp_3h_q90;
+  const kp6Q10 = forecast?.kp_6h_q10;
+  const kp6Q90 = forecast?.kp_6h_q90;
   const peakKp = Math.max(kp3, kp6);
   const kpTrend = kp6 - kp3;
   const gScale = getNoaaGScale(peakKp);
@@ -261,15 +306,33 @@ export default function DualThreatHero({
   const tag6h = alertData?.lead_category_6h;
 
   const flareProb = flare?.flare_probability ?? 0;
+  const xProb = flare?.x_prob_24h ?? 0;
   const cnnProb = flare?.cnn_vision_probability ?? 0;
-  const highTh = flare?.high_threshold ?? 0.55;
-  const flareTheme = getFlareTheme(flareProb, highTh);
+  const highTh = flare?.high_threshold ?? 0.5;
+  const flareTheme = getFlareTheme(flareProb, xProb, highTh);
   const riskDisplay = parseRiskDisplay(flare?.risk_level);
-  const calibrationDelta = (flareProb - cnnProb) * 100;
+  const xrsBg = flare?.xrs_background_class || "B1.0";
+  const xrsHardness = flare?.xrs_hardness_ratio;
+  const srsClass = flare?.srs_max_mag_class || "Quiet";
+
+  const sepLevel = String(sep?.alert_level || "LOW").toUpperCase();
+  const sepCurrScale = sep?.current_s_scale || "S0";
+  const sepPredScale = sep?.predicted_s_scale_24h || "S0";
+  const sepTheme = getSepTheme(sepLevel, sepPredScale);
+  const p10Curr = sep?.p10_current_pfu ?? 0;
+  const s1Prob6h = sep?.s1_prob_6h ?? 0;
+  const s1Prob24h = sep?.s1_prob_24h ?? 0;
+  const peakPfu24h = sep?.predicted_peak_pfu_24h ?? 0.25;
+  const parkerWest = sep?.parker_west_conn ?? 0;
+  const p10Excess = sep?.p10_excess_14d ?? 0;
+  const p10LogPct = Math.min(
+    100,
+    Math.max(4, ((Math.log10(Math.max(0.05, p10Curr)) + 1.3) / 4.3) * 100)
+  );
 
   return (
     <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-12">
-      {/* LEFT: GEOMAGNETIC STORM ENGINE */}
+      {/* LEFT: GEOMAGNETIC STORM ENGINE (NOAA G-SCALE) */}
       <div className="ops-panel ops-panel-3d flex flex-col justify-between overflow-hidden rounded-2xl p-5 xl:col-span-4">
         <div
           className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${geoTheme.aura}`}
@@ -284,8 +347,8 @@ export default function DualThreatHero({
               <span className="text-[11px] font-semibold tracking-wide text-slate-300">
                 Geomagnetic Engine
               </span>
-              <span className="rounded border border-slate-700/80 bg-slate-900/90 px-1.5 py-0.5 text-[9px] font-semibold text-slate-400">
-                TCN
+              <span className="rounded border border-slate-700/80 bg-slate-900/90 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300">
+                Kp v2.1
               </span>
             </div>
 
@@ -317,11 +380,15 @@ export default function DualThreatHero({
             {
               label: "+3H KP TARGET",
               value: kp3,
+              q10: kp3Q10,
+              q90: kp3Q90,
               horizon: formatHorizon(tag3h, isStormActive),
             },
             {
               label: "+6H KP TARGET",
               value: kp6,
+              q10: kp6Q10,
+              q90: kp6Q90,
               horizon: formatHorizon(tag6h, isStormActive),
             },
           ].map((item) => {
@@ -340,7 +407,12 @@ export default function DualThreatHero({
                     {getNoaaGScale(item.value).code}
                   </span>
                 </div>
-                <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-slate-800">
+                {item.q10 != null && item.q90 != null && (
+                  <p className="mt-0.5 text-[9px] text-slate-400 tabular-nums">
+                    P10–90 {item.q10.toFixed(2)}–{item.q90.toFixed(2)}
+                  </p>
+                )}
+                <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-slate-800">
                   <div
                     className={`h-full rounded-full transition-all duration-700 ${geoTheme.bar}`}
                     style={{ width: `${fillPct}%` }}
@@ -352,7 +424,7 @@ export default function DualThreatHero({
         </div>
 
         <div className="relative mt-4 flex items-center justify-between border-t border-slate-800/70 pt-2.5 text-[10px] text-slate-500">
-          <span>Storm Gate Kp 5.0</span>
+          <span>Storm Gate Kp 5.0 · Conformal P10–90</span>
           <span className="inline-flex items-center gap-1 text-slate-400 tabular-nums">
             {kpTrend > 0.2 ? (
               <>
@@ -384,7 +456,7 @@ export default function DualThreatHero({
         />
       </div>
 
-      {/* RIGHT: SOLAR FLARE ENGINE */}
+      {/* RIGHT: SOLAR FLARE ENGINE (NOAA R-SCALE) */}
       <div className="ops-panel ops-panel-3d flex flex-col justify-between overflow-hidden rounded-2xl p-5 xl:col-span-4">
         <div
           className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${flareTheme.aura}`}
@@ -399,8 +471,8 @@ export default function DualThreatHero({
               <span className="text-[11px] font-semibold tracking-wide text-slate-300">
                 Solar Flare Engine
               </span>
-              <span className="rounded border border-slate-700/80 bg-slate-900/90 px-1.5 py-0.5 text-[9px] font-semibold text-slate-400">
-                v2.5
+              <span className="rounded border border-slate-700/80 bg-slate-900/90 px-1.5 py-0.5 text-[9px] font-semibold text-amber-300">
+                Flare v4.0.1
               </span>
             </div>
 
@@ -420,55 +492,164 @@ export default function DualThreatHero({
           <ArcGauge
             ratio={flareProb}
             valueText={`${(flareProb * 100).toFixed(1)}%`}
-            subText="24H RISK"
+            subText="24H M+ RISK"
             strokeColor={flareTheme.stroke}
             markerRatio={highTh}
             ticks={10}
-            activePulse={flareProb >= 0.25}
+            activePulse={flareProb >= 0.25 || xProb >= 0.05}
           />
         </div>
 
         <div className="relative mt-4 grid grid-cols-3 gap-2">
           <div className="ops-inset rounded-xl px-3 py-2.5">
-            <p className="text-[9px] tracking-wider text-slate-400">CNN RAW</p>
+            <p className="text-[9px] tracking-wider text-slate-400">X-CLASS 24H</p>
             <p className="mt-1 text-base font-bold text-slate-100 tabular-nums">
-              {(cnnProb * 100).toFixed(1)}%
+              {(xProb * 100).toFixed(2)}%
             </p>
             <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-slate-800">
               <div
-                className="h-full rounded-full bg-sky-400 transition-all duration-700"
-                style={{ width: `${Math.min(100, cnnProb * 100)}%` }}
+                className="h-full rounded-full bg-rose-400 transition-all duration-700"
+                style={{ width: `${Math.min(100, (xProb / 0.25) * 100)}%` }}
               />
             </div>
-          </div>
-
-          <div className="ops-inset rounded-xl px-3 py-2.5">
-            <p className="text-[9px] tracking-wider text-slate-400">GOES 24H</p>
-            <p className="mt-1 text-base font-bold text-slate-100 tabular-nums">
-              {flare?.mx_flares_24h ?? 0}{" "}
-              <span className="text-[10px] font-normal text-slate-500">M/X</span>
-            </p>
-            <p className="mt-1 text-[9px] text-slate-500">
-              {(flare?.mx_flares_24h ?? 0) > 0 ? "Active Disk" : "Quiet"}
-            </p>
-          </div>
-
-          <div className="ops-inset rounded-xl px-3 py-2.5">
-            <p className="text-[9px] tracking-wider text-slate-400">GOES 72H</p>
-            <p className="mt-1 text-base font-bold text-slate-100 tabular-nums">
-              {flare?.mx_flares_72h ?? 0}{" "}
-              <span className="text-[10px] font-normal text-slate-500">M/X</span>
-            </p>
             <p className="mt-1 text-[9px] text-slate-500 tabular-nums">
-              Cal {calibrationDelta >= 0 ? "+" : ""}
-              {calibrationDelta.toFixed(1)}%
+              Vision {(cnnProb * 100).toFixed(0)}%
+            </p>
+          </div>
+
+          <div className="ops-inset rounded-xl px-3 py-2.5">
+            <p className="text-[9px] tracking-wider text-slate-400">GOES XRS</p>
+            <p className="mt-1 text-base font-bold text-slate-100 tabular-nums">
+              {xrsBg}
+            </p>
+            <p className="mt-1.5 text-[9px] text-slate-500 tabular-nums">
+              {xrsHardness != null ? `Hard ${xrsHardness.toFixed(2)}` : "1.0x Base"}
+            </p>
+          </div>
+
+          <div className="ops-inset rounded-xl px-3 py-2.5">
+            <p className="text-[9px] tracking-wider text-slate-400">SRS &amp; M/X</p>
+            <p className="mt-1 truncate text-sm font-bold text-slate-100">
+              {srsClass}
+            </p>
+            <p className="mt-1.5 text-[9px] text-slate-500 tabular-nums">
+              {flare?.mx_flares_24h ?? 0}/{flare?.mx_flares_72h ?? 0} M/X (24/72h)
             </p>
           </div>
         </div>
 
         <div className="relative mt-4 flex items-center justify-between border-t border-slate-800/70 pt-2.5 text-[10px] text-slate-500">
-          <span>Alert Gate {(highTh * 100).toFixed(0)}%</span>
+          <span>M+ Gate {(highTh * 100).toFixed(0)}% · X Gate 15%</span>
           <span>GOES Feed {flare?.goes_feed_status || "OK"}</span>
+        </div>
+      </div>
+
+      {/* BOTTOM TRI-THREAT SPAN: SOLAR ENERGETIC PARTICLE ENGINE (NOAA S-SCALE) */}
+      <div className="ops-panel ops-panel-3d relative overflow-hidden rounded-2xl p-4 sm:p-5 md:col-span-2 xl:col-span-12">
+        <div
+          className={`pointer-events-none absolute inset-0 bg-gradient-to-r ${sepTheme.aura}`}
+        />
+
+        <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-3 lg:min-w-[270px]">
+            <div className={`rounded-lg border p-2 ${sepTheme.badge}`}>
+              <RadiationParticleIcon className="h-4 w-4" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-semibold tracking-wide text-slate-300">
+                  Radiation Storm Engine
+                </span>
+                <span className="rounded border border-slate-700/80 bg-slate-900/90 px-1.5 py-0.5 text-[9px] font-semibold text-indigo-300">
+                  SEP v1.2
+                </span>
+              </div>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <h2 className="text-xl font-bold tracking-wide text-white">
+                  {sepLevel}
+                </h2>
+                <span
+                  className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold ${sepTheme.badge}`}
+                >
+                  NOAA {sepCurrScale} Now · Peak {sepPredScale}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid flex-1 grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+            <div className="ops-inset rounded-xl px-3 py-2">
+              <p className="text-[9px] tracking-wider text-slate-400">
+                &ge;10 MEV FLUX
+              </p>
+              <p className="mt-0.5 text-base font-bold text-white tabular-nums">
+                {p10Curr.toFixed(2)}{" "}
+                <span className="text-[10px] font-normal text-slate-400">pfu</span>
+              </p>
+              <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-slate-800">
+                <div
+                  className={`h-full rounded-full transition-all duration-700 ${sepTheme.bar}`}
+                  style={{ width: `${p10LogPct}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="ops-inset rounded-xl px-3 py-2">
+              <p className="text-[9px] tracking-wider text-slate-400">
+                +6H S1+ PROB
+              </p>
+              <p className="mt-0.5 text-base font-bold text-slate-100 tabular-nums">
+                {(s1Prob6h * 100).toFixed(2)}%
+              </p>
+              <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-slate-800">
+                <div
+                  className="h-full rounded-full bg-sky-400 transition-all duration-700"
+                  style={{ width: `${Math.min(100, s1Prob6h * 100)}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="ops-inset rounded-xl px-3 py-2">
+              <p className="text-[9px] tracking-wider text-slate-400">
+                +24H S1+ PROB
+              </p>
+              <p className="mt-0.5 text-base font-bold text-slate-100 tabular-nums">
+                {(s1Prob24h * 100).toFixed(2)}%
+              </p>
+              <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-slate-800">
+                <div
+                  className={`h-full rounded-full transition-all duration-700 ${sepTheme.bar}`}
+                  style={{ width: `${Math.min(100, s1Prob24h * 100)}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="ops-inset rounded-xl px-3 py-2">
+              <p className="text-[9px] tracking-wider text-slate-400">
+                24H PEAK FLUX
+              </p>
+              <p className="mt-0.5 text-base font-bold text-slate-100 tabular-nums">
+                {peakPfu24h >= 100 ? peakPfu24h.toFixed(0) : peakPfu24h.toFixed(2)}{" "}
+                <span className="text-[10px] font-normal text-slate-400">pfu</span>
+              </p>
+              <p className="mt-1 text-[9px] text-slate-500">
+                Expected {sepPredScale} Gate (10 pfu)
+              </p>
+            </div>
+
+            <div className="ops-inset col-span-2 rounded-xl px-3 py-2 sm:col-span-1">
+              <p className="text-[9px] tracking-wider text-slate-400">
+                PARKER WEST-LIMB
+              </p>
+              <p className="mt-0.5 text-base font-bold text-slate-100 tabular-nums">
+                {(parkerWest * 100).toFixed(0)}%
+              </p>
+              <p className="mt-1 text-[9px] text-slate-500 tabular-nums">
+                14d Excess {p10Excess >= 0 ? "+" : ""}
+                {p10Excess.toFixed(2)}
+              </p>
+            </div>
+          </div>
         </div>
       </div>
     </section>

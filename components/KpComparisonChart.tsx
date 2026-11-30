@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import {
   ResponsiveContainer,
   ComposedChart,
+  Area,
   Line,
   Bar,
   Cell,
@@ -27,7 +28,13 @@ interface MergedKpPoint {
   localFullLabel: string;
   utcLabel: string;
   kp3h?: number;
+  kp3hQ10?: number;
+  kp3hQ90?: number;
+  kp3hRange?: [number, number];
   kp6h?: number;
+  kp6hQ10?: number;
+  kp6hQ90?: number;
+  kp6hRange?: [number, number];
   issue3hUtc?: string;
   issue6hUtc?: string;
   noaaKp?: number;
@@ -97,7 +104,14 @@ function KpTooltip({
                 </span>
               )}
             </span>
-            <strong className="text-white">{pt.kp3h.toFixed(2)}</strong>
+            <strong className="text-white">
+              {pt.kp3h.toFixed(2)}
+              {pt.kp3hQ10 != null && pt.kp3hQ90 != null && (
+                <span className="ml-1.5 text-[9px] font-normal text-emerald-300/80">
+                  [{pt.kp3hQ10.toFixed(2)}–{pt.kp3hQ90.toFixed(2)}]
+                </span>
+              )}
+            </strong>
           </div>
         )}
         {pt.kp6h != null && (
@@ -111,7 +125,14 @@ function KpTooltip({
                 </span>
               )}
             </span>
-            <strong className="text-white">{pt.kp6h.toFixed(2)}</strong>
+            <strong className="text-white">
+              {pt.kp6h.toFixed(2)}
+              {pt.kp6hQ10 != null && pt.kp6hQ90 != null && (
+                <span className="ml-1.5 text-[9px] font-normal text-sky-300/80">
+                  [{pt.kp6hQ10.toFixed(2)}–{pt.kp6hQ90.toFixed(2)}]
+                </span>
+              )}
+            </strong>
           </div>
         )}
         {pt.noaaKp != null && (
@@ -170,7 +191,7 @@ export default function KpComparisonChart({
         return existing;
       };
 
-      // Shift issue-stamped PRISM forecasts (+3h / +6h) to their valid target timestamps
+      // Shift issue-stamped PRISM forecasts (+3h / +6h) & conformal bounds to their valid target timestamps
       for (const p of comparison.prism_3h || []) {
         const d = new Date(p.time_iso);
         if (Number.isNaN(d.getTime())) continue;
@@ -180,6 +201,11 @@ export default function KpComparisonChart({
         const targetTs = issueHour + 3 * 3600_000;
         const pt = ensurePoint(targetTs);
         pt.kp3h = Number(p.kp_pred);
+        if (p.kp_q10 != null && p.kp_q90 != null) {
+          pt.kp3hQ10 = Number(p.kp_q10);
+          pt.kp3hQ90 = Number(p.kp_q90);
+          pt.kp3hRange = [pt.kp3hQ10, pt.kp3hQ90];
+        }
         pt.issue3hUtc = new Date(issueHour).toISOString().slice(11, 16) + "Z";
       }
 
@@ -192,6 +218,11 @@ export default function KpComparisonChart({
         const targetTs = issueHour + 6 * 3600_000;
         const pt = ensurePoint(targetTs);
         pt.kp6h = Number(p.kp_pred);
+        if (p.kp_q10 != null && p.kp_q90 != null) {
+          pt.kp6hQ10 = Number(p.kp_q10);
+          pt.kp6hQ90 = Number(p.kp_q90);
+          pt.kp6hRange = [pt.kp6hQ10, pt.kp6hQ90];
+        }
         pt.issue6hUtc = new Date(issueHour).toISOString().slice(11, 16) + "Z";
       }
 
@@ -268,7 +299,7 @@ export default function KpComparisonChart({
               Kp Forecast vs NOAA Observations
             </h3>
             <p className="mt-0.5 text-[11px] text-slate-400">
-              Target-aligned TCN +3h and +6h horizons against 3h NOAA Kp bins
+              Target-aligned Kp v2.1 +3h and +6h horizons (P10–P90 conformal ribbons) against 3h NOAA Kp bins
             </p>
           </div>
         </div>
@@ -306,6 +337,14 @@ export default function KpComparisonChart({
         <span className="inline-flex items-center gap-1.5">
           <span className="h-0.5 w-3.5 border-t-2 border-dashed border-sky-400" />
           PRISM +6h Forecast
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2 w-3.5 rounded-xs border border-emerald-400/50 bg-emerald-400/18" />
+          +3h P10–P90 Band
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2 w-3.5 rounded-xs border border-sky-400/50 bg-sky-400/15" />
+          +6h P10–P90 Band
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-xs border border-amber-400 bg-amber-400/45" />
@@ -396,6 +435,24 @@ export default function KpComparisonChart({
                   }}
                 />
               )}
+              <Area
+                type="monotone"
+                dataKey="kp3hRange"
+                stroke="none"
+                fill="#34d399"
+                fillOpacity={0.14}
+                connectNulls
+                isAnimationActive={false}
+              />
+              <Area
+                type="monotone"
+                dataKey="kp6hRange"
+                stroke="none"
+                fill="#38bdf8"
+                fillOpacity={0.11}
+                connectNulls
+                isAnimationActive={false}
+              />
               <Bar
                 dataKey="noaaKp"
                 barSize={12}

@@ -45,8 +45,8 @@ const LAYERS: {
   {
     id: "physics_rgb",
     label: "Physics RGB",
-    sub: "v2.5 Tensor",
-    desc: "Composite tensor combining EUV 193Å, unsigned flux density, and PIL shear.",
+    sub: "v4.0.1 Tensor",
+    desc: "Composite tensor combining EUV 193Å, unsigned flux density, and flux-gated PIL shear.",
   },
 ];
 
@@ -85,7 +85,15 @@ export default function SolarObservatory({
   const imgUrl = `${API_BASE}/api/sdo/${activeLayer}?v=${imgVersion}`;
 
   const bzNorm = Math.min(100, Math.round((flare?.bz_p995 ?? 0) * 100));
-  const pilNorm = Math.min(100, Math.round((flare?.pil_shear_max ?? 0) * 100));
+  const hasCoreArea = flare?.pil_core_area != null;
+  const coreAreaPct = (flare?.pil_core_area ?? 0) * 100;
+  const pilNorm = hasCoreArea
+    ? Math.min(100, Math.round((coreAreaPct / 12.0) * 100))
+    : Math.min(
+        100,
+        Math.round((flare?.pil_clean_p995 ?? flare?.pil_shear_max ?? 0) * 100)
+      );
+  const pilStatusLabel = pilNorm >= 70 ? "High Shear" : pilNorm >= 35 ? "Moderate" : "Nominal";
 
   const cycleZoom = () => {
     const idx = ZOOMS.indexOf(zoom);
@@ -301,9 +309,7 @@ export default function SolarObservatory({
               <Magnet className="h-3.5 w-3.5 text-sky-400" />
               Disk Magnetic Diagnostics
             </span>
-            <span className="text-[9px] text-slate-400">
-              {pilNorm >= 85 ? "High Shear" : pilNorm >= 50 ? "Moderate" : "Nominal"}
-            </span>
+            <span className="text-[9px] text-slate-400">{pilStatusLabel}</span>
           </div>
 
           <div>
@@ -323,9 +329,11 @@ export default function SolarObservatory({
 
           <div>
             <div className="flex justify-between text-[11px]">
-              <span className="text-slate-400">Peak PIL Shear</span>
+              <span className="text-slate-400">
+                {hasCoreArea ? "Flux-Gated PIL Core Area" : "Peak PIL Shear"}
+              </span>
               <span className="font-semibold text-slate-200 tabular-nums">
-                {pilNorm}%
+                {hasCoreArea ? `${coreAreaPct.toFixed(2)}% disk` : `${pilNorm}%`}
               </span>
             </div>
             <div className="ops-inset mt-1 h-2 w-full overflow-hidden rounded-full">
@@ -333,6 +341,21 @@ export default function SolarObservatory({
                 className="h-full rounded-full bg-gradient-to-r from-amber-400 to-rose-400 transition-all duration-500"
                 style={{ width: `${pilNorm}%` }}
               />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 pt-1 text-[10px] tabular-nums">
+            <div className="ops-inset flex items-center justify-between rounded-lg px-2.5 py-1.5">
+              <span className="text-slate-400">GOES XRS</span>
+              <strong className="text-slate-200">
+                {flare?.xrs_background_class || "B1.0"}
+              </strong>
+            </div>
+            <div className="ops-inset flex items-center justify-between rounded-lg px-2.5 py-1.5">
+              <span className="text-slate-400">SRS Class</span>
+              <strong className="truncate pl-1 text-slate-200">
+                {flare?.srs_max_mag_class || "Quiet"}
+              </strong>
             </div>
           </div>
         </div>

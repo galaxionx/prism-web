@@ -6,7 +6,8 @@ export interface AlertData {
   alert_lead_category_3h?: string;
   lead_category_3h?: string;
   lead_category_6h?: string;
-  [key: string]: string | number | null | undefined;
+  sep_alert?: SepData | null;
+  [key: string]: string | number | SepData | null | undefined;
 }
 
 export interface TelemetryData {
@@ -30,11 +31,18 @@ export interface HistoryPoint {
 export interface ForecastData {
   kp_3h: number;
   kp_6h: number;
+  kp_3h_q10?: number;
+  kp_3h_q90?: number;
+  kp_3h_model_version?: string;
+  kp_6h_q10?: number;
+  kp_6h_q90?: number;
+  kp_6h_model_version?: string;
 }
 
 export interface FlareData {
   timestamp: string;
   flare_probability: number;
+  x_prob_24h?: number;
   cnn_vision_probability: number;
   risk_level: string;
   high_threshold: number;
@@ -42,13 +50,44 @@ export interface FlareData {
   mx_flares_72h: number;
   bz_p995: number;
   pil_shear_max: number;
+  pil_core_area?: number;
+  pil_clean_p995?: number;
+  xrs_background_class?: string;
+  xrs_hardness_ratio?: number;
+  srs_max_mag_class?: string;
   goes_feed_status: string;
   model_version: string;
+  flare_model_version?: string;
+  inference_mode?: string;
+}
+
+export interface SepData {
+  timestamp: string;
+  p10_current_pfu: number;
+  current_s_scale: string;
+  s1_prob_6h: number;
+  s1_prob_24h: number;
+  predicted_peak_pfu_24h: number;
+  predicted_s_scale_24h: string;
+  parker_west_conn?: number;
+  p10_excess_14d?: number;
+  alert_level: string;
+  inference_mode?: string;
+  model_version?: string;
+  holdout_metrics?: {
+    s1_6h_roc_auc?: number;
+    s1_24h_roc_auc?: number;
+    all_6h?: { roc_auc?: number; pr_auc?: number; tss_best?: number };
+    all_24h?: { roc_auc?: number; pr_auc?: number; tss_best?: number };
+    [key: string]: unknown;
+  };
 }
 
 export interface KpPredPoint {
   time_iso: string;
   kp_pred: number;
+  kp_q10?: number;
+  kp_q90?: number;
 }
 
 export interface NoaaKpPoint {
@@ -82,14 +121,26 @@ export interface FlareEvent {
 export interface FlareDetailsData {
   timestamp: string;
   flare_probability: number;
+  x_prob_24h?: number;
   cnn_vision_probability: number;
   risk_level: string;
   high_threshold: number;
   goes_feed_status: string;
   model_version: string;
+  flare_model_version?: string;
+  inference_mode?: string;
+  xrs_background_class?: string;
+  xrs_hardness_ratio?: number;
+  srs_max_mag_class?: string;
+  pil_core_area?: number;
+  pil_clean_p995?: number;
   holdout_metrics?: {
     roc_auc?: number;
+    pr_auc?: number;
     tss?: number;
+    tss_best?: number;
+    hss?: number;
+    brier?: number;
   };
   physics?: Record<string, number>;
   persistence?: Record<string, number>;

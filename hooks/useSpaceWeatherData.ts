@@ -8,6 +8,7 @@ import {
   HistoryPoint,
   ForecastData,
   FlareData,
+  SepData,
   FlareDetailsData,
   KpComparisonData,
   SyncProgress,
@@ -34,6 +35,7 @@ function buildScenarioData(mode: Exclude<ScenarioMode, "live">): {
   history: HistoryPoint[];
   forecast: ForecastData;
   flare: FlareData;
+  sep: SepData;
   kpComparison: KpComparisonData;
   flareDetails: FlareDetailsData;
 } {
@@ -69,18 +71,32 @@ function buildScenarioData(mode: Exclude<ScenarioMode, "live">): {
   const prism_3h = history.map((pt, idx) => {
     const ramp = idx > 12 ? (idx - 12) / 11 : 0;
     const base = isSevere ? 2.8 + ramp * 4.6 : 2.1 + ramp * 3.0;
+    const kpPred = Number(
+      Math.min(9, Math.max(0, base + Math.sin(idx * 0.4) * 0.35)).toFixed(2)
+    );
+    const padLow = isSevere ? 0.85 : 0.65;
+    const padHigh = isSevere ? 0.95 : 0.72;
     return {
       time_iso: pt.time_iso,
-      kp_pred: Number(Math.min(9, Math.max(0, base + Math.sin(idx * 0.4) * 0.35)).toFixed(2)),
+      kp_pred: kpPred,
+      kp_q10: Number(Math.max(0, kpPred - padLow).toFixed(2)),
+      kp_q90: Number(Math.min(9, kpPred + padHigh).toFixed(2)),
     };
   });
 
   const prism_6h = history.map((pt, idx) => {
     const ramp = idx > 11 ? (idx - 11) / 12 : 0;
     const base = isSevere ? 3.2 + ramp * 5.0 : 2.4 + ramp * 3.4;
+    const kpPred = Number(
+      Math.min(9, Math.max(0, base + Math.cos(idx * 0.35) * 0.3)).toFixed(2)
+    );
+    const padLow = isSevere ? 1.05 : 0.78;
+    const padHigh = isSevere ? 0.85 : 0.9;
     return {
       time_iso: pt.time_iso,
-      kp_pred: Number(Math.min(9, Math.max(0, base + Math.cos(idx * 0.35) * 0.3)).toFixed(2)),
+      kp_pred: kpPred,
+      kp_q10: Number(Math.max(0, kpPred - padLow).toFixed(2)),
+      kp_q90: Number(Math.min(9, kpPred + padHigh).toFixed(2)),
     };
   });
 
@@ -103,15 +119,42 @@ function buildScenarioData(mode: Exclude<ScenarioMode, "live">): {
     const flare: FlareData = {
       timestamp: latest.time_iso,
       flare_probability: 0.784,
+      x_prob_24h: 0.342,
       cnn_vision_probability: 0.692,
-      risk_level: "HIGH (X-Class Potential)",
-      high_threshold: 0.555,
+      risk_level: "SEVERE (High M+/X-Class Risk)",
+      high_threshold: 0.5,
       mx_flares_24h: 3,
       mx_flares_72h: 7,
       bz_p995: 0.91,
-      pil_shear_max: 0.96,
+      pil_shear_max: 0.98,
+      pil_core_area: 0.106,
+      pil_clean_p995: 0.98,
+      xrs_background_class: "M1.8",
+      xrs_hardness_ratio: -0.44,
+      srs_max_mag_class: "Beta-Gamma-Delta",
       goes_feed_status: "OK",
-      model_version: "v2.5-hybrid-calibrated",
+      model_version: "v4.0.1-goes-xrs-monotone-sdo-hybrid",
+      flare_model_version: "v4.0.1-goes-xrs-monotone-sdo-hybrid",
+      inference_mode: "ml-worker-v4",
+    };
+
+    const sep: SepData = {
+      timestamp: latest.time_iso,
+      p10_current_pfu: 142.6,
+      current_s_scale: "S2",
+      s1_prob_6h: 0.892,
+      s1_prob_24h: 0.964,
+      predicted_peak_pfu_24h: 1280.0,
+      predicted_s_scale_24h: "S3",
+      parker_west_conn: 0.92,
+      p10_excess_14d: 2.86,
+      alert_level: "SEVERE",
+      inference_mode: "ml-worker-blend",
+      model_version: "sep_v1_2_unified_zero_keras",
+      holdout_metrics: {
+        all_6h: { roc_auc: 0.9838, pr_auc: 0.9224, tss_best: 0.9088 },
+        all_24h: { roc_auc: 0.9249, pr_auc: 0.764, tss_best: 0.7385 },
+      },
     };
 
     return {
@@ -120,6 +163,7 @@ function buildScenarioData(mode: Exclude<ScenarioMode, "live">): {
         storm_alert_fused: "SEVERE",
         alert_lead_category_3h: "SHORT_LEAD",
         lead_category_6h: "MEDIUM_LEAD",
+        sep_alert: sep,
       },
       telemetry: {
         time: latest.time_iso,
@@ -131,8 +175,18 @@ function buildScenarioData(mode: Exclude<ScenarioMode, "live">): {
         by_gsm: -4.2,
       },
       history,
-      forecast: { kp_3h: 7.4, kp_6h: 8.2 },
+      forecast: {
+        kp_3h: 7.4,
+        kp_3h_q10: 6.45,
+        kp_3h_q90: 8.35,
+        kp_3h_model_version: "kp_v2_1_stacked_3h",
+        kp_6h: 8.2,
+        kp_6h_q10: 7.1,
+        kp_6h_q90: 8.92,
+        kp_6h_model_version: "kp_v2_1_stacked_6h",
+      },
       flare,
+      sep,
       kpComparison: {
         prism_3h,
         prism_6h,
@@ -141,46 +195,48 @@ function buildScenarioData(mode: Exclude<ScenarioMode, "live">): {
       },
       flareDetails: {
         ...flare,
-        holdout_metrics: { roc_auc: 0.8097, tss: 0.5471 },
+        holdout_metrics: { roc_auc: 0.8436, pr_auc: 0.9406, tss_best: 0.5305 },
         physics: {
           euv_p99: 0.89,
           euv_p995: 0.94,
           bz_p995: 0.91,
-          pil_max: 0.96,
-          pil_p998: 0.92,
+          pil_clean_p995: 0.98,
+          pil_core_area: 0.106,
         },
         persistence: {
           mx_cnt_24h: 3,
           mx_cnt_72h: 7,
-          x_cnt_72h: 2,
-          decay_recency: 0.88,
-          max_score_24h: 2.24,
+          xrsb_bg_6h: -4.74,
+          hard_med_6h: -0.44,
+          vision_mx_logit: 1.42,
+          vision_x_logit: 0.38,
         },
         contributions: {
-          bz_p995: 0.74,
-          euv_p995: 0.58,
-          decay_recency: 0.52,
-          mx_cnt_72h: 0.44,
-          pil_sum_log: 0.36,
+          xrsb_max_24h: 0.74,
+          srs_n_bgd: 0.62,
+          mx_decay_18h: 0.54,
+          hard_p90_6h: 0.45,
+          srs_max_mag_rank: 0.39,
+          xrsb_bg_6h: 0.31,
         },
         recent_events: [
           {
             begin_time: new Date(now - 2 * 3600_000).toISOString(),
             class_type: "X1.7",
             is_x: true,
-            score: 2.23,
+            score: 3.23,
           },
           {
             begin_time: new Date(now - 9 * 3600_000).toISOString(),
             class_type: "M6.4",
             is_x: false,
-            score: 1.81,
+            score: 2.81,
           },
           {
             begin_time: new Date(now - 19 * 3600_000).toISOString(),
             class_type: "M3.2",
             is_x: false,
-            score: 1.51,
+            score: 2.51,
           },
         ],
       },
@@ -190,15 +246,42 @@ function buildScenarioData(mode: Exclude<ScenarioMode, "live">): {
   const flare: FlareData = {
     timestamp: latest.time_iso,
     flare_probability: 0.428,
+    x_prob_24h: 0.084,
     cnn_vision_probability: 0.365,
-    risk_level: "ELEVATED (M-Class Watch)",
-    high_threshold: 0.555,
+    risk_level: "WATCH (Elevated Flare Potential)",
+    high_threshold: 0.5,
     mx_flares_24h: 1,
     mx_flares_72h: 3,
     bz_p995: 0.76,
     pil_shear_max: 0.84,
+    pil_core_area: 0.056,
+    pil_clean_p995: 0.84,
+    xrs_background_class: "C4.2",
+    xrs_hardness_ratio: -0.95,
+    srs_max_mag_class: "Beta-Gamma",
     goes_feed_status: "OK",
-    model_version: "v2.5-hybrid-calibrated",
+    model_version: "v4.0.1-goes-xrs-monotone-sdo-hybrid",
+    flare_model_version: "v4.0.1-goes-xrs-monotone-sdo-hybrid",
+    inference_mode: "ml-worker-v4",
+  };
+
+  const sep: SepData = {
+    timestamp: latest.time_iso,
+    p10_current_pfu: 2.84,
+    current_s_scale: "S0",
+    s1_prob_6h: 0.165,
+    s1_prob_24h: 0.242,
+    predicted_peak_pfu_24h: 18.4,
+    predicted_s_scale_24h: "S1",
+    parker_west_conn: 0.64,
+    p10_excess_14d: 1.18,
+    alert_level: "WATCH",
+    inference_mode: "ml-worker-blend",
+    model_version: "sep_v1_2_unified_zero_keras",
+    holdout_metrics: {
+      all_6h: { roc_auc: 0.9838, pr_auc: 0.9224, tss_best: 0.9088 },
+      all_24h: { roc_auc: 0.9249, pr_auc: 0.764, tss_best: 0.7385 },
+    },
   };
 
   return {
@@ -207,6 +290,7 @@ function buildScenarioData(mode: Exclude<ScenarioMode, "live">): {
       storm_alert_fused: "WATCH",
       alert_lead_category_3h: "MEDIUM_LEAD",
       lead_category_6h: "SHORT_LEAD",
+      sep_alert: sep,
     },
     telemetry: {
       time: latest.time_iso,
@@ -218,8 +302,18 @@ function buildScenarioData(mode: Exclude<ScenarioMode, "live">): {
       by_gsm: 2.1,
     },
     history,
-    forecast: { kp_3h: 5.1, kp_6h: 5.8 },
+    forecast: {
+      kp_3h: 5.1,
+      kp_3h_q10: 4.35,
+      kp_3h_q90: 5.85,
+      kp_3h_model_version: "kp_v2_1_stacked_3h",
+      kp_6h: 5.8,
+      kp_6h_q10: 4.95,
+      kp_6h_q90: 6.72,
+      kp_6h_model_version: "kp_v2_1_stacked_6h",
+    },
     flare,
+    sep,
     kpComparison: {
       prism_3h,
       prism_6h,
@@ -228,40 +322,41 @@ function buildScenarioData(mode: Exclude<ScenarioMode, "live">): {
     },
     flareDetails: {
       ...flare,
-      holdout_metrics: { roc_auc: 0.8097, tss: 0.5471 },
+      holdout_metrics: { roc_auc: 0.8436, pr_auc: 0.9406, tss_best: 0.5305 },
       physics: {
         euv_p99: 0.78,
         euv_p995: 0.83,
         bz_p995: 0.76,
-        pil_max: 0.84,
-        pil_p998: 0.81,
+        pil_clean_p995: 0.84,
+        pil_core_area: 0.056,
       },
       persistence: {
         mx_cnt_24h: 1,
         mx_cnt_72h: 3,
-        x_cnt_72h: 0,
-        decay_recency: 0.61,
-        max_score_24h: 1.38,
+        xrsb_bg_6h: -5.38,
+        hard_med_6h: -0.95,
+        vision_mx_logit: 0.41,
+        vision_x_logit: -1.62,
       },
       contributions: {
-        bz_p995: 0.34,
-        decay_recency: 0.28,
-        euv_p995: 0.22,
-        mx_cnt_72h: 0.16,
-        pil_sum_log: 0.14,
+        xrsb_max_24h: 0.36,
+        mx_decay_18h: 0.28,
+        srs_max_mag_rank: 0.22,
+        hard_p90_6h: 0.16,
+        xrsb_bg_6h: 0.12,
       },
       recent_events: [
         {
           begin_time: new Date(now - 7 * 3600_000).toISOString(),
           class_type: "M2.4",
           is_x: false,
-          score: 1.38,
+          score: 2.38,
         },
         {
           begin_time: new Date(now - 38 * 3600_000).toISOString(),
           class_type: "M1.3",
           is_x: false,
-          score: 1.11,
+          score: 2.11,
         },
       ],
     },
@@ -274,6 +369,7 @@ export function useSpaceWeatherData() {
   const [history, setHistory] = useState<HistoryPoint[]>([]);
   const [forecast, setForecast] = useState<ForecastData | null>(null);
   const [flare, setFlare] = useState<FlareData | null>(null);
+  const [sep, setSep] = useState<SepData | null>(null);
   const [kpComparison, setKpComparison] = useState<KpComparisonData | null>(null);
   const [flareDetails, setFlareDetails] = useState<FlareDetailsData | null>(null);
   const [syncProgress, setSyncProgress] = useState<SyncProgress | null>(null);
@@ -321,6 +417,7 @@ export function useSpaceWeatherData() {
         statusRes,
         compRes,
         detailsRes,
+        sepRes,
       ] = await Promise.all([
         fetch(`${API_BASE}/api/alerts`, { cache: "no-store" }),
         fetch(`${API_BASE}/api/telemetry`, { cache: "no-store" }),
@@ -330,6 +427,7 @@ export function useSpaceWeatherData() {
         fetch(`${API_BASE}/api/status`, { cache: "no-store" }),
         fetch(`${API_BASE}/api/kp/comparison`, { cache: "no-store" }).catch(() => null),
         fetch(`${API_BASE}/api/flare/details`, { cache: "no-store" }).catch(() => null),
+        fetch(`${API_BASE}/api/sep`, { cache: "no-store" }).catch(() => null),
       ]);
 
       const [
@@ -341,6 +439,7 @@ export function useSpaceWeatherData() {
         statusJson,
         compJson,
         detailsJson,
+        sepJson,
       ] = await Promise.all([
         alertRes.json(),
         telemRes.json(),
@@ -350,6 +449,7 @@ export function useSpaceWeatherData() {
         statusRes.json(),
         compRes && compRes.ok ? compRes.json() : Promise.resolve(null),
         detailsRes && detailsRes.ok ? detailsRes.json() : Promise.resolve(null),
+        sepRes && sepRes.ok ? sepRes.json() : Promise.resolve(null),
       ]);
 
       if (!isMountedRef.current) return;
@@ -359,6 +459,7 @@ export function useSpaceWeatherData() {
       setHistory(Array.isArray(histJson.history) ? histJson.history : []);
       setForecast(forecastJson ?? null);
       setFlare(flareJson ?? null);
+      setSep(sepJson ?? alertJson?.sep_alert ?? null);
       if (compJson) setKpComparison(compJson);
       if (detailsJson) setFlareDetails(detailsJson);
       setSystemStatus(statusJson?.status === "updating" ? "updating" : "ready");
@@ -614,6 +715,7 @@ export function useSpaceWeatherData() {
     history: scenarioSnapshot ? scenarioSnapshot.history : history,
     forecast: scenarioSnapshot ? scenarioSnapshot.forecast : forecast,
     flare: scenarioSnapshot ? scenarioSnapshot.flare : flare,
+    sep: scenarioSnapshot ? scenarioSnapshot.sep : sep,
     kpComparison: scenarioSnapshot ? scenarioSnapshot.kpComparison : kpComparison,
     flareDetails: scenarioSnapshot ? scenarioSnapshot.flareDetails : flareDetails,
     syncProgress,

@@ -400,7 +400,7 @@ export default function LandingPage() {
                   snapshot.flareProb != null
                     ? `${(snapshot.flareProb * 100).toFixed(1)}%`
                     : "Standby",
-                sub: "SDO GOES v2.5",
+                sub: "GOES XRS · Flare v4.0.1",
                 tone: "text-amber-300",
                 iconBg: "bg-amber-500/12 text-amber-300 border-amber-400/30",
                 Icon: SolarFlareIcon,
@@ -491,7 +491,7 @@ export default function LandingPage() {
                       Geomagnetic Storm Engine
                     </h3>
                     <p className="text-xs text-slate-400">
-                      Temporal Convolutional Network
+                      Kp v2.1 · TCN-BiGRU + LightGBM
                     </p>
                   </div>
                 </div>
@@ -533,7 +533,7 @@ export default function LandingPage() {
                       Solar Flare Vision Engine
                     </h3>
                     <p className="text-xs text-slate-400">
-                      SDO Multi Spectral and GOES v2.5
+                      SDO Vision v3 · Flare v4.0.1
                     </p>
                   </div>
                 </div>
@@ -588,8 +588,8 @@ export default function LandingPage() {
               },
               {
                 step: "02",
-                title: "Dual Model Inference",
-                desc: "Evaluates geomagnetic storm progression via TCN and solar active region instability via SDO v2.5.",
+                title: "Tri-Threat Inference",
+                desc: "Evaluates geomagnetic progression (Kp v2.1), solar flare risk (Flare v4.0.1), and >=10 MeV proton posture (SEP v1.2).",
                 Icon: MagneticFieldIcon,
                 accent: "text-amber-300 border-amber-400/30 bg-amber-500/12",
               },

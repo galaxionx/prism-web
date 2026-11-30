@@ -1,13 +1,14 @@
 "use client";
 
 import { Activity, Compass, Timer, Zap, Shield } from "lucide-react";
-import { AlertData, FlareData, ForecastData, TelemetryData } from "@/types";
+import { AlertData, FlareData, ForecastData, SepData, TelemetryData } from "@/types";
 
 interface MissionPulseBarProps {
   alertData: AlertData | null;
   telemetry: TelemetryData | null;
   forecast: ForecastData | null;
   flare: FlareData | null;
+  sep?: SepData | null;
 }
 
 export default function MissionPulseBar({
@@ -15,11 +16,13 @@ export default function MissionPulseBar({
   telemetry,
   forecast,
   flare,
+  sep,
 }: MissionPulseBarProps) {
   const speed = telemetry?.flow_speed;
   const bz = telemetry?.bz_gse;
   const peakKp = Math.max(forecast?.kp_3h ?? 0, forecast?.kp_6h ?? 0);
   const flareProb = flare?.flare_probability ?? 0;
+  const sepLevel = String(sep?.alert_level || "LOW").toUpperCase();
 
   const l1LeadMinutes =
     speed && speed > 0 ? Math.round(1_500_000 / speed / 60) : null;
@@ -32,10 +35,14 @@ export default function MissionPulseBar({
   const isElevated =
     fusedLevel !== "LOW" ||
     peakKp >= 5 ||
-    flareProb >= (flare?.high_threshold ?? 0.55);
+    flareProb >= (flare?.high_threshold ?? 0.5) ||
+    sepLevel !== "LOW";
 
   const posture =
-    fusedLevel === "SEVERE" || peakKp >= 7 || flareProb >= 0.7
+    fusedLevel === "SEVERE" ||
+    peakKp >= 7 ||
+    flareProb >= 0.7 ||
+    sepLevel === "SEVERE"
       ? {
           label: "Elevated Threat Posture",
           badge: "border-rose-500/40 bg-rose-500/12 text-rose-200",
@@ -122,7 +129,7 @@ export default function MissionPulseBar({
             <Activity className="h-3.5 w-3.5 text-indigo-400" />
             <span>Engines</span>
             <strong className="text-slate-200">
-              TCN &amp; {flare?.model_version || "v2.5"}
+              Kp v2.1 · Flare v4.0.1 · SEP v1.2
             </strong>
           </div>
         </div>
