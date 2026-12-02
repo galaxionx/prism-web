@@ -373,12 +373,13 @@ export default function DualThreatHero({
   const s1Prob24h = sep?.s1_prob_24h ?? 0;
   const peakPfu24h = sep?.predicted_peak_pfu_24h ?? 0.25;
   const parkerWest = sep?.parker_west_conn ?? 0;
+  const westDisplay = Math.max(0, parkerWest);
   const p10Excess = sep?.p10_excess_14d ?? 0;
   const liveLogPct = pfuToLogPct(p10Curr);
   const peakLogPct = pfuToLogPct(peakPfu24h);
   const bridgeLeftPct = Math.min(liveLogPct, peakLogPct);
   const bridgeWidthPct = Math.max(0, Math.abs(peakLogPct - liveLogPct));
-  const linkLabel = formatParkerLink(parkerWest);
+  const linkLabel = formatParkerLink(westDisplay);
   const sepMeterNote =
     p10Curr >= 10
       ? `Active ${sepCurrScale} storm · 24h peak ${sepPredScale} forecast`
@@ -777,7 +778,7 @@ export default function DualThreatHero({
                     {linkLabel}
                   </span>
                   <span className="text-xs font-semibold text-slate-300 tabular-nums">
-                    {(parkerWest * 100).toFixed(0)}%
+                    {(westDisplay * 100).toFixed(0)}%
                   </span>
                 </div>
               </div>
@@ -785,11 +786,12 @@ export default function DualThreatHero({
                 <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-slate-800">
                   <div
                     className={`h-full rounded-full transition-all duration-700 ${sepTheme.bar}`}
-                    style={{ width: `${Math.min(100, Math.max(4, parkerWest * 100))}%` }}
+                    style={{ width: `${Math.min(100, Math.max(4, westDisplay * 100))}%` }}
                   />
                 </div>
                 <p className="mt-1.5 truncate text-[9px] text-slate-500 tabular-nums">
-                  Parker Spiral · 14d Excess {p10Excess >= 0 ? "+" : ""}
+                  {parkerWest < 0 ? "East-biased" : "Parker Spiral"} · 14d Excess{" "}
+                  {p10Excess >= 0 ? "+" : ""}
                   {p10Excess.toFixed(2)}
                 </p>
               </div>
