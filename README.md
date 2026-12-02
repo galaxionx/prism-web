@@ -2,7 +2,7 @@
 
 > **Source-Available Proprietary Notice:** This repository is Copyright (c) 2026 Aarian Zeeshan Ahmed. All Rights Reserved. See [COPYRIGHT.md](./COPYRIGHT.md) before viewing, forking, or referencing any code, assets, or visualizations.
 
-PRISM Web is the operational mission console and 3D WebGL heliospheric web application for **PRISM**, paired with the FastAPI / deep-learning backend ([galaxionx/prism-backend](https://github.com/galaxionx/prism-backend)).
+PRISM Web is the operational **Tri-Threat (NOAA G / R / S)** mission console and 3D WebGL heliospheric web application for **PRISM**, paired with the FastAPI / ML inference backend ([galaxionx/prism-backend](https://github.com/galaxionx/prism-backend)) running **Kp v2.1**, **Flare v4.0.1**, and **SEP v1.2**.
 
 - **Live Production Console:** `https://prism-rose-alpha.vercel.app`
 - **Stack:** Next.js `16.4.6` (App Router), React `19.2.8`, TypeScript `5`, Tailwind CSS `v4`, Three.js `^0.187.0`, Recharts `^3.10.1`
@@ -13,16 +13,20 @@ PRISM Web is the operational mission console and 3D WebGL heliospheric web appli
 
 ### 1. Heliospheric Landing Experience (`app/page.tsx`, `components/LandingPage.tsx`, `components/SpaceCosmosWebGL.tsx`)
 - Full-viewport interactive Three.js PBR WebGL Sun–L1–Earth cosmos featuring custom shaders, `UnrealBloomPass` solar glow, 2K solar surface texture, and 4-layer NASA Blue/Black Marble Earth textures (`public/textures/`).
-- Live operational telemetry badges synced with the backend console.
+- Live operational telemetry snapshot and **Tri-Threat Inference** cards tracking `Kp v2.1`, `Flare v4.0.1`, and `SEP v1.2`.
 
-### 2. Mission Control Dashboard (`app/dashboard/page.tsx`)
-- **`Header.tsx` & `MissionPulseBar.tsx`:** Real-time UTC clock, L1 solar-wind ballistic transit lead estimate, magnetic southward coupling proxy, auto-polling intervals (`15s` / `30s` / `60s`), simulation scenario selector (`Live` / `Watch` / `Severe`), operator token unlock UI (`sessionStorage`), and manual Sync with live Server-Sent Events progress.
-- **`DualThreatHero.tsx` & `Magnetosphere3D.tsx`:** Side-by-side Geomagnetic Engine (`+3h` / `+6h` Kp TCN gauges + NOAA G-scale), interactive 3D Earth Magnetosphere reacting dynamically to dynamic pressure (`P_dyn`) and southward IMF (`Bz`), and Solar Flare Engine (`v2.5-hybrid-calibrated` calibrated probability, raw CNN probability, and GOES 24h/72h M/X counts).
+### 2. Tri-Threat Mission Control Dashboard (`app/dashboard/page.tsx`)
+- **`Header.tsx` & `MissionPulseBar.tsx`:** Real-time UTC clock, L1 solar-wind ballistic transit lead time, magnetic southward coupling proxy, Tri-Threat posture banner across `G`/`R`/`S` states (`Kp v2.1 · Flare v4.0.1 · SEP v1.2`), auto-polling intervals (`15s` / `30s` / `60s`), simulation scenario selector (`Live` / `Watch` / `Severe`), operator token unlock UI (`sessionStorage`), and manual Sync with live Server-Sent Events progress.
+- **`DualThreatHero.tsx` & `Magnetosphere3D.tsx`:**
+  - **Geomagnetic Engine (`Kp v2.1`):** NOAA `G0`–`G5` peak `ArcGauge`, `+3H` / `+6H` Kp targets with split-conformal `P10–90` uncertainty intervals, and horizon trend readout.
+  - **Interactive 3D Magnetosphere:** Real-time bow shock & IMF field lines reacting dynamically to solar wind speed, dynamic pressure (`P_dyn`), and southward `Bz`.
+  - **Solar Flare Engine (`Flare v4.0.1`):** 24h `M+` probability `ArcGauge` and NOAA `R0`–`R5` scale paired with `X-CLASS 24H` probability (+ Vision probability), live `GOES XRS` background class & hardness ratio, and `SRS` magnetic complexity + `24/72h` flare counts.
+  - **Radiation Storm Engine (`SEP v1.2`):** Full-width 3-zone dark-glass card pairing a 24h `S1+` risk `ArcGauge` and NOAA `S0`–`S5` posture (`LOW`/`WATCH`/`WARNING`/`SEVERE`), a unified 5-decade logarithmic proton meter (`0.1` to `10,000 pfu` with `S1`–`S4` threshold ticks showing live `>=10 MeV` flux and 24h predicted peak), and `6H ONSET RISK` + `SUN-EARTH LINK` (`Weak` / `Moderate` / `Direct West`, Parker Spiral / East-bias indicator, and `14d` proton excess) tiles.
 - **`TelemetryGrid.tsx` & `TelemetryChart.tsx`:** Live `flow_speed`, `bz_gse`, `bt`, and `p_dyn` cards with split positive/negative `Bz` area charts and `6H` / `12H` / `24H` switches (`Area` / `Bars` / `Dual`).
-- **`SolarObservatory.tsx`:** Multi-layer solar disk inspector switching between NASA SDO **AIA 193Å**, **HMI Magnetogram**, and PRISM **Physics RGB**, with reticle overlay, optical filters, zoom, disk magnetic diagnostics (`Unsigned Flux |Bz|` & `Peak PIL Shear`), and side-by-side split comparison lightbox.
-- **`KpComparisonChart.tsx`:** Epoch-ms numeric axis chart plotting target-aligned PRISM `+3h` (`t + 3h`) and `+6h` (`t + 6h`) curves against NOAA 3-hour `Observed`, `Estimated (Current Bin)`, and `SWPC Forecast` bars across the continuous ~48-hour operational window.
-- **`FlareEventsDrawer.tsx` & `hooks/useAlertNotifications.ts`:** 7-day GOES X-ray flare event log, v2.5 logistic model feature driver inspection, and browser/audio storm notifications.
-- **`hooks/useSpaceWeatherData.ts`:** Unified polling, SSE `/api/sync/stream` listener, operator token handling, GitHub ML worker dispatch feedback + automatic delayed refresh (`55s`), and scenario fallback builder.
+- **`SolarObservatory.tsx`:** Multi-layer solar disk inspector switching between NASA SDO **AIA 193Å**, **HMI Magnetogram**, and PRISM **Physics RGB** (`v4.0.1 Tensor`), with heliographic reticle, optical filters, zoom, disk magnetic diagnostics (`Unsigned Flux |Bz|`, flux-gated `PIL Core Area` `% disk` with `pil_clean_p995`/`pil_shear_max` fallback, plus `GOES XRS` & `SRS Class` pills), and side-by-side comparison lightbox.
+- **`KpComparisonChart.tsx`:** Epoch-ms numeric axis chart plotting target-aligned `Kp v2.1` `+3h` (`t + 3h`) and `+6h` (`t + 6h`) forecast curves alongside translucent Recharts `<Area>` `P10–P90` uncertainty ribbons and NOAA 3-hour `Observed`, `Estimated`, and `SWPC Forecast` bars.
+- **`FlareEventsDrawer.tsx` & `hooks/useAlertNotifications.ts`:** 7-day GOES M/X event log, `Flare v4.0.1` holdout metrics (`ROC AUC`, `Skill TSS`, `PR AUC`) & Tier-1 XRS/SRS driver attributions (`FEATURE_LABELS`), and unified `G` / `R` / `S` browser notifications.
+- **`hooks/useSpaceWeatherData.ts`:** Parallel polling across all 9 backend endpoints (including `/api/sep`), SSE `/api/sync/stream` listener, operator token handling, GitHub ML worker dispatch feedback (`55s` refresh), and `Watch` / `Severe` Tri-Threat scenario fixtures.
 
 ### 3. Security, Privacy & Compliance Routes
 - **Security Headers (`next.config.ts`, `lib/siteConfig.ts`):** Origin-scoped Content Security Policy (`connect-src` & `img-src` bound strictly to `NEXT_PUBLIC_API_BASE`), `Strict-Transport-Security`, `X-Frame-Options: DENY`, `nosniff`, and strict `same-origin` COOP/CORP.
@@ -32,7 +36,7 @@ PRISM Web is the operational mission console and 3D WebGL heliospheric web appli
 
 ## Local Verification & Environment Configuration
 
-Copy `.env.example` to `.env.local` (never commit secrets):
+Copy `.env.example` to `.env.local` (`.env.local` is ignored by `.gitignore`; never commit secrets):
 
 ```bash
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
