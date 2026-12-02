@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { API_BASE as CONFIGURED_API_BASE } from "@/lib/siteConfig";
 import {
   AlertData,
+  CmeForecastResponse,
   TelemetryData,
   HistoryPoint,
   ForecastData,
@@ -11,6 +12,7 @@ import {
   SepData,
   FlareDetailsData,
   KpComparisonData,
+  HealthStatusResponse,
   SyncProgress,
   SystemStatus,
   PollIntervalSec,
@@ -29,6 +31,30 @@ function readSessionSyncKey(): string {
   }
 }
 
+const CME_HOLDOUT_METRICS = {
+  n_cmes: 3633,
+  n_hits: 219,
+  n_enlil_paired: 208,
+  impact_roc_auc: 0.9742,
+  impact_pr_auc: 0.6969,
+  impact_brier: 0.0303,
+  eta_t1_mae_hrs: 12.59,
+  eta_t1_rmse_hrs: 15.81,
+  eta_t2_mae_hrs: 10.74,
+  eta_t2_rmse_hrs: 14.37,
+  enlil_baseline_mae_hrs: 10.9,
+  enlil_baseline_rmse_hrs: 14.68,
+  kp_t1_mae: 1.42,
+  kp_t2_mae: 1.41,
+  kp_t2_rmse: 1.7,
+  enlil_baseline_kp_mae: 1.62,
+  e2e_g1_roc_auc: 0.9687,
+  e2e_g2_roc_auc: 0.9694,
+  conformal_cov_eta_t1: 0.7945,
+  conformal_cov_eta_t2: 0.7692,
+  conformal_cov_kp: 0.8037,
+};
+
 function buildScenarioData(mode: Exclude<ScenarioMode, "live">): {
   alertData: AlertData;
   telemetry: TelemetryData;
@@ -36,6 +62,7 @@ function buildScenarioData(mode: Exclude<ScenarioMode, "live">): {
   forecast: ForecastData;
   flare: FlareData;
   sep: SepData;
+  cme: CmeForecastResponse;
   kpComparison: KpComparisonData;
   flareDetails: FlareDetailsData;
 } {
@@ -157,6 +184,156 @@ function buildScenarioData(mode: Exclude<ScenarioMode, "live">): {
       },
     };
 
+    const sevStart1 = now - 15 * 3600_000;
+    const sevArr1 = now + 21.5 * 3600_000;
+    const sevQ10_1 = sevStart1 + 28.9 * 3600_000;
+    const sevQ90_1 = sevStart1 + 47.6 * 3600_000;
+
+    const sevStart2 = now - 25 * 3600_000;
+    const sevArr2 = now + 24.8 * 3600_000;
+
+    const sevStart3 = now - 44 * 3600_000;
+    const sevArr3 = sevStart3 + 74.2 * 3600_000;
+
+    const cme: CmeForecastResponse = {
+      timestamp: latest.time_iso,
+      model_version: "cme_v1_2_elevo_dbm_hybrid",
+      inference_mode: "ml-worker-blend",
+      donki_feed_status: "OK",
+      carrington_27d_ready: true,
+      active_cme_count_7d: 3,
+      earth_directed_count: 2,
+      in_transit_count: 2,
+      max_impact_probability: 0.93,
+      max_g1_prob_72h: 0.84,
+      max_g2_prob_72h: 0.58,
+      max_predicted_kp_72h: 7.6,
+      max_predicted_g_scale: "G3",
+      next_arrival_utc: new Date(sevArr1).toISOString(),
+      next_arrival_hours: 21.5,
+      next_arrival_q10_utc: new Date(sevQ10_1).toISOString(),
+      next_arrival_q90_utc: new Date(sevQ90_1).toISOString(),
+      next_arrival_cme_id: "2026-12-02T09:12:00-CME-001",
+      alert_level: "SEVERE",
+      holdout_metrics: CME_HOLDOUT_METRICS,
+      events: [
+        {
+          cme_id: "2026-12-02T09:12:00-CME-001",
+          start_time: new Date(sevStart1).toISOString(),
+          time21_5: new Date(sevStart1 + 3.1 * 3600_000).toISOString(),
+          speed: 1330,
+          half_angle: 65,
+          latitude: -9,
+          longitude: 11,
+          alpha: 14.2,
+          hit_margin: 50.8,
+          cme_type: "R",
+          is_halo: true,
+          impact_probability: 0.93,
+          eta_mode: "tier2_enlil_consensus",
+          eta_tier1_hrs: 38.1,
+          eta_tier2_hrs: 36.5,
+          eta_used_hrs: 36.5,
+          eta_q10_hrs: 28.9,
+          eta_q90_hrs: 47.6,
+          predicted_arrival_utc: new Date(sevArr1).toISOString(),
+          arrival_q10_utc: new Date(sevQ10_1).toISOString(),
+          arrival_q90_utc: new Date(sevQ90_1).toISOString(),
+          hours_to_arrival: 21.5,
+          status: "IN_TRANSIT",
+          enlil_eta_hrs: 35.3,
+          enlil_arrival_utc: new Date(sevStart1 + 35.3 * 3600_000).toISOString(),
+          enlil_kp_max: 7.5,
+          enlil_is_gb: false,
+          predicted_peak_kp: 7.6,
+          peak_kp_q10: 5.54,
+          peak_kp_q90: 9.0,
+          predicted_g_scale: "G3",
+          g1_prob_e2e: 0.84,
+          g2_prob_e2e: 0.58,
+          in_flight_cnt: 2,
+          will_overtake: true,
+          parent_flare_class: "X3.9",
+        },
+        {
+          cme_id: "2026-12-01T23:00:00-CME-001",
+          start_time: new Date(sevStart2).toISOString(),
+          time21_5: new Date(sevStart2 + 4.4 * 3600_000).toISOString(),
+          speed: 870,
+          half_angle: 48,
+          latitude: -6,
+          longitude: 8,
+          alpha: 10.0,
+          hit_margin: 38.0,
+          cme_type: "O",
+          is_halo: false,
+          impact_probability: 0.815,
+          eta_mode: "tier2_enlil_consensus",
+          eta_tier1_hrs: 51.4,
+          eta_tier2_hrs: 49.8,
+          eta_used_hrs: 49.8,
+          eta_q10_hrs: 39.5,
+          eta_q90_hrs: 64.9,
+          predicted_arrival_utc: new Date(sevArr2).toISOString(),
+          arrival_q10_utc: new Date(sevStart2 + 39.5 * 3600_000).toISOString(),
+          arrival_q90_utc: new Date(sevStart2 + 64.9 * 3600_000).toISOString(),
+          hours_to_arrival: 24.8,
+          status: "IN_TRANSIT",
+          enlil_eta_hrs: 48.6,
+          enlil_arrival_utc: new Date(sevStart2 + 48.6 * 3600_000).toISOString(),
+          enlil_kp_max: 6.2,
+          enlil_is_gb: false,
+          predicted_peak_kp: 6.4,
+          peak_kp_q10: 4.34,
+          peak_kp_q90: 8.87,
+          predicted_g_scale: "G2",
+          g1_prob_e2e: 0.62,
+          g2_prob_e2e: 0.34,
+          in_flight_cnt: 1,
+          will_overtake: false,
+          parent_flare_class: "M6.8",
+        },
+        {
+          cme_id: "2026-12-01T04:12:00-CME-001",
+          start_time: new Date(sevStart3).toISOString(),
+          time21_5: new Date(sevStart3 + 6.2 * 3600_000).toISOString(),
+          speed: 610,
+          half_angle: 34,
+          latitude: 22,
+          longitude: -54,
+          alpha: 56.9,
+          hit_margin: -22.9,
+          cme_type: "C",
+          is_halo: false,
+          impact_probability: 0.11,
+          eta_mode: "tier1_zero_enlil",
+          eta_tier1_hrs: 74.2,
+          eta_tier2_hrs: null,
+          eta_used_hrs: 74.2,
+          eta_q10_hrs: 55.1,
+          eta_q90_hrs: 96.5,
+          predicted_arrival_utc: new Date(sevArr3).toISOString(),
+          arrival_q10_utc: new Date(sevStart3 + 55.1 * 3600_000).toISOString(),
+          arrival_q90_utc: new Date(sevStart3 + 96.5 * 3600_000).toISOString(),
+          hours_to_arrival: 30.2,
+          status: "OFF_TARGET",
+          enlil_eta_hrs: null,
+          enlil_arrival_utc: null,
+          enlil_kp_max: null,
+          enlil_is_gb: null,
+          predicted_peak_kp: 4.1,
+          peak_kp_q10: 2.04,
+          peak_kp_q90: 6.57,
+          predicted_g_scale: "G0",
+          g1_prob_e2e: 0.032,
+          g2_prob_e2e: 0.011,
+          in_flight_cnt: 0,
+          will_overtake: false,
+          parent_flare_class: "M1.9",
+        },
+      ],
+    };
+
     return {
       alertData: {
         time: latest.time_iso,
@@ -187,6 +364,7 @@ function buildScenarioData(mode: Exclude<ScenarioMode, "live">): {
       },
       flare,
       sep,
+      cme,
       kpComparison: {
         prism_3h,
         prism_6h,
@@ -284,6 +462,156 @@ function buildScenarioData(mode: Exclude<ScenarioMode, "live">): {
     },
   };
 
+  const wStart1 = now - 20 * 3600_000;
+  const wArr1 = now + 38.4 * 3600_000;
+  const wQ10_1 = wStart1 + 46.3 * 3600_000;
+  const wQ90_1 = wStart1 + 76.1 * 3600_000;
+
+  const wStart2 = now - 36 * 3600_000;
+  const wArr2 = wStart2 + 84.5 * 3600_000;
+
+  const wStart3 = now - 52 * 3600_000;
+  const wArr3 = wStart3 + 78.2 * 3600_000;
+
+  const watchCme: CmeForecastResponse = {
+    timestamp: latest.time_iso,
+    model_version: "cme_v1_2_elevo_dbm_hybrid",
+    inference_mode: "ml-worker-blend",
+    donki_feed_status: "OK",
+    carrington_27d_ready: true,
+    active_cme_count_7d: 3,
+    earth_directed_count: 1,
+    in_transit_count: 1,
+    max_impact_probability: 0.764,
+    max_g1_prob_72h: 0.44,
+    max_g2_prob_72h: 0.21,
+    max_predicted_kp_72h: 5.8,
+    max_predicted_g_scale: "G1",
+    next_arrival_utc: new Date(wArr1).toISOString(),
+    next_arrival_hours: 38.4,
+    next_arrival_q10_utc: new Date(wQ10_1).toISOString(),
+    next_arrival_q90_utc: new Date(wQ90_1).toISOString(),
+    next_arrival_cme_id: "2026-12-02T04:12:00-CME-001",
+    alert_level: "WATCH",
+    holdout_metrics: CME_HOLDOUT_METRICS,
+    events: [
+      {
+        cme_id: "2026-12-02T04:12:00-CME-001",
+        start_time: new Date(wStart1).toISOString(),
+        time21_5: new Date(wStart1 + 4.1 * 3600_000).toISOString(),
+        speed: 920,
+        half_angle: 48,
+        latitude: 6,
+        longitude: 14,
+        alpha: 15.2,
+        hit_margin: 32.8,
+        cme_type: "O",
+        is_halo: false,
+        impact_probability: 0.764,
+        eta_mode: "tier2_enlil_consensus",
+        eta_tier1_hrs: 61.2,
+        eta_tier2_hrs: 58.4,
+        eta_used_hrs: 58.4,
+        eta_q10_hrs: 46.3,
+        eta_q90_hrs: 76.1,
+        predicted_arrival_utc: new Date(wArr1).toISOString(),
+        arrival_q10_utc: new Date(wQ10_1).toISOString(),
+        arrival_q90_utc: new Date(wQ90_1).toISOString(),
+        hours_to_arrival: 38.4,
+        status: "IN_TRANSIT",
+        enlil_eta_hrs: 56.3,
+        enlil_arrival_utc: new Date(wStart1 + 56.3 * 3600_000).toISOString(),
+        enlil_kp_max: 5.5,
+        enlil_is_gb: false,
+        predicted_peak_kp: 5.8,
+        peak_kp_q10: 3.74,
+        peak_kp_q90: 8.27,
+        predicted_g_scale: "G1",
+        g1_prob_e2e: 0.44,
+        g2_prob_e2e: 0.21,
+        in_flight_cnt: 0,
+        will_overtake: false,
+        parent_flare_class: "M4.2",
+      },
+      {
+        cme_id: "2026-12-01T12:24:00-CME-001",
+        start_time: new Date(wStart2).toISOString(),
+        time21_5: new Date(wStart2 + 8.6 * 3600_000).toISOString(),
+        speed: 410,
+        half_angle: 22,
+        latitude: -28,
+        longitude: 62,
+        alpha: 63.6,
+        hit_margin: -41.6,
+        cme_type: "S",
+        is_halo: false,
+        impact_probability: 0.032,
+        eta_mode: "tier1_zero_enlil",
+        eta_tier1_hrs: 84.5,
+        eta_tier2_hrs: null,
+        eta_used_hrs: 84.5,
+        eta_q10_hrs: 62.7,
+        eta_q90_hrs: 109.9,
+        predicted_arrival_utc: new Date(wArr2).toISOString(),
+        arrival_q10_utc: new Date(wStart2 + 62.7 * 3600_000).toISOString(),
+        arrival_q90_utc: new Date(wStart2 + 109.9 * 3600_000).toISOString(),
+        hours_to_arrival: 48.5,
+        status: "OFF_TARGET",
+        enlil_eta_hrs: null,
+        enlil_arrival_utc: null,
+        enlil_kp_max: null,
+        enlil_is_gb: null,
+        predicted_peak_kp: 3.4,
+        peak_kp_q10: 1.34,
+        peak_kp_q90: 5.87,
+        predicted_g_scale: "G0",
+        g1_prob_e2e: 0.005,
+        g2_prob_e2e: 0.002,
+        in_flight_cnt: 0,
+        will_overtake: false,
+        parent_flare_class: null,
+      },
+      {
+        cme_id: "2026-11-30T20:18:00-CME-001",
+        start_time: new Date(wStart3).toISOString(),
+        time21_5: new Date(wStart3 + 7.1 * 3600_000).toISOString(),
+        speed: 530,
+        half_angle: 26,
+        latitude: 19,
+        longitude: -48,
+        alpha: 50.7,
+        hit_margin: -24.7,
+        cme_type: "S",
+        is_halo: false,
+        impact_probability: 0.088,
+        eta_mode: "tier1_zero_enlil",
+        eta_tier1_hrs: 78.2,
+        eta_tier2_hrs: null,
+        eta_used_hrs: 78.2,
+        eta_q10_hrs: 58.1,
+        eta_q90_hrs: 101.7,
+        predicted_arrival_utc: new Date(wArr3).toISOString(),
+        arrival_q10_utc: new Date(wStart3 + 58.1 * 3600_000).toISOString(),
+        arrival_q90_utc: new Date(wStart3 + 101.7 * 3600_000).toISOString(),
+        hours_to_arrival: 26.2,
+        status: "OFF_TARGET",
+        enlil_eta_hrs: null,
+        enlil_arrival_utc: null,
+        enlil_kp_max: null,
+        enlil_is_gb: null,
+        predicted_peak_kp: 3.85,
+        peak_kp_q10: 1.79,
+        peak_kp_q90: 6.32,
+        predicted_g_scale: "G0",
+        g1_prob_e2e: 0.019,
+        g2_prob_e2e: 0.008,
+        in_flight_cnt: 0,
+        will_overtake: false,
+        parent_flare_class: "C6.4",
+      },
+    ],
+  };
+
   return {
     alertData: {
       time: latest.time_iso,
@@ -314,6 +642,7 @@ function buildScenarioData(mode: Exclude<ScenarioMode, "live">): {
     },
     flare,
     sep,
+    cme: watchCme,
     kpComparison: {
       prism_3h,
       prism_6h,
@@ -370,6 +699,8 @@ export function useSpaceWeatherData() {
   const [forecast, setForecast] = useState<ForecastData | null>(null);
   const [flare, setFlare] = useState<FlareData | null>(null);
   const [sep, setSep] = useState<SepData | null>(null);
+  const [cme, setCme] = useState<CmeForecastResponse | null>(null);
+  const [health, setHealth] = useState<HealthStatusResponse | null>(null);
   const [kpComparison, setKpComparison] = useState<KpComparisonData | null>(null);
   const [flareDetails, setFlareDetails] = useState<FlareDetailsData | null>(null);
   const [syncProgress, setSyncProgress] = useState<SyncProgress | null>(null);
@@ -418,6 +749,8 @@ export function useSpaceWeatherData() {
         compRes,
         detailsRes,
         sepRes,
+        cmeRes,
+        healthRes,
       ] = await Promise.all([
         fetch(`${API_BASE}/api/alerts`, { cache: "no-store" }),
         fetch(`${API_BASE}/api/telemetry`, { cache: "no-store" }),
@@ -428,6 +761,8 @@ export function useSpaceWeatherData() {
         fetch(`${API_BASE}/api/kp/comparison`, { cache: "no-store" }).catch(() => null),
         fetch(`${API_BASE}/api/flare/details`, { cache: "no-store" }).catch(() => null),
         fetch(`${API_BASE}/api/sep`, { cache: "no-store" }).catch(() => null),
+        fetch(`${API_BASE}/api/cme`, { cache: "no-store" }).catch(() => null),
+        fetch(`${API_BASE}/api/health`, { cache: "no-store" }).catch(() => null),
       ]);
 
       const [
@@ -440,6 +775,8 @@ export function useSpaceWeatherData() {
         compJson,
         detailsJson,
         sepJson,
+        cmeJson,
+        healthJson,
       ] = await Promise.all([
         alertRes.json(),
         telemRes.json(),
@@ -450,6 +787,8 @@ export function useSpaceWeatherData() {
         compRes && compRes.ok ? compRes.json() : Promise.resolve(null),
         detailsRes && detailsRes.ok ? detailsRes.json() : Promise.resolve(null),
         sepRes && sepRes.ok ? sepRes.json() : Promise.resolve(null),
+        cmeRes && cmeRes.ok ? cmeRes.json().catch(() => null) : Promise.resolve(null),
+        healthRes && healthRes.ok ? healthRes.json().catch(() => null) : Promise.resolve(null),
       ]);
 
       if (!isMountedRef.current) return;
@@ -460,6 +799,8 @@ export function useSpaceWeatherData() {
       setForecast(forecastJson ?? null);
       setFlare(flareJson ?? null);
       setSep(sepJson ?? alertJson?.sep_alert ?? null);
+      if (cmeJson) setCme(cmeJson as CmeForecastResponse);
+      if (healthJson) setHealth(healthJson as HealthStatusResponse);
       if (compJson) setKpComparison(compJson);
       if (detailsJson) setFlareDetails(detailsJson);
       setSystemStatus(statusJson?.status === "updating" ? "updating" : "ready");
@@ -716,6 +1057,8 @@ export function useSpaceWeatherData() {
     forecast: scenarioSnapshot ? scenarioSnapshot.forecast : forecast,
     flare: scenarioSnapshot ? scenarioSnapshot.flare : flare,
     sep: scenarioSnapshot ? scenarioSnapshot.sep : sep,
+    cme: scenarioSnapshot ? scenarioSnapshot.cme : cme,
+    health,
     kpComparison: scenarioSnapshot ? scenarioSnapshot.kpComparison : kpComparison,
     flareDetails: scenarioSnapshot ? scenarioSnapshot.flareDetails : flareDetails,
     syncProgress,

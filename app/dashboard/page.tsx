@@ -8,6 +8,7 @@ import { MetricKey } from "@/types";
 import Header from "@/components/Header";
 import MissionPulseBar from "@/components/MissionPulseBar";
 import DualThreatHero from "@/components/DualThreatHero";
+import CmeArrivalPanel from "@/components/CmeArrivalPanel";
 import TelemetryGrid from "@/components/TelemetryGrid";
 import TelemetryChart from "@/components/TelemetryChart";
 import SolarObservatory from "@/components/SolarObservatory";
@@ -23,6 +24,7 @@ export default function DashboardPage() {
     forecast,
     flare,
     sep,
+    cme,
     kpComparison,
     flareDetails,
     syncProgress,
@@ -48,7 +50,7 @@ export default function DashboardPage() {
   } = useSpaceWeatherData();
 
   const { alertsEnabled, toggleAlerts, visibleToast, dismissToast } =
-    useAlertNotifications(alertData, flare, sep);
+    useAlertNotifications(alertData, flare, sep, cme);
 
   const [selectedMetric, setSelectedMetric] = useState<MetricKey>("bz_gse");
   const [tokenInput, setTokenInput] = useState(syncToken);
@@ -181,8 +183,8 @@ export default function DashboardPage() {
               Viewing{" "}
               <strong className="uppercase">
                 {scenarioMode === "severe"
-                  ? "G4 / R3 / S3 Severe Tri-Threat Storm"
-                  : "G2 / R1 / S1 Watch Tri-Threat"}
+                  ? "G4 / R3 / S3 Severe Storm & CME Chain"
+                  : "G2 / R1 / S1 Watch & CME Transit"}
               </strong>{" "}
               scenario preview. Live telemetry polling is paused.
             </span>
@@ -221,6 +223,7 @@ export default function DashboardPage() {
             forecast={forecast}
             flare={flare}
             sep={sep}
+            cme={cme}
           />
 
           <DualThreatHero
@@ -230,6 +233,8 @@ export default function DashboardPage() {
             sep={sep}
             telemetry={telemetry}
           />
+
+          <CmeArrivalPanel cme={cme} />
 
           <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
             <div className="flex h-full flex-col gap-4 lg:col-span-8">

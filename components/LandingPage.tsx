@@ -468,14 +468,14 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Dual Intelligence Engines */}
+        {/* Core Intelligence Engines */}
         <section id="capabilities" className="mt-16">
           <div className="mb-6 max-w-2xl">
             <span className="text-[11px] font-semibold tracking-widest text-amber-400 uppercase">
-              Dual Intelligence Core
+              Intelligence Suite · Kp v2.1 · Flare v4.0.1 · SEP v1.2 · CME v1.2
             </span>
             <h2 className="mt-1.5 text-2xl font-bold text-white sm:text-3xl">
-              Two specialized forecasting engines in one command view
+              Specialized forecasting engines in one command view
             </h2>
           </div>
 
@@ -588,8 +588,8 @@ export default function LandingPage() {
               },
               {
                 step: "02",
-                title: "Tri-Threat Inference",
-                desc: "Evaluates geomagnetic progression (Kp v2.1), solar flare risk (Flare v4.0.1), and >=10 MeV proton posture (SEP v1.2).",
+                title: "Multi-Threat Inference",
+                desc: "Evaluates geomagnetic progression (Kp v2.1), solar flare risk (Flare v4.0.1), >=10 MeV proton posture (SEP v1.2), and 24–72h CME arrivals (CME v1.2).",
                 Icon: MagneticFieldIcon,
                 accent: "text-amber-300 border-amber-400/30 bg-amber-500/12",
               },

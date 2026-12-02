@@ -83,6 +83,109 @@ export interface SepData {
   };
 }
 
+export interface CmeEvent {
+  cme_id: string;
+  start_time: string;
+  time21_5: string | null;
+  speed: number;
+  half_angle: number;
+  latitude: number;
+  longitude: number;
+  alpha: number;
+  hit_margin: number;
+  cme_type: string;
+  is_halo: boolean;
+  impact_probability: number;
+  eta_mode: "tier2_enlil_consensus" | "tier1_zero_enlil" | string;
+  eta_tier1_hrs: number;
+  eta_tier2_hrs: number | null;
+  eta_used_hrs: number;
+  eta_q10_hrs: number;
+  eta_q90_hrs: number;
+  predicted_arrival_utc: string;
+  arrival_q10_utc: string;
+  arrival_q90_utc: string;
+  hours_to_arrival: number;
+  status: string;
+  enlil_eta_hrs: number | null;
+  enlil_arrival_utc: string | null;
+  enlil_kp_max: number | null;
+  enlil_is_gb: boolean | null;
+  predicted_peak_kp: number;
+  peak_kp_q10: number;
+  peak_kp_q90: number;
+  predicted_g_scale: string;
+  g1_prob_e2e: number;
+  g2_prob_e2e: number;
+  in_flight_cnt: number;
+  will_overtake: boolean;
+  parent_flare_class: string | null;
+}
+
+export interface CmeHoldoutMetrics {
+  n_cmes?: number;
+  n_hits?: number;
+  n_enlil_paired?: number;
+  impact_roc_auc?: number;
+  impact_pr_auc?: number;
+  impact_brier?: number;
+  eta_t1_mae_hrs?: number;
+  eta_t1_rmse_hrs?: number;
+  eta_t2_mae_hrs?: number;
+  eta_t2_rmse_hrs?: number;
+  enlil_baseline_mae_hrs?: number;
+  enlil_baseline_rmse_hrs?: number;
+  kp_t1_mae?: number;
+  kp_t2_mae?: number;
+  kp_t2_rmse?: number;
+  enlil_baseline_kp_mae?: number;
+  e2e_g1_roc_auc?: number;
+  e2e_g2_roc_auc?: number;
+  conformal_cov_eta_t1?: number;
+  conformal_cov_eta_t2?: number;
+  conformal_cov_kp?: number;
+  [key: string]: number | undefined;
+}
+
+export interface CmeForecastResponse {
+  timestamp: string;
+  model_version: string;
+  inference_mode: string;
+  donki_feed_status: "OK" | "CACHED" | "DEGRADED" | "UNKNOWN" | string;
+  carrington_27d_ready: boolean;
+  active_cme_count_7d: number;
+  earth_directed_count: number;
+  in_transit_count: number;
+  max_impact_probability: number;
+  max_g1_prob_72h: number;
+  max_g2_prob_72h: number;
+  max_predicted_kp_72h: number;
+  max_predicted_g_scale: string;
+  next_arrival_utc: string | null;
+  next_arrival_hours: number | null;
+  next_arrival_q10_utc: string | null;
+  next_arrival_q90_utc: string | null;
+  next_arrival_cme_id: string | null;
+  alert_level: "LOW" | "WATCH" | "WARNING" | "SEVERE" | string;
+  holdout_metrics?: CmeHoldoutMetrics;
+  events: CmeEvent[];
+}
+
+export interface HealthStatusResponse {
+  status: string;
+  version: string;
+  runtime_mode: "api-only" | "full-keras" | string;
+  model_versions: {
+    kp?: string;
+    flare?: string;
+    sep?: string;
+    cme?: "v1_2" | "off" | string;
+    [key: string]: string | undefined;
+  };
+  triad_models_present?: Record<string, boolean>;
+  [key: string]: unknown;
+}
+
 export interface KpPredPoint {
   time_iso: string;
   kp_pred: number;

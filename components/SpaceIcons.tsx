@@ -188,3 +188,25 @@ export function RadiationParticleIcon({ className = "h-5 w-5" }: { className?: s
     </svg>
   );
 }
+
+export function CmeShockIcon({ className = "h-5 w-5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className}>
+      <circle cx="5.5" cy="12" r="2.6" fill="currentColor" fillOpacity="0.3" stroke="currentColor" strokeWidth="1.6" />
+      <path
+        d="M10.5 7.2c3.2 2.2 3.2 7.4 0 9.6"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        opacity="0.7"
+      />
+      <path
+        d="M14.2 4.5c4.6 3.7 4.6 11.3 0 15"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+      <circle cx="20" cy="12" r="1.4" fill="currentColor" />
+    </svg>
+  );
+}
