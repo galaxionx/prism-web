@@ -1,4 +1,12 @@
-# PRISM Web — Predictive Risk & Intelligence for Space Monitoring
+<p align="center">
+  <img src="public/prism-logo.png" alt="PRISM — Predictive Risk & Intelligence for Space Monitoring" width="280" />
+</p>
+
+<h1 align="center">PRISM Web — Predictive Risk &amp; Intelligence for Space Monitoring</h1>
+
+<p align="center">
+  Operational <strong>Tri-Threat (NOAA G / R / S)</strong> Mission Console &amp; 3D WebGL Heliospheric Interface
+</p>
 
 > **Source-Available Proprietary Notice:** This repository is Copyright (c) 2026 Aarian Zeeshan Ahmed. All Rights Reserved. See [COPYRIGHT.md](./COPYRIGHT.md) before viewing, forking, or referencing any code, assets, or visualizations.
 
@@ -6,6 +14,45 @@ PRISM Web is the operational **Tri-Threat (NOAA G / R / S)** mission console and
 
 - **Live Production Console:** `https://prism-rose-alpha.vercel.app`
 - **Stack:** Next.js `16.4.6` (App Router), React `19.2.8`, TypeScript `5`, Tailwind CSS `v4`, Three.js `^0.187.0`, Recharts `^3.10.1`
+
+<p align="center">
+  <img src="docs/images/cosmos-corridor.jpg" alt="PRISM Sun–L1–Earth Space Weather Forecasting Corridor" width="100%" />
+</p>
+
+---
+
+## Visual Showcase
+
+### 3D WebGL Heliospheric Overview (`/`)
+
+<p align="center">
+  <img src="docs/images/heliosphere-landing.png" alt="PRISM 3D WebGL Heliospheric Landing Overview" width="100%" />
+</p>
+
+### Live Tri-Threat Mission Control Dashboard (`/dashboard`)
+
+<p align="center">
+  <img src="docs/images/dashboard-live.png" alt="PRISM Live Tri-Threat Mission Control Dashboard" width="100%" />
+</p>
+
+<details>
+<summary>Preview G4 / R3 / S3 Severe Tri-Threat Storm Simulation Mode</summary>
+
+<p align="center">
+  <img src="docs/images/dashboard-severe.png" alt="PRISM Severe Tri-Threat G4 / R3 / S3 Simulation Mode" width="100%" />
+</p>
+
+</details>
+
+### Tri-Threat Model Suite &amp; Split-Compute Architecture
+
+<p align="center">
+  <img src="docs/images/triad-models-spec.png" alt="PRISM Tri-Threat Forecasting Suite — Kp v2.1, Flare v4.0.1, SEP v1.2" width="100%" />
+</p>
+
+<p align="center">
+  <img src="docs/images/architecture-split.png" alt="PRISM Split-Compute Production Topology" width="100%" />
+</p>
 
 ---
 
