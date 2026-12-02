@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ChevronDown, ChevronUp, Flame, Layers, ShieldCheck, Timer } from "lucide-react";
 import { CmeEvent, CmeForecastResponse } from "@/types";
 import ArcGauge from "@/components/ArcGauge";
@@ -9,6 +9,8 @@ import { CmeShockIcon } from "@/components/SpaceIcons";
 interface CmeArrivalPanelProps {
   cme: CmeForecastResponse | null;
 }
+
+type SortMode = "risk" | "recent";
 
 function safeNum(val: unknown, fallback = 0): number {
   const n = typeof val === "number" ? val : Number(val);
@@ -40,9 +42,9 @@ function fmtUtcCompact(iso: string | null | undefined): string {
 function fmtCountdown(hrs: number | null | undefined): string {
   if (hrs == null || !Number.isFinite(hrs)) return "—";
   const rounded = Number(hrs.toFixed(1));
-  if (Math.abs(rounded) < 0.05) return "Now";
+  if (Math.abs(rounded) < 0.05) return "Arrived";
   if (rounded > 0) return `T-${rounded.toFixed(1)}h`;
-  return `T+${Math.abs(rounded).toFixed(1)}h`;
+  return rounded >= -6 ? "Arrived" : "Passed";
 }
 
 function getCmeTheme(level: string) {
@@ -53,6 +55,7 @@ function getCmeTheme(level: string) {
         badge: "border-rose-500/45 bg-rose-500/15 text-rose-300",
         bar: "bg-rose-400",
         stroke: "#f43f5e",
+        statusPill: "Severe Impact",
       };
     case "WARNING":
       return {
@@ -60,6 +63,7 @@ function getCmeTheme(level: string) {
         badge: "border-orange-500/45 bg-orange-500/15 text-orange-300",
         bar: "bg-orange-400",
         stroke: "#fb923c",
+        statusPill: "Earth-Bound",
       };
     case "WATCH":
       return {
@@ -67,6 +71,7 @@ function getCmeTheme(level: string) {
         badge: "border-amber-500/45 bg-amber-500/15 text-amber-300",
         bar: "bg-amber-400",
         stroke: "#fbbf24",
+        statusPill: "Glancing Watch",
       };
     default:
       return {
@@ -74,6 +79,7 @@ function getCmeTheme(level: string) {
         badge: "border-emerald-500/35 bg-emerald-500/10 text-emerald-300",
         bar: "bg-emerald-400",
         stroke: "#34d399",
+        statusPill: "Corridor Clear",
       };
   }
 }
@@ -127,13 +133,13 @@ function getEventStatusPill(ev: CmeEvent): { label: string; cls: string } {
       cls: "border-amber-500/45 bg-amber-500/15 text-amber-300",
     };
   }
-  if (hta <= 0) {
+  if (hta <= 0 && imp >= 0.1) {
     return {
       label: "PASSED",
       cls: "border-slate-700/70 bg-slate-900/80 text-slate-400",
     };
   }
-  if (imp >= 0.08) {
+  if (imp >= 0.1) {
     return {
       label: "GLANCING",
       cls: "border-sky-500/35 bg-sky-500/10 text-sky-300",
@@ -163,12 +169,16 @@ function getGScaleBadge(code: string) {
 
 export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
   const [showAllEvents, setShowAllEvents] = useState(false);
+  const [sortMode, setSortMode] = useState<SortMode>("risk");
 
   const alertLevel = String(cme?.alert_level || "LOW").toUpperCase();
   const theme = getCmeTheme(alertLevel);
   const donkiBadge = getDonkiBadge(String(cme?.donki_feed_status || "UNKNOWN"));
 
-  const events = Array.isArray(cme?.events) ? cme.events : [];
+  const events = useMemo(
+    () => (Array.isArray(cme?.events) ? cme.events : []),
+    [cme]
+  );
   const active7d = Math.max(0, Math.round(safeNum(cme?.active_cme_count_7d, 0)));
   const earthDirectedCount = Math.max(0, Math.round(safeNum(cme?.earth_directed_count, 0)));
   const inTransitCount = Math.max(0, Math.round(safeNum(cme?.in_transit_count, 0)));
@@ -190,10 +200,38 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
     Boolean(cme?.next_arrival_utc) &&
     (earthDirectedCount > 0 || inTransitCount > 0);
 
-  // Closest tracked off-axis CME spotlight for quiet days
+  const sortedEvents = useMemo(() => {
+    const copy = [...events];
+    if (sortMode === "recent") {
+      copy.sort(
+        (a, b) => new Date(b.start_time).getTime() - new Date(a.start_time).getTime()
+      );
+      return copy;
+    }
+    copy.sort((a, b) => {
+      const aImp = clamp(safeNum(a.impact_probability, 0), 0, 1);
+      const bImp = clamp(safeNum(b.impact_probability, 0), 0, 1);
+      if (Math.abs(bImp - aImp) > 1e-6) {
+        return bImp - aImp;
+      }
+      const aInT = aImp >= 0.25 && safeNum(a.hours_to_arrival, -99) > -2 ? 1 : 0;
+      const bInT = bImp >= 0.25 && safeNum(b.hours_to_arrival, -99) > -2 ? 1 : 0;
+      if (bInT !== aInT) {
+        return bInT - aInT;
+      }
+      return new Date(b.start_time).getTime() - new Date(a.start_time).getTime();
+    });
+    return copy;
+  }, [events, sortMode]);
+
+  // Closest tracked off-axis CME spotlight for quiet days (matches Highest Risk row #1)
   const closestOffAxis =
     events.length > 0
-      ? [...events].sort((a, b) => safeNum(b.impact_probability, 0) - safeNum(a.impact_probability, 0))[0]
+      ? [...events].sort(
+          (a, b) =>
+            safeNum(b.impact_probability, 0) - safeNum(a.impact_probability, 0) ||
+            new Date(b.start_time).getTime() - new Date(a.start_time).getTime()
+        )[0]
       : null;
 
   const etaQ10 = nextEvent ? safeNum(nextEvent.eta_q10_hrs, 0) : 0;
@@ -204,20 +242,7 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
     ? clamp(((etaUsed - etaQ10) / corridorSpan) * 100, 18, 82)
     : 50;
 
-  const visibleEvents = showAllEvents ? events : events.slice(0, 4);
-
-  const postureHeadline =
-    alertLevel === "SEVERE"
-      ? nextEvent?.will_overtake
-        ? "Cannibal CME chain inbound"
-        : "Severe Earth-directed shock inbound"
-      : alertLevel === "WARNING"
-      ? "Earth-directed CME transit warning"
-      : alertLevel === "WATCH"
-      ? "Elevated CME impact watch"
-      : earthDirectedCount > 0
-      ? "Glancing CME trajectory monitored"
-      : "Sun–Earth transit corridor clear";
+  const visibleEvents = showAllEvents ? sortedEvents : sortedEvents.slice(0, 4);
 
   const kpSeverityLabel =
     earthDirectedCount === 0
@@ -226,6 +251,14 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
 
   const gScaleDisplay =
     maxKp72h >= 7.5 && gScale === "G3" ? "G3/G4" : gScale;
+
+  const zone1StatusPill =
+    alertLevel === "LOW" && earthDirectedCount > 0
+      ? "Glancing Watch"
+      : theme.statusPill;
+
+  const showNextOvertakeBadge =
+    Boolean(nextEvent?.will_overtake) && safeNum(nextEvent?.impact_probability, 0) >= 0.15;
 
   return (
     <section className="ops-panel ops-panel-3d relative overflow-hidden rounded-2xl p-5">
@@ -245,11 +278,6 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
           <span className="rounded border border-slate-700/80 bg-slate-900/90 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-300">
             CME v1.2
           </span>
-          <span
-            className={`rounded-md border px-2 py-0.5 text-[10px] font-bold tracking-wider ${theme.badge}`}
-          >
-            {alertLevel}
-          </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold">
@@ -259,39 +287,29 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
           <span className="rounded-md border border-slate-700/80 bg-slate-900/90 px-2 py-0.5 text-slate-300">
             ElEvo-DBM + ML
           </span>
-          <span
-            className={`rounded-md border px-2 py-0.5 ${
-              cme?.carrington_27d_ready
-                ? "border-sky-500/35 bg-sky-500/10 text-sky-300"
-                : "border-slate-800 bg-slate-900/70 text-slate-400"
-            }`}
-            title={
-              cme?.carrington_27d_ready
-                ? "27.27-day Carrington recurrence solar wind buffer warmed up"
-                : "Using trailing 24h OMNI solar wind while 27.27d buffer warms up"
-            }
-          >
-            {cme?.carrington_27d_ready ? "27d Carr Ready" : "27d Carr Warmup"}
-          </span>
         </div>
       </div>
 
       {/* 3-ZONE EXECUTIVE BODY */}
       <div className="relative mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-stretch">
-        {/* ZONE 1: EARTH-IMPACT ODDS & 7D ACTIVITY */}
+        {/* ZONE 1: POSTURE + EARTH-IMPACT ODDS + 7D ACTIVITY */}
         <div className="flex flex-col justify-between gap-3 rounded-xl border border-slate-800/70 bg-slate-950/45 p-3.5 lg:col-span-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                Earth-Impact Odds
-              </p>
-              <p className="mt-1 text-sm font-semibold text-white">
-                {postureHeadline}
-              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-2xl font-bold tracking-wide text-white">
+                  {alertLevel}
+                </h3>
+                <span
+                  className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold ${theme.badge}`}
+                >
+                  {zone1StatusPill}
+                </span>
+              </div>
               <p className="mt-1 text-[11px] text-slate-400">
                 {active7d > 0
-                  ? `Scoring ${active7d} DONKI CME${active7d === 1 ? "" : "s"} across 7d horizon`
-                  : "Awaiting live DONKI catalog telemetry"}
+                  ? `${active7d} CME${active7d === 1 ? "" : "s"} scored · 7d window`
+                  : "Awaiting live DONKI catalog"}
               </p>
             </div>
 
@@ -374,7 +392,7 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
                       ? "Tier-2 ENLIL+ML"
                       : "Tier-1 Zero-ENLIL"}
                   </span>
-                  {nextEvent?.will_overtake && (
+                  {showNextOvertakeBadge && (
                     <span className="inline-flex items-center gap-1 rounded-md border border-rose-500/45 bg-rose-500/18 px-2 py-0.5 text-rose-200">
                       <Layers className="h-3 w-3" />
                       Cannibal / Pile-Up
@@ -410,7 +428,7 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
                       left: `${nomCorridorPct}%`,
                       backgroundColor: theme.stroke,
                     }}
-                    title={`Nominal ETA: ${etaUsed.toFixed(1)}h (P10 ${etaQ10.toFixed(1)}h .. P90 ${etaQ90.toFixed(1)}h)`}
+                    title={`Nominal ETA: ${etaUsed.toFixed(1)}h [${etaQ10.toFixed(1)}–${etaQ90.toFixed(1)}h]`}
                   />
                 </div>
 
@@ -456,8 +474,11 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
                 <div className="rounded-lg border border-slate-800/80 bg-slate-950/65 px-3 py-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-400">
                     <span>Closest Tracked Off-Axis CME</span>
-                    <span className="font-mono text-slate-300">
-                      {closestOffAxis.cme_id}
+                    <span
+                      className="font-medium text-slate-300 tabular-nums"
+                      title={closestOffAxis.cme_id}
+                    >
+                      {fmtUtcCompact(closestOffAxis.start_time)}
                     </span>
                   </div>
                   <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
@@ -466,7 +487,7 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
                       {Math.round(safeNum(closestOffAxis.half_angle, 0))}&deg; cone
                     </span>
                     <span className="text-slate-300">
-                      &alpha; {safeNum(closestOffAxis.alpha, 0).toFixed(1)}&deg;
+                      {safeNum(closestOffAxis.alpha, 0).toFixed(1)}&deg; off Earth line
                     </span>
                     <span className="rounded border border-sky-500/35 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-sky-300">
                       Glancing {fmtPct(closestOffAxis.impact_probability, 1)}
@@ -551,67 +572,106 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
               </span>
             </div>
 
-            {events.length > 4 && (
-              <button
-                type="button"
-                onClick={() => setShowAllEvents((v) => !v)}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:border-slate-600 hover:text-white"
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                className="inline-flex rounded-lg border border-slate-800 bg-slate-950/90 p-0.5 text-[10px] font-semibold"
+                role="group"
+                aria-label="CME watchlist sort order"
               >
-                {showAllEvents ? (
-                  <>
-                    <span>Collapse</span>
-                    <ChevronUp className="h-3.5 w-3.5" />
-                  </>
-                ) : (
-                  <>
-                    <span>Show all {events.length}</span>
-                    <ChevronDown className="h-3.5 w-3.5" />
-                  </>
-                )}
-              </button>
-            )}
+                <button
+                  type="button"
+                  onClick={() => setSortMode("risk")}
+                  className={`rounded-md px-2 py-1 transition ${
+                    sortMode === "risk"
+                      ? "bg-slate-800 text-white shadow-sm"
+                      : "text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  Highest Risk
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSortMode("recent")}
+                  className={`rounded-md px-2 py-1 transition ${
+                    sortMode === "recent"
+                      ? "bg-slate-800 text-white shadow-sm"
+                      : "text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  Most Recent
+                </button>
+              </div>
+
+              {events.length > 4 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllEvents((v) => !v)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:border-slate-600 hover:text-white"
+                >
+                  {showAllEvents ? (
+                    <>
+                      <span>Collapse</span>
+                      <ChevronUp className="h-3.5 w-3.5" />
+                    </>
+                  ) : (
+                    <>
+                      <span>Show all {events.length}</span>
+                      <ChevronDown className="h-3.5 w-3.5" />
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="overflow-x-auto rounded-xl border border-slate-800/80 bg-slate-950/55">
-            <table className="w-full min-w-[780px] border-collapse text-left text-[11px] tabular-nums">
+            <table className="w-full min-w-[700px] border-collapse text-left text-[11px] tabular-nums">
               <thead>
                 <tr className="border-b border-slate-800/80 text-[10px] tracking-wider text-slate-400 uppercase">
-                  <th className="px-3 py-2 font-semibold">Launch UTC</th>
-                  <th className="px-3 py-2 font-semibold">Speed</th>
-                  <th className="px-3 py-2 font-semibold">Half-Angle</th>
-                  <th className="px-3 py-2 font-semibold">Hit Odds</th>
-                  <th className="px-3 py-2 font-semibold">Arrival ETA &amp; [P10–P90]</th>
-                  <th className="px-3 py-2 font-semibold">Peak Kp / G</th>
-                  <th className="px-3 py-2 font-semibold">Parent Flare</th>
-                  <th className="px-3 py-2 text-right font-semibold">Status</th>
+                  <th className="px-2.5 py-2 font-semibold">Launch UTC</th>
+                  <th className="px-2.5 py-2 font-semibold">Speed</th>
+                  <th className="px-2.5 py-2 font-semibold">Half-Angle</th>
+                  <th className="px-2.5 py-2 font-semibold">Hit Odds</th>
+                  <th className="px-2.5 py-2 font-semibold">Arrival ETA</th>
+                  <th className="px-2.5 py-2 font-semibold">Peak Kp / G</th>
+                  <th className="w-24 whitespace-nowrap px-2 py-2 font-semibold">Parent Flare</th>
+                  <th className="px-2.5 py-2 text-right font-semibold">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60 text-slate-200">
                 {visibleEvents.map((ev) => {
                   const pill = getEventStatusPill(ev);
                   const impProb = clamp(safeNum(ev.impact_probability, 0), 0, 1);
+                  const isOffAxisMiss = pill.label === "OFF-AXIS" || impProb < 0.1;
+                  const showRowOvertake = Boolean(ev.will_overtake) && impProb >= 0.15;
+
                   const kp = clamp(safeNum(ev.predicted_peak_kp, 0), 0, 9);
                   const gCode = String(ev.predicted_g_scale || "G0");
                   const tierLabel =
                     ev.eta_mode === "tier2_enlil_consensus" ? "T2" : "T1";
+                  const evEtaUsed = safeNum(ev.eta_used_hrs, 0);
+                  const evEtaQ10 = safeNum(ev.eta_q10_hrs, 0);
+                  const evEtaQ90 = safeNum(ev.eta_q90_hrs, 0);
+                  const halfWidth = Math.max(1, Math.round((evEtaQ90 - evEtaQ10) / 2));
+
                   return (
                     <tr
                       key={ev.cme_id}
                       className="transition hover:bg-slate-900/55"
                     >
-                      <td className="px-3 py-2 font-medium text-white">
-                        <div>{fmtUtcCompact(ev.start_time)}</div>
-                        {ev.will_overtake && (
+                      <td className="px-2.5 py-2 font-medium text-white">
+                        <div title={ev.cme_id}>{fmtUtcCompact(ev.start_time)}</div>
+                        {showRowOvertake && (
                           <span className="mt-0.5 inline-flex items-center gap-1 text-[9px] font-semibold text-rose-300">
                             <Layers className="h-2.5 w-2.5" />
                             Overtake · {safeNum(ev.in_flight_cnt, 0)} in flight
                           </span>
                         )}
                       </td>
-                      <td className="px-3 py-2 font-semibold text-sky-200">
+                      <td className="whitespace-nowrap px-2.5 py-2 font-semibold text-sky-200">
                         {Math.round(safeNum(ev.speed, 0)).toLocaleString()} km/s
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="whitespace-nowrap px-2.5 py-2">
                         <span>{Math.round(safeNum(ev.half_angle, 0))}&deg;</span>
                         {ev.is_halo && (
                           <span className="ml-1.5 rounded border border-amber-500/40 bg-amber-500/12 px-1 py-0.5 text-[9px] font-semibold text-amber-300">
@@ -619,48 +679,71 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
                           </span>
                         )}
                       </td>
-                      <td className="px-3 py-2 font-semibold">
+                      <td className="whitespace-nowrap px-2.5 py-2 font-semibold">
                         <span
                           className={
                             impProb >= 0.5
                               ? "text-rose-300"
                               : impProb >= 0.25
                               ? "text-amber-300"
-                              : "text-slate-300"
+                              : impProb >= 0.1
+                              ? "text-sky-300"
+                              : "text-slate-400"
                           }
                         >
                           {fmtPct(impProb, 1)}
                         </span>
                       </td>
-                      <td className="px-3 py-2">
-                        <div className="flex items-center gap-1.5">
-                          <span className="rounded bg-slate-800 px-1 py-0.5 text-[9px] font-semibold text-cyan-300">
-                            {tierLabel}
+                      <td
+                        className="px-2.5 py-2"
+                        title={
+                          isOffAxisMiss
+                            ? `Conditional if Earth-directed: ~${Math.round(evEtaUsed)}h [${Math.round(evEtaQ10)}–${Math.round(evEtaQ90)}h]`
+                            : `Total transit ${evEtaUsed.toFixed(1)}h [${Math.round(evEtaQ10)}–${Math.round(evEtaQ90)}h]`
+                        }
+                      >
+                        {isOffAxisMiss ? (
+                          <span className="text-[11px] font-medium text-slate-500">
+                            Miss likely
                           </span>
-                          <span className="font-semibold text-white">
-                            {fmtCountdown(ev.hours_to_arrival)}
-                          </span>
-                          <span className="text-[10px] text-slate-400">
-                            ({safeNum(ev.eta_used_hrs, 0).toFixed(1)}h)
-                          </span>
-                        </div>
-                        <div className="text-[10px] text-slate-500">
-                          [{safeNum(ev.eta_q10_hrs, 0).toFixed(0)}–
-                          {safeNum(ev.eta_q90_hrs, 0).toFixed(0)}h] ·{" "}
-                          {fmtUtcCompact(ev.predicted_arrival_utc)}
-                        </div>
+                        ) : (
+                          <>
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-semibold text-white">
+                                {fmtCountdown(ev.hours_to_arrival)}
+                              </span>
+                              <span className="rounded bg-slate-800 px-1 py-0.5 text-[9px] font-semibold text-cyan-300">
+                                {tierLabel}
+                              </span>
+                            </div>
+                            <div className="text-[10px] text-slate-400">
+                              {fmtUtcCompact(ev.predicted_arrival_utc)} (&plusmn;{halfWidth}h)
+                            </div>
+                          </>
+                        )}
                       </td>
-                      <td className="px-3 py-2">
-                        <span className="font-semibold text-white">
-                          Kp {kp.toFixed(1)}
-                        </span>
-                        <span
-                          className={`ml-1.5 rounded border px-1.5 py-0.5 text-[9px] font-bold ${getGScaleBadge(gCode)}`}
-                        >
-                          {gCode}
-                        </span>
+                      <td className="whitespace-nowrap px-2.5 py-2">
+                        {isOffAxisMiss ? (
+                          <span
+                            className="text-slate-500"
+                            title={`Conditional peak if hit: Kp ${kp.toFixed(1)}`}
+                          >
+                            —
+                          </span>
+                        ) : (
+                          <>
+                            <span className="font-semibold text-white">
+                              Kp {kp.toFixed(1)}
+                            </span>
+                            <span
+                              className={`ml-1.5 rounded border px-1.5 py-0.5 text-[9px] font-bold ${getGScaleBadge(gCode)}`}
+                            >
+                              {gCode}
+                            </span>
+                          </>
+                        )}
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="w-24 whitespace-nowrap px-2 py-2">
                         {ev.parent_flare_class ? (
                           <span className="inline-flex items-center gap-1 rounded border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">
                             <Flame className="h-3 w-3" />
@@ -670,7 +753,7 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
                           <span className="text-slate-500">—</span>
                         )}
                       </td>
-                      <td className="px-3 py-2 text-right">
+                      <td className="whitespace-nowrap px-2.5 py-2 text-right">
                         <span
                           className={`inline-block rounded-md border px-2 py-0.5 text-[10px] font-bold tracking-wide ${pill.cls}`}
                         >
@@ -685,6 +768,22 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
           </div>
         </div>
       )}
+
+      {/* SUBTLE FOOTER STRIP */}
+      <div className="relative mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/70 pt-2.5 text-[10px] text-slate-500">
+        <span>Impact Gate 25% · Conformal P10–P90 Windows</span>
+        <span
+          title={
+            cme?.carrington_27d_ready
+              ? "27.27-day Carrington rotation solar wind recurrence history is populated"
+              : "Using trailing 24h solar wind until 27.27-day solar rotation buffer finishes accumulating"
+          }
+        >
+          {cme?.carrington_27d_ready
+            ? "Carrington 27d wind baseline active"
+            : "Carrington 27d wind baseline warming up"}
+        </span>
+      </div>
     </section>
   );
 }
