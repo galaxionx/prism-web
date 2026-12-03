@@ -4,6 +4,11 @@
   color-scheme: dark;
 }
 
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   background-color: #02050d;
   color: #e2e8f0;
@@ -15,6 +20,31 @@ body {
   background-size: 100% 100%, 100% 100%, 100% 100%, 26px 26px;
   min-height: 100vh;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+:focus-visible {
+  outline: 2px solid rgba(56, 189, 248, 0.85);
+  outline-offset: 2px;
+}
+
+.ops-hairline {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(148, 163, 184, 0.24) 20%,
+    rgba(56, 189, 248, 0.3) 50%,
+    rgba(148, 163, 184, 0.24) 80%,
+    transparent 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse,
+  .animate-pulse-ring,
+  .animate-spin {
+    animation: none !important;
+  }
 }
 
 .tabular-nums {

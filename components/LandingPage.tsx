@@ -159,16 +159,19 @@ export default function LandingPage() {
             />
           </Link>
 
-          <nav className="ops-inset pointer-events-auto hidden items-center gap-6 rounded-full px-5 py-2 text-xs font-medium tracking-wide text-slate-300 backdrop-blur-md md:flex">
+          <nav className="ops-inset pointer-events-auto hidden items-center gap-5 rounded-full px-5 py-2 text-xs font-medium tracking-wide text-slate-300 backdrop-blur-md md:flex">
             <a href="#snapshot" className="transition hover:text-amber-300">
-              Live Telemetry
+              Telemetry
             </a>
             <a href="#capabilities" className="transition hover:text-amber-300">
-              Intelligence Engines
+              Engines
             </a>
-            <a href="#architecture" className="transition hover:text-amber-300">
-              Architecture
-            </a>
+            <Link href="/science" className="transition hover:text-amber-300">
+              Science &amp; 3D
+            </Link>
+            <Link href="/about" className="transition hover:text-amber-300">
+              About
+            </Link>
           </nav>
 
           <Link
