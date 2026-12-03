@@ -1264,6 +1264,7 @@ export default function SolarWindWarning3D({
     resizeObs.observe(container);
 
     let animId = 0;
+    let isInView = true;
     let lastTs = performance.now();
     let elapsed = 0;
     let lastFocus = stateRef.current.focus;
@@ -1299,6 +1300,10 @@ export default function SolarWindWarning3D({
     };
 
     const animate = (now: number) => {
+      if (!isInView) {
+        animId = 0;
+        return;
+      }
       const dt = Math.min(0.05, (now - lastTs) / 1000);
       lastTs = now;
       elapsed += dt;
@@ -1559,12 +1564,36 @@ export default function SolarWindWarning3D({
       projectLabel(l1LabelRef.current, l1LabelAnchor, vw, vh);
       projectLabel(earthLabelRef.current, earthLabelAnchor, vw, vh);
 
-      animId = requestAnimationFrame(animate);
+      if (isInView) {
+        animId = requestAnimationFrame(animate);
+      } else {
+        animId = 0;
+      }
     };
+
+    const interObs = new IntersectionObserver(
+      (entries) => {
+        const visible = entries[0]?.isIntersecting ?? true;
+        if (visible && !isInView) {
+          isInView = true;
+          lastTs = performance.now();
+          if (!animId) animId = requestAnimationFrame(animate);
+        } else if (!visible && isInView) {
+          isInView = false;
+          if (animId) {
+            cancelAnimationFrame(animId);
+            animId = 0;
+          }
+        }
+      },
+      { threshold: 0.02 }
+    );
+    interObs.observe(container);
 
     animId = requestAnimationFrame(animate);
 
     return () => {
+      interObs.disconnect();
       cancelAnimationFrame(animId);
       resizeObs.disconnect();
       controls.removeEventListener("start", onStart);

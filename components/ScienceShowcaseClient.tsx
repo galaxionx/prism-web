@@ -2,93 +2,41 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ArrowUp } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import ScienceCosmosStage from "@/components/ScienceCosmosStage";
-import ScienceSpectralLab from "@/components/ScienceSpectralLab";
+import PhenomenonLab3D from "@/components/PhenomenonLab3D";
 import NoaaScalesExplorer from "@/components/NoaaScalesExplorer";
+import ScienceSpectralLab from "@/components/ScienceSpectralLab";
 import type { ScienceStoryMode } from "@/components/SolarWindWarning3D";
-
-interface StormStageRow {
-  numeral: string;
-  transit: string;
-  title: string;
-  descriptor: string;
-  prose: string;
-  engine: string;
-  mode: ScienceStoryMode;
-}
-
-const STORM_STAGES: StormStageRow[] = [
-  {
-    numeral: "01",
-    transit: "8 minutes",
-    title: "Solar Flares",
-    descriptor: "X-ray & EUV burst",
-    prose:
-      "Sudden magnetic reconnection on active sunspots unleashes intense X-ray and ultraviolet light at the speed of light. Arriving in just eight minutes, it ionizes Earth's sunlit upper atmosphere and disrupts long-range aviation and maritime HF radio.",
-    engine: "Flare v4.0.1",
-    mode: "flare",
-  },
-  {
-    numeral: "02",
-    transit: "15 min – hours",
-    title: "Radiation Storms",
-    descriptor: "Relativistic solar protons",
-    prose:
-      "Eruptions and coronal shocks accelerate subatomic protons to near light speed along curved interplanetary magnetic field lines. Those charged particles funnel into Earth's open polar caps, raising radiation exposure for spacecraft and high-latitude flights.",
-    engine: "SEP v1.2",
-    mode: "sep",
-  },
-  {
-    numeral: "03",
-    transit: "1 – 3 days",
-    title: "Coronal Mass Ejections",
-    descriptor: "Magnetized plasma cloud",
-    prose:
-      "Vast billion-ton clouds of magnetized solar gas cross interplanetary space over one to three days, decelerating against ambient wind or overtaking slower earlier eruptions. When Earth sits inside the arrival cone, shockwaves sweep over L1 satellites first.",
-    engine: "CME v1.2",
-    mode: "cme",
-  },
-  {
-    numeral: "04",
-    transit: "30 – 60 min post-L1",
-    title: "Geomagnetic Storms",
-    descriptor: "Magnetospheric coupling",
-    prose:
-      "Incoming solar wind carrying strong southward IMF Bz interconnects with Earth's protective magnetic field and pumps energy inward. The compressed shield drives bright mid-latitude auroras, GNSS phase scintillation, satellite drag, and ground currents.",
-    engine: "Kp v2.1",
-    mode: "g5",
-  },
-];
 
 const FORECASTING_CHAIN = [
   {
-    timing: "24h Before Eruption",
+    timing: "24h Ahead",
     engine: "Flare v4.0.1",
-    summary:
-      "Models GOES X-ray buildup and flux-gated SDO active-region shear ahead of M- and X-class flares.",
-    score: "0.8436 M+ AUC",
+    role: "Models GOES X-ray dynamics and SDO active-region magnetic shear ahead of M+ and X flares.",
+    benchmark: "0.8436 AUC",
+    accent: "text-amber-300",
   },
   {
-    timing: "Minutes After",
+    timing: "+6h / +24h",
     engine: "SEP v1.2",
-    summary:
-      "Evaluates ≥10 MeV proton intensity excess and western limb magnetic connectivity over +6h and +24h.",
-    score: "0.9838 / 0.9249 AUC",
+    role: "Scores ≥10 MeV polar radiation storms and Parker Spiral connectivity without Keras overhead.",
+    benchmark: "0.9838 / 0.9249 AUC",
+    accent: "text-purple-300",
   },
   {
     timing: "24–72h Transit",
     engine: "CME v1.2",
-    summary:
-      "Pairs an analytical ElEvo-DBM drag solver with LightGBM heads to time interplanetary arrivals.",
-    score: "10.74h ETA & 1.41 Kp vs NASA ENLIL",
+    role: "Couples ElEvo-DBM drag physics with LightGBM to time CME shocks and resulting storm Kp.",
+    benchmark: "10.74h ETA & 1.41 Kp vs NASA ENLIL",
+    accent: "text-orange-300",
   },
   {
-    timing: "L1 Final Warning",
+    timing: "+3h / +6h L1",
     engine: "Kp v2.1",
-    summary:
-      "Generates regime-stacked +3h and +6h Kp forecasts with calibrated conformal P10–P90 uncertainty.",
-    score: "0.624 Kp MAE",
+    role: "Blends live DSCOVR/ACE solar wind measurements into calibrated conformal P10–P90 storm bands.",
+    benchmark: "0.624 Kp MAE",
+    accent: "text-emerald-300",
   },
 ];
 
@@ -96,7 +44,7 @@ export default function ScienceShowcaseClient() {
   const [storyMode, setStoryMode] = useState<ScienceStoryMode>("quiet");
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const handleViewIn3D = (mode: ScienceStoryMode) => {
+  const handleLaunchInFull3D = (mode: ScienceStoryMode) => {
     setStoryMode(mode);
     const el = document.getElementById("cosmos-stage");
     if (el) {
@@ -106,7 +54,7 @@ export default function ScienceShowcaseClient() {
 
   return (
     <div className="relative min-h-screen bg-[#05070B] text-slate-100">
-      {/* Section A — Interactive 3D Sun-to-Earth Stage */}
+      {/* Section 1 — Hero 3D Sun-to-Earth Stage */}
       <ScienceCosmosStage
         storyMode={storyMode}
         onSelectStoryMode={setStoryMode}
@@ -115,157 +63,108 @@ export default function ScienceShowcaseClient() {
       />
 
       <main className="mx-auto max-w-[1320px] px-5 sm:px-8">
-        {/* Section B — Four Stages of a Solar Storm (Editorial Dossier Ledger) */}
-        <section id="four-stages" className="scroll-mt-24 py-20 sm:py-28">
-          <div className="mb-10 max-w-2xl">
-            <p className="font-mono text-[11px] tracking-[0.18em] text-slate-400 uppercase">
-              Physical Anatomy
-            </p>
-            <h1 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-              Four Stages of a Solar Storm
-            </h1>
-            <p className="mt-3 text-sm leading-relaxed text-slate-400 sm:text-base">
-              Solar activity reaches Earth across distinct physical timescales, from eight-minute light flashes to multi-day plasma arrivals.
-            </p>
-          </div>
+        {/* Section 2 — Interactive 3D Phenomenon Lab */}
+        <PhenomenonLab3D onLaunchInFull3D={handleLaunchInFull3D} />
 
-          <div className="divide-y divide-white/10 border-y border-white/10">
-            {STORM_STAGES.map((row) => (
-              <article
-                key={row.numeral}
-                className="grid grid-cols-1 gap-4 py-8 transition-colors hover:bg-white/[0.02] lg:grid-cols-12 lg:items-baseline lg:gap-6"
-              >
-                {/* Cols 1-2: Oversized Monospaced Index + Transit */}
-                <div className="lg:col-span-2">
-                  <div className="font-mono text-2xl font-light text-slate-400 tabular-nums sm:text-3xl">
-                    {row.numeral}
-                  </div>
-                  <div className="mt-1 font-mono text-xs text-slate-500 tabular-nums">
-                    {row.transit}
-                  </div>
-                </div>
-
-                {/* Cols 3-5: Strong Title + 4-word Physical Descriptor */}
-                <div className="lg:col-span-3">
-                  <h2 className="text-lg font-semibold tracking-tight text-white">
-                    {row.title}
-                  </h2>
-                  <p className="mt-1 font-mono text-xs text-amber-300/90">
-                    {row.descriptor}
-                  </p>
-                </div>
-
-                {/* Cols 6-10: Flowing Plain-English Prose */}
-                <p className="text-sm leading-relaxed text-slate-300 lg:col-span-5">
-                  {row.prose}
-                </p>
-
-                {/* Cols 11-12: Right-Aligned Engine Readout + View in 3D Link */}
-                <div className="flex flex-wrap items-center justify-between gap-3 lg:col-span-2 lg:flex-col lg:items-end lg:text-right">
-                  <span className="font-mono text-xs text-slate-400">
-                    {row.engine}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleViewIn3D(row.mode)}
-                    className="inline-flex cursor-pointer items-center gap-1 font-mono text-xs font-medium text-sky-300 transition hover:text-sky-200"
-                  >
-                    <span>View in 3D</span>
-                    <ArrowUp className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        {/* Section C — Precision NOAA Scales Instrument */}
+        {/* Section 3 — Interactive 3D Earth NOAA Scales Simulator */}
         <NoaaScalesExplorer />
 
-        {/* Section D — From Sun to Warning: The PRISM Forecasting Chain */}
-        <section className="border-t border-white/10 py-20 sm:py-28">
-          <div className="mb-12 max-w-2xl">
-            <p className="font-mono text-[11px] tracking-[0.18em] text-slate-400 uppercase">
-              Blind 2024–2026 Holdout Suite
-            </p>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-              From Sun to Warning: The PRISM Forecasting Chain
-            </h2>
-            <p className="mt-2.5 text-sm leading-relaxed text-slate-400">
-              Four specialized engines cover every temporal link from solar active-region buildup to shockwave arrival upstream at L1.
-            </p>
-          </div>
-
-          {/* Connected Architectural Timeline */}
-          <div className="relative">
-            {/* Horizontal Track Line */}
+        {/* Section 4 — PRISM Sun-to-Earth Forecasting Chain */}
+        <section className="py-14 lg:py-16">
+          <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-slate-950/60 p-6 backdrop-blur-md sm:p-8">
             <div
               aria-hidden="true"
-              className="hidden h-px w-full bg-white/15 lg:block"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_45%_at_50%_0%,rgba(56,189,248,0.08),transparent_70%)]"
             />
 
-            <div className="grid grid-cols-1 divide-y divide-white/10 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
-              {FORECASTING_CHAIN.map((node) => (
-                <div
-                  key={node.engine}
-                  className="relative flex flex-col justify-between py-6 lg:px-6 lg:py-8 lg:first:pl-0 lg:last:pr-0"
-                >
-                  {/* Precision Track Tick */}
-                  <span
-                    aria-hidden="true"
-                    className="hidden lg:absolute lg:-top-[3.5px] lg:left-6 lg:block lg:h-2 lg:w-2 lg:bg-amber-400"
-                  />
+            <div className="relative">
+              <div className="max-w-2xl">
+                <p className="font-mono text-[11px] tracking-[0.18em] text-sky-300/90 uppercase">
+                  Blind 2024–2026 Holdout Suite
+                </p>
+                <h2 className="mt-1.5 text-xl font-bold tracking-tight text-white sm:text-2xl">
+                  PRISM Sun-to-Earth Forecasting Chain
+                </h2>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-400 sm:text-sm">
+                  Four synchronized engines cover every link from magnetic tension on the Sun to shock impact upstream at L1.
+                </p>
+              </div>
 
-                  <div>
-                    <div className="font-mono text-[11px] text-slate-400">
-                      {node.timing}
+              {/* Connected Glowing Sun-to-Earth Progress Rail */}
+              <div
+                aria-hidden="true"
+                className="relative mt-7 mb-5 hidden h-px w-full bg-gradient-to-r from-amber-400/50 via-orange-400/50 to-emerald-400/50 lg:block"
+              >
+                <div className="grid grid-cols-4 gap-4">
+                  {[0, 1, 2, 3].map((dot) => (
+                    <div key={dot} className="relative">
+                      <span className="absolute -top-[3px] left-4 h-2 w-2 rounded-full bg-amber-300 shadow-[0_0_10px_rgba(251,191,36,0.9)]" />
                     </div>
-                    <h3 className="mt-2 text-base font-semibold tracking-tight text-white">
-                      {node.engine}
-                    </h3>
-                    <p className="mt-2 text-xs leading-relaxed text-slate-400">
-                      {node.summary}
-                    </p>
-                  </div>
-
-                  <div className="mt-6 font-mono text-xs font-medium text-emerald-300 tabular-nums">
-                    {node.score}
-                  </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </div>
+              </div>
 
-          {/* Single-Row Architectural Footnote Strip */}
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-y border-white/10 py-4 text-xs">
-            <p className="font-mono text-[11px] text-slate-400">
-              $0/month split-compute architecture · Vercel + Render &lt;150 MB API + GitHub Actions 7 GB ML worker
-            </p>
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              className="cursor-pointer font-mono text-xs font-medium text-sky-300 transition hover:text-sky-200"
-            >
-              Inspect Full Model Specs →
-            </button>
+              {/* 4 Balanced Obsidian-Glass Engine Panels */}
+              <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:mt-0 lg:grid-cols-4">
+                {FORECASTING_CHAIN.map((node) => (
+                  <div
+                    key={node.engine}
+                    className="flex flex-col justify-between rounded-2xl border border-white/10 bg-slate-950/75 p-5"
+                  >
+                    <div>
+                      <div className="font-mono text-[11px] text-slate-400">
+                        {node.timing}
+                      </div>
+                      <h3 className="mt-1.5 text-base font-bold text-white">
+                        {node.engine}
+                      </h3>
+                      <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                        {node.role}
+                      </p>
+                    </div>
+
+                    <div
+                      className={`mt-4 border-t border-white/10 pt-3 font-mono text-xs font-semibold tabular-nums ${node.accent}`}
+                    >
+                      {node.benchmark}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Integrated Split-Compute Architecture Footer Bar */}
+              <div className="mt-6 flex flex-col justify-between gap-3 rounded-2xl border border-white/10 bg-[#04060B]/80 px-5 py-3.5 sm:flex-row sm:items-center">
+                <p className="font-mono text-[11px] text-slate-300">
+                  $0/month Split-Compute Stack · Vercel · Render &lt;150 MB API · GitHub Actions 7 GB ML
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setDrawerOpen(true)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 font-mono text-xs font-semibold text-amber-300 transition hover:text-amber-200"
+                >
+                  <span>Inspect Technical Architecture</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
           </div>
         </section>
 
-        {/* Section E — Live Solar Observatory */}
+        {/* Section 5 — Live Solar Observatory */}
         <ScienceSpectralLab onOpenDrawerExternal={() => setDrawerOpen(true)} />
 
-        {/* Quiet Editorial Closing Row */}
-        <div className="flex flex-wrap items-center justify-between gap-6 border-t border-white/10 py-14 text-xs">
+        {/* Quiet Operational CTA */}
+        <div className="flex flex-wrap items-center justify-between gap-6 border-t border-white/10 py-10 text-xs">
           <div className="space-y-1">
             <div className="font-semibold text-white">
               Inspect live spacecraft streams and geomagnetic advisories
             </div>
             <p className="text-slate-400">
-              Open the operational command console or read about the Pixel Pilgrims engineering collective.
+              Open the operational console or meet the Pixel Pilgrims collective.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-6">
+          <div className="flex flex-wrap items-center gap-5">
             <Link
               href="/about"
               className="font-medium text-slate-300 transition hover:text-white"
