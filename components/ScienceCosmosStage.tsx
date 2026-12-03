@@ -6,16 +6,9 @@ import {
   ArrowRight,
   ChevronDown,
   ChevronUp,
-  Compass,
-  Flame,
   Maximize2,
   Minimize2,
-  Radio,
-  ShieldAlert,
   SlidersHorizontal,
-  Sparkles,
-  Sun,
-  Zap,
 } from "lucide-react";
 import { API_BASE } from "@/lib/siteConfig";
 import { SUBPAGE_NAV_ITEMS } from "@/components/PageShell";
@@ -31,88 +24,88 @@ import type { TelemetryData } from "@/types";
 
 interface StoryPreset {
   id: ScienceStoryMode;
-  pillLabel: string;
-  headline: string;
-  explanation: string;
-  travelTime: string;
-  realWorldImpact: string;
+  tabLabel: string;
+  chapterTag: string;
+  caption: string;
+  transit: string;
+  impact: string;
   engine: string;
   defaultSpeed: number;
   defaultBz: number;
   defaultFocus: ScienceCameraFocus;
-  accentClass: string;
+  underlineClass: string;
 }
 
 export const STORY_MODES: StoryPreset[] = [
   {
     id: "quiet",
-    pillLabel: "Quiet Sun (Live L1)",
-    headline: "Calm Solar Wind & Relaxed Magnetic Shield",
-    explanation:
-      "The Sun continuously breathes out a gentle stream of charged plasma. Earth's bow-shock shield easily deflects it far out in space while our L1 spacecraft keeps continuous watch.",
-    travelTime: "~65 min L1 → Earth",
-    realWorldImpact: "Polar-only auroras · Quiet grids",
+    tabLabel: "Quiet Sun",
+    chapterTag: "01 / QUIET SUN",
+    caption:
+      "Ambient solar wind streams gently across the L1 monitor while Earth's outer magnetosphere easily deflects the flow.",
+    transit: "~65 min L1 → Earth",
+    impact: "Polar auroras only · Quiet grids",
     engine: "All 4 Engines Nominal",
     defaultSpeed: 400,
     defaultBz: -2.0,
     defaultFocus: "corridor",
-    accentClass: "border-emerald-400/50 bg-emerald-500/20 text-emerald-200",
+    underlineClass: "border-emerald-400 text-white",
   },
   {
     id: "flare",
-    pillLabel: "Solar Flare (8 min · R-Scale)",
-    headline: "Blinding X-Ray Flash Strikes the Sunlit Hemisphere",
-    explanation:
-      "A magnetic snap on the Sun releases an intense burst of X-ray and EUV light racing across space at light speed—reaching Earth's sunlit atmosphere in just 8 minutes before any plasma arrives.",
-    travelTime: "8 minutes (Light Speed)",
-    realWorldImpact: "Sunlit HF aviation radio blackouts",
+    tabLabel: "Solar Flare",
+    chapterTag: "02 / SOLAR FLARE",
+    caption:
+      "An active sunspot magnetic reconnection releases an X-ray burst across Earth's sunlit hemisphere before any solar plasma leaves the corona.",
+    transit: "8 min · Light speed",
+    impact: "Sunlit HF aviation radio blackout",
     engine: "Flare v4.0.1",
     defaultSpeed: 460,
     defaultBz: -3.0,
     defaultFocus: "corridor",
-    accentClass: "border-amber-400/55 bg-amber-500/20 text-amber-200",
+    underlineClass: "border-amber-400 text-white",
   },
   {
     id: "sep",
-    pillLabel: "Radiation Storm (30 min · S-Scale)",
-    headline: "Protons Surf the Curved Parker Spiral Highway",
-    explanation:
-      "Super-fast subatomic protons spiral out along curved solar magnetic field lines from the Sun's western edge and funnel directly into Earth's open north and south polar caps.",
-    travelTime: "15 min – few hours",
-    realWorldImpact: "Satellites & polar flight routes",
+    tabLabel: "Radiation Storm",
+    chapterTag: "03 / RADIATION STORM",
+    caption:
+      "High-energy solar protons accelerate along the curved western Parker Spiral magnetic highway and funnel directly into Earth's polar caps.",
+    transit: "15 min – hours",
+    impact: "Spacecraft upsets · Polar flight routes",
     engine: "SEP v1.2",
     defaultSpeed: 580,
     defaultBz: -6.0,
     defaultFocus: "corridor",
-    accentClass: "border-purple-400/55 bg-purple-500/20 text-purple-200",
+    underlineClass: "border-purple-400 text-white",
   },
   {
     id: "cme",
-    pillLabel: "CME Launch (1–3 Days · Transit)",
-    headline: "Billion-Ton Plasma Cloud Sweeps Past the L1 Warning Buoy",
-    explanation:
-      "A huge magnetized coronal mass ejection erupts into space. As it passes the L1 spacecraft 1.5 million km ahead of Earth, L1 radios a light-speed warning ahead of the shock front.",
-    travelTime: "1–3 days across space",
-    realWorldImpact: "30–60 min final warning before impact",
-    engine: "CME v1.2 (ElEvo-DBM)",
+    tabLabel: "CME Launch",
+    chapterTag: "04 / CME LAUNCH",
+    caption:
+      "An expanding magnetized plasma cloud sweeps across interplanetary space, crossing the L1 upstream buoy to trigger an early radio warning.",
+    transit: "1 – 3 days across space",
+    impact: "30–60 min final shock notice at L1",
+    engine: "CME v1.2",
     defaultSpeed: 740,
     defaultBz: -10.0,
     defaultFocus: "corridor",
-    accentClass: "border-orange-400/55 bg-orange-500/20 text-orange-200",
+    underlineClass: "border-orange-400 text-white",
   },
   {
     id: "g5",
-    pillLabel: "G5 Storm Impact (G-Scale)",
-    headline: "Southward Bz Unlocks Earth's Shield & Ignites Mid-Latitude Auroras",
-    explanation:
-      "Extreme fast wind combined with deep southward IMF Bz (-18 nT) squeezes Earth's dayside magnetopause sharply inward and pours energy into vivid crimson-and-green aurora ovals.",
-    travelTime: "Immediate / +3h–+6h",
-    realWorldImpact: "Wide auroras · GPS & power-grid stress",
-    engine: "Kp v2.1 Ensemble",
+    tabLabel: "G5 Storm",
+    chapterTag: "05 / G5 IMPACT",
+    caption:
+      "Fast storm plasma carrying strong southward IMF Bz compresses the dayside bow shock inward and drives deep mid-latitude aurora ovals.",
+    transit: "Immediate / +3h–+6h",
+    impact: "Wide auroras · GPS & power grid stress",
+    engine: "Kp v2.1",
     defaultSpeed: 900,
     defaultBz: -18.0,
     defaultFocus: "earth",
-    accentClass: "border-rose-400/60 bg-rose-500/20 text-rose-200",
+    underlineClass: "border-rose-400 text-white",
   },
 ];
 
@@ -150,7 +143,6 @@ export default function ScienceCosmosStage({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [drawerTab, setDrawerTab] = useState<DrawerTab>("engines");
 
-  // Track external story mode changes (e.g. "See this in 3D ↑" button in Section B)
   const prevStoryRef = useRef<ScienceStoryMode>(storyMode);
   useEffect(() => {
     if (prevStoryRef.current !== storyMode) {
@@ -250,8 +242,8 @@ export default function ScienceCosmosStage({
 
   return (
     <>
-      {/* Dedicated Top Navigation Header Matching PRISM Subpages */}
-      <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#02050d]/90 backdrop-blur-xl">
+      {/* Dedicated Top Navigation Header */}
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#05070B]/90 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-4 px-5 py-3 sm:px-8">
           <Link href="/" className="flex shrink-0 items-center gap-3 rounded-xl">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -264,7 +256,7 @@ export default function ScienceCosmosStage({
 
           <nav
             aria-label="Primary site navigation"
-            className="ops-inset hidden items-center gap-1 rounded-full px-2 py-1 text-xs font-medium lg:flex"
+            className="hidden items-center gap-1 rounded-full border border-white/10 bg-[#07090F] px-2 py-1 text-xs font-medium lg:flex"
           >
             {SUBPAGE_NAV_ITEMS.map((item) => {
               const active = item.href === "/science";
@@ -275,8 +267,8 @@ export default function ScienceCosmosStage({
                   aria-current={active ? "page" : undefined}
                   className={`rounded-full px-3.5 py-1.5 transition-colors ${
                     active
-                      ? "bg-gradient-to-r from-amber-500/20 to-sky-500/15 text-amber-200 ring-1 ring-amber-400/45 shadow-[0_0_16px_-4px_rgba(245,158,11,0.4)]"
-                      : "text-slate-300 hover:bg-slate-900/70 hover:text-white"
+                      ? "bg-white/10 text-amber-200"
+                      : "text-slate-400 hover:text-white"
                   }`}
                 >
                   {item.label}
@@ -287,7 +279,7 @@ export default function ScienceCosmosStage({
 
           <Link
             href="/dashboard"
-            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2 text-xs font-semibold text-slate-950 shadow-[0_8px_24px_-8px_rgba(245,158,11,0.55)] transition hover:brightness-110"
+            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:brightness-110"
           >
             <span>Launch Console</span>
             <ArrowRight className="h-3.5 w-3.5" />
@@ -296,7 +288,7 @@ export default function ScienceCosmosStage({
 
         <nav
           aria-label="Mobile section navigation"
-          className="flex items-center gap-1.5 overflow-x-auto border-t border-slate-800/60 px-5 py-2 text-[11px] font-medium lg:hidden"
+          className="flex items-center gap-4 overflow-x-auto border-t border-white/10 px-5 py-2 text-[11px] font-medium lg:hidden"
         >
           {SUBPAGE_NAV_ITEMS.map((item) => {
             const active = item.href === "/science";
@@ -305,10 +297,10 @@ export default function ScienceCosmosStage({
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`shrink-0 rounded-full px-3 py-1 transition-colors ${
+                className={`shrink-0 border-b-2 py-1 transition-colors ${
                   active
-                    ? "bg-amber-500/20 text-amber-200 ring-1 ring-amber-400/40"
-                    : "border border-slate-800/80 bg-slate-950/70 text-slate-300 hover:text-white"
+                    ? "border-amber-400 text-white"
+                    : "border-transparent text-slate-400 hover:text-white"
                 }`}
               >
                 {item.label}
@@ -318,11 +310,11 @@ export default function ScienceCosmosStage({
         </nav>
       </header>
 
-      {/* Edge-to-Edge Interactive 3D Space Weather Story Viewport */}
+      {/* Edge-to-Edge Interactive 3D Viewport */}
       <section
         id="cosmos-stage"
         ref={viewportRef}
-        className="relative h-[calc(100dvh-68px)] min-h-[650px] w-full overflow-hidden border-b border-slate-800/80 bg-[#02050d]"
+        className="relative h-[calc(100dvh-68px)] min-h-[650px] w-full overflow-hidden border-b border-white/10 bg-[#05070B]"
       >
         <div className="absolute inset-0">
           <SolarWindWarning3D
@@ -334,172 +326,169 @@ export default function ScienceCosmosStage({
           />
         </div>
 
-        {/* Top Floating Bar: 5 Interactive Story Mode Pills + Architecture & Fullscreen */}
-        <div className="pointer-events-none absolute inset-x-0 top-4 z-20 mx-auto flex max-w-[1360px] flex-col gap-2.5 px-4 sm:px-8 lg:flex-row lg:items-center lg:justify-between">
-          <div
-            role="tablist"
-            aria-label="Interactive 3D Space Weather Story Modes"
-            className="ops-inset pointer-events-auto flex flex-wrap items-center gap-1.5 rounded-2xl p-1.5 backdrop-blur-md"
-          >
-            {STORY_MODES.map((m) => {
-              const active = m.id === storyMode;
-              const Icon =
-                m.id === "quiet"
-                  ? Radio
-                  : m.id === "flare"
-                    ? Sun
-                    : m.id === "sep"
-                      ? Zap
-                      : m.id === "cme"
-                        ? Flame
-                        : ShieldAlert;
-
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => applyStoryMode(m.id)}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-semibold transition ${
-                    active
-                      ? m.accentClass
-                      : "border-transparent text-slate-300 hover:bg-slate-900/75 hover:text-white"
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
-                  <span>{m.pillLabel}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="pointer-events-auto flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setDrawerTab("engines");
-                onDrawerOpenChange(true);
-              }}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-950/85 px-3 py-1.5 text-[11px] font-medium text-slate-200 backdrop-blur-md transition hover:border-sky-400/50 hover:text-white"
+        {/* Minimal Sleek Top HUD Bar */}
+        <div className="absolute inset-x-0 top-0 z-20 border-b border-white/10 bg-black/45 backdrop-blur-md">
+          <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-3 px-4 sm:px-8">
+            <div
+              role="tablist"
+              aria-label="3D Space Weather Story Modes"
+              className="flex items-center gap-5 overflow-x-auto sm:gap-7"
             >
-              <SlidersHorizontal className="h-3.5 w-3.5 text-sky-400" />
-              <span>AI Architecture</span>
-            </button>
+              {STORY_MODES.map((m) => {
+                const active = m.id === storyMode;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => applyStoryMode(m.id)}
+                    className={`shrink-0 cursor-pointer border-b-2 py-3 text-xs font-medium tracking-wide transition ${
+                      active
+                        ? m.underlineClass
+                        : "border-transparent text-slate-400 hover:text-slate-100"
+                    }`}
+                  >
+                    {m.tabLabel}
+                  </button>
+                );
+              })}
+            </div>
 
-            <button
-              type="button"
-              onClick={() => void toggleFullscreen()}
-              aria-label="Toggle native browser fullscreen"
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-950/85 px-2.5 py-1.5 text-[11px] font-medium text-slate-200 backdrop-blur-md transition hover:border-slate-500 hover:text-white"
-              title="Fullscreen 3D view"
-            >
-              {isFullscreen ? (
-                <Minimize2 className="h-3.5 w-3.5 text-amber-300" />
-              ) : (
-                <Maximize2 className="h-3.5 w-3.5" />
-              )}
-            </button>
+            <div className="hidden items-center gap-4 text-xs sm:flex">
+              <button
+                type="button"
+                onClick={() => {
+                  setDrawerTab("engines");
+                  onDrawerOpenChange(true);
+                }}
+                className="inline-flex cursor-pointer items-center gap-1.5 text-slate-300 transition hover:text-white"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5 text-slate-400" />
+                <span>Model Specs</span>
+              </button>
+              <span className="h-3.5 w-px bg-white/15" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={() => void toggleFullscreen()}
+                aria-label="Toggle native browser fullscreen"
+                className="inline-flex cursor-pointer items-center gap-1 text-slate-300 transition hover:text-white"
+                title="Fullscreen 3D view"
+              >
+                {isFullscreen ? (
+                  <Minimize2 className="h-3.5 w-3.5 text-amber-300" />
+                ) : (
+                  <Maximize2 className="h-3.5 w-3.5" />
+                )}
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Bottom Dock: Plain-English "What You're Seeing" Narrator + Collapsible Interactive Controls */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 mx-auto max-w-[1360px] space-y-2 px-4 sm:px-8">
-          <div className="ops-inset pointer-events-auto rounded-2xl p-4 backdrop-blur-md">
-            <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-              <div className="max-w-3xl space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-md border border-sky-500/35 bg-sky-500/12 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-sky-300 uppercase">
-                    <Sparkles className="h-3 w-3" />
-                    <span>What You&apos;re Seeing</span>
+        {/* Open Editorial Bottom Caption Strip */}
+        <div className="absolute inset-x-0 bottom-0 z-20 border-t border-white/10 bg-[#05070B]/88 backdrop-blur-md">
+          <div className="mx-auto max-w-[1360px] px-4 py-3.5 sm:px-8">
+            <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
+              <div className="max-w-3xl space-y-1">
+                <div className="flex flex-wrap items-center gap-3 text-xs">
+                  <span className="font-mono text-[11px] font-semibold tracking-[0.18em] text-amber-300">
+                    {activePreset.chapterTag}
                   </span>
-                  <span className="text-xs font-bold text-white sm:text-sm">
-                    {activePreset.headline}
+                  <span className="text-slate-600" aria-hidden="true">
+                    ·
                   </span>
+                  <span className="text-slate-200">{activePreset.caption}</span>
                 </div>
-                <p className="text-xs leading-relaxed text-slate-300">
-                  {activePreset.explanation}
-                </p>
-                <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px]">
-                  <span className="rounded-md border border-slate-700/80 bg-slate-900/90 px-2 py-0.5 text-slate-200">
-                    <strong className="text-slate-400">Travel Time:</strong>{" "}
-                    {activePreset.travelTime}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-slate-400">
+                  <span>
+                    Transit:{" "}
+                    <strong className="font-medium text-slate-200">
+                      {activePreset.transit}
+                    </strong>
                   </span>
-                  <span className="rounded-md border border-slate-700/80 bg-slate-900/90 px-2 py-0.5 text-slate-200">
-                    <strong className="text-slate-400">Impact:</strong>{" "}
-                    {activePreset.realWorldImpact}
+                  <span className="text-slate-600">|</span>
+                  <span>
+                    Impact:{" "}
+                    <strong className="font-medium text-slate-200">
+                      {activePreset.impact}
+                    </strong>
                   </span>
-                  <span className="rounded-md border border-amber-400/35 bg-amber-500/10 px-2 py-0.5 font-medium text-amber-200">
-                    Forecast by {activePreset.engine}
+                  <span className="text-slate-600">|</span>
+                  <span>
+                    Engine:{" "}
+                    <strong className="font-medium text-sky-300">
+                      {activePreset.engine}
+                    </strong>
                   </span>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+              <div className="flex flex-wrap items-center gap-5 text-xs font-medium lg:shrink-0">
                 <button
                   type="button"
                   aria-expanded={controlsExpanded}
                   onClick={() => setControlsExpanded((v) => !v)}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-900/90 px-3 py-2 text-[11px] font-semibold text-slate-100 transition hover:border-sky-400/50 hover:text-white"
+                  className="inline-flex cursor-pointer items-center gap-1.5 text-slate-200 transition hover:text-amber-300"
                 >
-                  <Compass className="h-3.5 w-3.5 text-sky-400" />
-                  <span>Interactive Controls</span>
+                  <span>Controls</span>
                   {controlsExpanded ? (
                     <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
                   ) : (
                     <ChevronUp className="h-3.5 w-3.5 text-slate-400" />
                   )}
                 </button>
-
+                <span className="h-3.5 w-px bg-white/15" aria-hidden="true" />
                 <a
-                  href="#explained-simply"
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-700/80 bg-slate-900/90 px-3 py-2 text-[11px] font-semibold text-slate-200 transition hover:border-amber-400/50 hover:text-white"
+                  href="#four-stages"
+                  className="inline-flex items-center gap-1 text-slate-300 transition hover:text-white"
                 >
-                  <span>Explained Simply</span>
+                  <span>Scroll to Guide</span>
                   <ChevronDown className="h-3.5 w-3.5 text-amber-300" />
                 </a>
               </div>
             </div>
 
             {controlsExpanded && (
-              <div className="mt-4 flex flex-col gap-4 border-t border-slate-800/80 pt-3.5 lg:flex-row lg:items-center lg:justify-between">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="mr-1 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                    Camera:
+              <div className="mt-3.5 flex flex-col gap-4 border-t border-white/10 pt-3.5 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex flex-wrap items-center gap-4 text-[11px]">
+                  <span className="font-mono tracking-wider text-slate-500 uppercase">
+                    Camera
                   </span>
                   {CAMERA_TABS.map((cam) => (
                     <button
                       key={cam.id}
                       type="button"
                       onClick={() => setFocus(cam.id)}
-                      className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
+                      className={`cursor-pointer border-b pb-0.5 font-medium transition ${
                         focus === cam.id
-                          ? "bg-sky-500/20 text-sky-200 ring-1 ring-sky-400/45"
-                          : "border border-slate-800 bg-slate-950/70 text-slate-400 hover:text-white"
+                          ? "border-sky-400 text-sky-300"
+                          : "border-transparent text-slate-400 hover:text-white"
                       }`}
                     >
                       {cam.label}
                     </button>
                   ))}
                   {liveOnline && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setWindSpeed(liveValues.speed);
-                        setBz(liveValues.bz);
-                        onSelectStoryMode("quiet");
-                      }}
-                      className="ml-1 inline-flex cursor-pointer items-center gap-1 rounded-lg border border-emerald-400/45 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-medium text-emerald-200 transition hover:brightness-110"
-                    >
-                      <Radio className="h-3 w-3" />
-                      <span>Sync Live L1</span>
-                    </button>
+                    <>
+                      <span className="h-3 w-px bg-white/15" aria-hidden="true" />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setWindSpeed(liveValues.speed);
+                          setBz(liveValues.bz);
+                          onSelectStoryMode("quiet");
+                        }}
+                        className="cursor-pointer font-mono text-[11px] text-emerald-300 transition hover:text-emerald-200"
+                      >
+                        Sync Live L1
+                      </button>
+                    </>
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-5">
+                <div className="flex flex-wrap items-center gap-6">
                   <label className="flex min-w-[155px] flex-col gap-1 text-[11px]">
-                    <span className="flex justify-between text-slate-300">
+                    <span className="flex justify-between text-slate-400">
                       <span>Solar Wind Speed</span>
                       <strong className="font-mono text-white tabular-nums">
                         {windSpeed} km/s
@@ -517,7 +506,7 @@ export default function ScienceCosmosStage({
                   </label>
 
                   <label className="flex min-w-[155px] flex-col gap-1 text-[11px]">
-                    <span className="flex justify-between text-slate-300">
+                    <span className="flex justify-between text-slate-400">
                       <span>IMF Alignment (Bz)</span>
                       <strong
                         className={`font-mono tabular-nums ${
@@ -542,11 +531,11 @@ export default function ScienceCosmosStage({
                     />
                   </label>
 
-                  <div className="border-l border-slate-800 pl-4 text-right">
-                    <div className="font-mono text-sm font-bold text-white tabular-nums">
+                  <div className="border-l border-white/10 pl-4 text-right">
+                    <div className="font-mono text-sm font-semibold text-white tabular-nums">
                       ~{travelMinutes} min
                     </div>
-                    <div className="text-[10px] text-slate-400">
+                    <div className="text-[10px] text-slate-500">
                       L1 → Earth Lead Time
                     </div>
                   </div>

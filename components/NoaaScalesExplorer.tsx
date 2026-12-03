@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Radio, Shield, Sun, Zap } from "lucide-react";
 import { API_BASE } from "@/lib/siteConfig";
 import type { FlareData, ForecastData, SepData } from "@/types";
 
@@ -10,16 +9,17 @@ type ScaleLevel = 1 | 2 | 3 | 4 | 5;
 
 interface ScaleTierSpec {
   level: ScaleLevel;
+  shortLabel: string;
   name: string;
   threshold: string;
   frequency: string;
-  visualHeadline: string;
   auroraLat?: number;
+  magnetopauseRe?: number;
   bullets: {
-    everyday: string;
+    skywatchers: string;
     gpsRadio: string;
     satellitesAviation: string;
-    grids: string;
+    power: string;
   };
 }
 
@@ -31,268 +31,273 @@ interface ScaleCatalog {
   tiers: Record<ScaleLevel, ScaleTierSpec>;
 }
 
-const SCALE_COLORS: Record<
+const SCALE_ACCENTS: Record<
   ScaleLevel,
   {
-    badge: string;
+    text: string;
     bar: string;
-    accentHex: string;
-    activeBtn: string;
+    hex: string;
+    activeStep: string;
   }
 > = {
   1: {
-    badge: "border-emerald-400/40 bg-emerald-500/15 text-emerald-200",
+    text: "text-emerald-300",
     bar: "bg-emerald-400",
-    accentHex: "#34d399",
-    activeBtn: "border-emerald-400/60 bg-emerald-500/20 text-emerald-100",
+    hex: "#34d399",
+    activeStep: "bg-emerald-400/15 text-emerald-200 border-emerald-400/50",
   },
   2: {
-    badge: "border-sky-400/45 bg-sky-500/15 text-sky-200",
+    text: "text-sky-300",
     bar: "bg-sky-400",
-    accentHex: "#38bdf8",
-    activeBtn: "border-sky-400/60 bg-sky-500/20 text-sky-100",
+    hex: "#38bdf8",
+    activeStep: "bg-sky-400/15 text-sky-200 border-sky-400/50",
   },
   3: {
-    badge: "border-amber-400/50 bg-amber-500/18 text-amber-200",
+    text: "text-amber-300",
     bar: "bg-amber-400",
-    accentHex: "#fbbf24",
-    activeBtn: "border-amber-400/65 bg-amber-500/22 text-amber-100",
+    hex: "#fbbf24",
+    activeStep: "bg-amber-400/15 text-amber-200 border-amber-400/50",
   },
   4: {
-    badge: "border-orange-400/55 bg-orange-500/20 text-orange-200",
+    text: "text-orange-300",
     bar: "bg-orange-400",
-    accentHex: "#fb923c",
-    activeBtn: "border-orange-400/65 bg-orange-500/22 text-orange-100",
+    hex: "#fb923c",
+    activeStep: "bg-orange-400/15 text-orange-200 border-orange-400/50",
   },
   5: {
-    badge: "border-rose-400/60 bg-rose-500/22 text-rose-200",
+    text: "text-rose-300",
     bar: "bg-rose-500",
-    accentHex: "#f43f5e",
-    activeBtn: "border-rose-400/70 bg-rose-500/25 text-rose-100",
+    hex: "#f43f5e",
+    activeStep: "bg-rose-500/15 text-rose-200 border-rose-400/60",
   },
 };
 
 const NOAA_SCALES: Record<ScaleKind, ScaleCatalog> = {
   G: {
     kind: "G",
-    tabLabel: "G-Scale · Geomagnetic (Kp)",
-    subtitle: "Shaking of Earth's magnetic field driven by CMEs & fast solar wind.",
-    trackedBy: "Kp v2.1 (+3h/+6h) & CME v1.2 (24–72h)",
+    tabLabel: "G · Geomagnetic Storms",
+    subtitle: "Earthward magnetopause compression and auroral oval expansion calibrated by planetary Kp.",
+    trackedBy: "Kp v2.1 · CME v1.2",
     tiers: {
       1: {
         level: 1,
+        shortLabel: "Minor",
         name: "Minor Geomagnetic Storm",
-        threshold: "Kp = 5",
-        frequency: "~1,700 days / 11-yr cycle (~900 storms)",
-        visualHeadline: "Aurora visible near ~60° geomagnetic latitude (Iceland, N. Norway, Alaska)",
+        threshold: "Kp 5",
+        frequency: "~1,700 days per 11-year cycle",
         auroraLat: 60,
+        magnetopauseRe: 9.8,
         bullets: {
-          everyday: "Subtle green auroras shimmer in the far north under dark clear skies.",
-          gpsRadio: "High-precision GPS users near poles may see tiny centimeter drift.",
-          satellitesAviation: "Migratory animals notice slight magnetic shifts; minor orbit drag bump.",
-          grids: "Weak power-grid current fluctuations are possible in northern latitudes.",
+          skywatchers: "Aurora stays confined near high northern latitudes around 60° (Iceland, Alaska, northern Scandinavia).",
+          gpsRadio: "Negligible GPS timing impact; weak localized phase shimmer inside the polar oval.",
+          satellitesAviation: "Minor upper-atmosphere density swell with routine drag corrections in low Earth orbit.",
+          power: "Weak induced currents remain well within standard high-latitude grid tolerances.",
         },
       },
       2: {
         level: 2,
+        shortLabel: "Moderate",
         name: "Moderate Geomagnetic Storm",
-        threshold: "Kp = 6",
-        frequency: "~600 days / 11-yr cycle (~360 storms)",
-        visualHeadline: "Aurora pushes south to ~55° (Scotland, Southern Scandinavia, N. US border)",
+        threshold: "Kp 6",
+        frequency: "~600 days per 11-year cycle",
         auroraLat: 55,
+        magnetopauseRe: 8.8,
         bullets: {
-          everyday: "Bright overhead green & pink auroral pillars reach northern-tier regions.",
-          gpsRadio: "High-latitude HF radio propagation begins to fade or flutter.",
-          satellitesAviation: "Ground operators may adjust satellite attitude control after long storms.",
-          grids: "High-latitude power transformers experience minor heating alerts.",
+          skywatchers: "Bright curtains descend toward 55° magnetic latitude across Scotland, northern Minnesota, and southern Canada.",
+          gpsRadio: "High-latitude HF skywave fading emerges along transpolar corridors.",
+          satellitesAviation: "Flight attitude adjustments and closer orbit tracking after prolonged storm onset.",
+          power: "High-latitude transformers experience measurable thermal monitoring alarms.",
         },
       },
       3: {
         level: 3,
+        shortLabel: "Strong",
         name: "Strong Geomagnetic Storm",
-        threshold: "Kp = 7",
-        frequency: "~200 days / 11-yr cycle (~130 storms)",
-        visualHeadline: "Aurora descends to ~50° (Northern Europe, New York, Washington, Seattle)",
+        threshold: "Kp 7",
+        frequency: "~200 days per 11-year cycle",
         auroraLat: 50,
+        magnetopauseRe: 7.7,
         bullets: {
-          everyday: "Vivid auroras become visible to millions at mid-northern latitudes.",
-          gpsRadio: "Intermittent single-frequency GPS dropouts and low-frequency navigation glitches.",
-          satellitesAviation: "Increased atmospheric drag requires orbit corrections on LEO satellites.",
-          grids: "Voltage corrections may be needed on regional high-voltage grid lines.",
+          skywatchers: "Vivid green and crimson displays reach 50° across Northern Europe, New York, Seattle, and the UK.",
+          gpsRadio: "Intermittent single-frequency GPS lock dropouts and low-frequency radio degradation.",
+          satellitesAviation: "Noticeable low-orbit drag elevation plus surface charging cautions on high-altitude spacecraft.",
+          power: "Regional utilities issue voltage correction advisories across long high-voltage lines.",
         },
       },
       4: {
         level: 4,
+        shortLabel: "Severe",
         name: "Severe Geomagnetic Storm",
-        threshold: "Kp = 8 to 8+",
-        frequency: "~100 days / 11-yr cycle (~60 storms)",
-        visualHeadline: "Aurora expands deep to ~45° (France, Northern US, Northern Japan)",
+        threshold: "Kp 8 to 8+",
+        frequency: "~100 days per 11-year cycle",
         auroraLat: 45,
+        magnetopauseRe: 6.7,
         bullets: {
-          everyday: "Rare crimson & violet curtains appear overhead far from polar regions.",
-          gpsRadio: "Satellite navigation degraded for hours; HF radio sporadic over wide areas.",
-          satellitesAviation: "Heavy spacecraft surface charging risk & polar aviation communication reroutes.",
-          grids: "Widespread voltage control alarms; protective relays may trip on key lines.",
+          skywatchers: "Auroral arcs expand south to 45° across France, northern US states, and Hokkaido under clear skies.",
+          gpsRadio: "Satellite navigation precision degrades for hours; sporadic HF blackout along polar routes.",
+          satellitesAviation: "Increased spacecraft orientation errors and aviation HF dispatch diversions away from the poles.",
+          power: "Widespread voltage control alarms; protective relays may trip on key transmission corridors.",
         },
       },
       5: {
         level: 5,
+        shortLabel: "Extreme",
         name: "Extreme Geomagnetic Storm",
-        threshold: "Kp = 9",
-        frequency: "~4 days / 11-yr cycle (~4 storms)",
-        visualHeadline: "Aurora reaches ~40° or lower (Southern Europe, California, Texas, Northern India skies)",
+        threshold: "Kp 9",
+        frequency: "~4 days per 11-year cycle",
         auroraLat: 40,
+        magnetopauseRe: 6.0,
         bullets: {
-          everyday: "Historic once-in-a-decade sky glow visible toward low mid-latitudes.",
-          gpsRadio: "Satellite navigation signals degraded for days; HF radio blacked out across poles.",
-          satellitesAviation: "Major satellite drag, tracking loss, and uplink disruptions in orbit.",
-          grids: "Severe geomagnetically induced currents can stress or damage grid transformers.",
+          skywatchers: "Rare crimson glow reaches 40° (Central US, Southern Europe, northern Mediterranean) as dayside shielding pushes inside GEO.",
+          gpsRadio: "GNSS positioning interrupted for hours to days; complete HF blackout across polar caps.",
+          satellitesAviation: "Heavy satellite surface charging, star-tracker noise, and major LEO orbit-decay anomalies.",
+          power: "Sustained geomagnetically induced currents can overload transformers and grid stability if unmitigated.",
         },
       },
     },
   },
   R: {
     kind: "R",
-    tabLabel: "R-Scale · Radio Blackouts (Flares)",
-    subtitle: "Instant X-ray bursts disrupting high-frequency radio across the sunlit side of Earth.",
-    trackedBy: "Flare v4.0.1 (24h M+ & X-Class)",
+    tabLabel: "R · Radio Blackouts",
+    subtitle: "Dayside D-region ionospheric HF absorption driven immediately by solar X-ray flare flux.",
+    trackedBy: "Flare v4.0.1",
     tiers: {
       1: {
         level: 1,
+        shortLabel: "Minor",
         name: "Minor Radio Blackout",
-        threshold: "M1 Flare (10⁻⁵ W/m²)",
-        frequency: "~2,000 events / 11-yr cycle",
-        visualHeadline: "Brief weak HF fading near the subsolar noon point",
+        threshold: "M1 (10⁻⁵ W/m²)",
+        frequency: "~2,000 events per 11-year cycle",
         bullets: {
-          everyday: "Totally unnoticeable in everyday life; cellular & internet unaffected.",
-          gpsRadio: "Weak minor degradation of HF (3–30 MHz) radio on Earth's sunlit side.",
-          satellitesAviation: "Brief low-frequency marine/aviation navigation signal fade.",
-          grids: "No impact on power grids.",
+          skywatchers: "Entirely invisible to the human eye; nightside and ground cellular networks remain unaffected.",
+          gpsRadio: "Brief weak HF radio fading near the sunlit subsolar point for a few minutes.",
+          satellitesAviation: "Momentary low-frequency marine and coastal navigation fade on daylight paths.",
+          power: "Zero ground geoelectric current impact from electromagnetic flare radiation alone.",
         },
       },
       2: {
         level: 2,
+        shortLabel: "Moderate",
         name: "Moderate Radio Blackout",
-        threshold: "M5 Flare (5×10⁻⁵ W/m²)",
-        frequency: "~350 events / 11-yr cycle",
-        visualHeadline: "Tens of minutes of sunlit-side HF radio attenuation",
+        threshold: "M5 (5×10⁻⁵ W/m²)",
+        frequency: "~350 events per 11-year cycle",
         bullets: {
-          everyday: "Invisible to the naked eye; mobile phones & Wi-Fi work normally.",
-          gpsRadio: "Limited HF radio contact loss for tens of minutes across sunlit continents.",
-          satellitesAviation: "Transoceanic flights on sunlit routes switch to satellite datalink backup.",
-          grids: "No impact on power grids.",
+          skywatchers: "Tracked in extreme-UV solar disk telescopes rather than ground-level night skies.",
+          gpsRadio: "Limited sunlit-hemisphere HF blackout lasting tens of minutes across daylight longitudes.",
+          satellitesAviation: "Transoceanic daylight flights transition HF voice coordination onto satellite datalink backups.",
+          power: "No direct effect on electrical transmission infrastructure.",
         },
       },
       3: {
         level: 3,
+        shortLabel: "Strong",
         name: "Strong Radio Blackout",
-        threshold: "X1 Flare (10⁻⁴ W/m²)",
-        frequency: "~175 events / 11-yr cycle",
-        visualHeadline: "Wide sunlit-hemisphere HF radio blackout for ~1 hour",
+        threshold: "X1 (10⁻⁴ W/m²)",
+        frequency: "~175 events per 11-year cycle",
         bullets: {
-          everyday: "Often the opening warning sign that an active sunspot may soon launch a CME.",
-          gpsRadio: "Hour-long HF radio fadeout on sunlit side; low-frequency navigation fades.",
-          satellitesAviation: "Aviation air-traffic HF dispatch must reroute comms over oceans.",
-          grids: "No direct grid impact (unless followed days later by a CME storm).",
+          skywatchers: "Often signals an unstable magnetic active region capable of launching an Earth-directed CME days later.",
+          gpsRadio: "Wide sunlit-side HF radio blackout lasting roughly one hour with low-frequency navigation fades.",
+          satellitesAviation: "Air-traffic dispatch centers lose primary sunlit HF channels and reroute oceanic radio relays.",
+          power: "No direct grid impact unless followed 24–72 hours later by an associated CME impact.",
         },
       },
       4: {
         level: 4,
+        shortLabel: "Severe",
         name: "Severe Radio Blackout",
-        threshold: "X10 Flare (10⁻³ W/m²)",
-        frequency: "~8 events / 11-yr cycle",
-        visualHeadline: "Full sunlit hemisphere experiences 1–2 hour HF radio outage",
+        threshold: "X10 (10⁻³ W/m²)",
+        frequency: "~8 events per 11-year cycle",
         bullets: {
-          everyday: "Major solar flare flash photographed worldwide by space observatories.",
-          gpsRadio: "Broad 1–2h HF blackout & sunlit low-frequency navigation errors.",
-          satellitesAviation: "Extended airline HF loss across daylight corridors + GNSS phase noise.",
-          grids: "No direct grid impact.",
+          skywatchers: "Major solar flare eruption visible in H-alpha amateur solar scopes worldwide.",
+          gpsRadio: "1–2 hours of wide daylight HF blackout plus measurable sunlit GNSS phase scintillation.",
+          satellitesAviation: "Extended commercial airline HF outage across sunlit continents and elevated solar-sensor saturation.",
+          power: "No direct effect on electrical power grids.",
         },
       },
       5: {
         level: 5,
+        shortLabel: "Extreme",
         name: "Extreme Radio Blackout",
-        threshold: "X20+ Flare (≥2×10⁻³ W/m²)",
-        frequency: "<1 event / 11-yr cycle",
-        visualHeadline: "Complete hours-long HF radio blackout across the entire sunlit Earth",
+        threshold: "X20+ (≥2×10⁻³ W/m²)",
+        frequency: "<1 event per 11-year cycle",
         bullets: {
-          everyday: "Rare solar super-flare disrupting global sunlit long-range radio.",
-          gpsRadio: "Complete HF blackout for hours on the sunlit side; low-freq navigation outage.",
-          satellitesAviation: "Severe aviation/maritime radio blackout; high probability of fast CME & SEP follow-on.",
-          grids: "No direct grid impact from X-rays alone.",
+          skywatchers: "Historic white-light solar flare emission frequently paired with fast halo CMEs.",
+          gpsRadio: "Multi-hour total HF radio blackout spanning the entire sunlit Earth hemisphere.",
+          satellitesAviation: "Severe oceanic aviation/maritime radio outage with high follow-on SEP and CME hazard likelihood.",
+          power: "No direct grid current impact from X-rays alone, though follow-on storm risk rises sharply.",
         },
       },
     },
   },
   S: {
     kind: "S",
-    tabLabel: "S-Scale · Radiation Storms (Protons)",
-    subtitle: "High-energy solar protons racing along the Parker Spiral into Earth's polar caps.",
-    trackedBy: "SEP v1.2 (+6h/+24h ≥10 MeV pfu)",
+    tabLabel: "S · Radiation Storms",
+    subtitle: "High-energy solar proton flux (≥10 MeV) spiraling into open polar magnetic field funnels.",
+    trackedBy: "SEP v1.2",
     tiers: {
       1: {
         level: 1,
+        shortLabel: "Minor",
         name: "Minor Radiation Storm",
-        threshold: "≥10 pfu (≥10 MeV)",
-        frequency: "~50 events / 11-yr cycle",
-        visualHeadline: "Light proton shower entering polar magnetic funnels",
+        threshold: "10¹ pfu (10 pfu)",
+        frequency: "~50 events per 11-year cycle",
         bullets: {
-          everyday: "Completely shielded at ground level by Earth's atmosphere.",
-          gpsRadio: "Minor HF radio impacts strictly inside polar cap regions.",
-          satellitesAviation: "No special crew precautions; normal satellite operations.",
-          grids: "No impact on power grids.",
+          skywatchers: "Completely absorbed high in the atmosphere; ground observers receive zero additional radiation.",
+          gpsRadio: "Subtle localized HF attenuation strictly inside the high-latitude polar cap.",
+          satellitesAviation: "Normal ISS crew schedules and commercial polar flight altitudes require no adjustments.",
+          power: "No impact on power infrastructure.",
         },
       },
       2: {
         level: 2,
+        shortLabel: "Moderate",
         name: "Moderate Radiation Storm",
-        threshold: "≥100 pfu",
-        frequency: "~25 events / 11-yr cycle",
-        visualHeadline: "Elevated polar cap ionization & small spacecraft noise",
+        threshold: "10² pfu (100 pfu)",
+        frequency: "~25 events per 11-year cycle",
         bullets: {
-          everyday: "Protected at Earth's surface; high-altitude polar flights take slightly higher doses.",
-          gpsRadio: "Small fading of HF radio through high-latitude polar routes.",
-          satellitesAviation: "Occasional single-event upsets in satellite memory; small solar panel wear.",
-          grids: "No impact on power grids.",
+          skywatchers: "Shielded safely at sea level by Earth's dense atmosphere and lower magnetic shielding.",
+          gpsRadio: "Mild polar cap HF radio fading along transpolar airways.",
+          satellitesAviation: "Occasional single-event memory upsets on spacecraft electronics and minor solar-array wear.",
+          power: "No impact on power infrastructure.",
         },
       },
       3: {
         level: 3,
+        shortLabel: "Strong",
         name: "Strong Radiation Storm",
-        threshold: "≥1,000 pfu",
-        frequency: "~10 events / 11-yr cycle",
-        visualHeadline: "Strong polar radiation belt flux degrading HF polar aviation",
+        threshold: "10³ pfu (1,000 pfu)",
+        frequency: "~10 events per 11-year cycle",
         bullets: {
-          everyday: "Astronauts on ISS avoid EVAs (spacewalks) and use shielded modules.",
-          gpsRadio: "Degraded HF radio across poles + navigation errors at high latitudes.",
-          satellitesAviation: "Single-event bit flips likely on satellites; star-tracker noise & flight radiation advisories.",
-          grids: "No impact on power grids.",
+          skywatchers: "Astronauts postpone extravehicular spacewalks and shelter inside shielded station modules.",
+          gpsRadio: "Degraded polar HF propagation and timing noise for high-latitude navigation receivers.",
+          satellitesAviation: "Spacecraft star-tracker streaks, frequent memory bit flips, and polar aviation radiation advisories.",
+          power: "No impact on power infrastructure.",
         },
       },
       4: {
         level: 4,
+        shortLabel: "Severe",
         name: "Severe Radiation Storm",
-        threshold: "≥10,000 pfu",
-        frequency: "~3 events / 11-yr cycle",
-        visualHeadline: "Heavy proton flux saturating polar cap paths & spacecraft sensors",
+        threshold: "10⁴ pfu (10,000 pfu)",
+        frequency: "~3 events per 11-year cycle",
         bullets: {
-          everyday: "High-latitude commercial flights reroute lower in latitude/altitude to reduce dose.",
-          gpsRadio: "Near-complete blackout of HF comms across the polar caps for days.",
-          satellitesAviation: "Spacecraft solar arrays lose measurable efficiency; memory upsets common.",
-          grids: "No direct grid impact.",
+          skywatchers: "Crew exposure advisories tighten for high-altitude polar passenger flights.",
+          gpsRadio: "Sustained blackout of HF radio communication across both polar caps lasting multiple days.",
+          satellitesAviation: "Noticeable solar-cell degradation, star-tracker disruption, and polar flights routed lower in latitude.",
+          power: "No impact on power infrastructure.",
         },
       },
       5: {
         level: 5,
+        shortLabel: "Extreme",
         name: "Extreme Radiation Storm",
-        threshold: "≥100,000 pfu",
-        frequency: "<1 event / 11-yr cycle",
-        visualHeadline: "Extreme solar proton barrage across poles & geostationary orbit",
+        threshold: "10⁵ pfu (100,000 pfu)",
+        frequency: "<1 event per 11-year cycle",
         bullets: {
-          everyday: "Astronauts require storm shelter; commercial polar flights completely suspended.",
-          gpsRadio: "Total polar HF blackout for several days.",
-          satellitesAviation: "Severe risk of permanent satellite electronics damage & complete star-tracker blindness.",
-          grids: "No direct grid impact.",
+          skywatchers: "Astronaut storm sheltering required; commercial polar flight corridors remain suspended.",
+          gpsRadio: "Complete polar cap HF blackout enduring several days with severe high-latitude signal disruption.",
+          satellitesAviation: "Acute risk of permanent satellite sensor loss, solar-array damage, and orbital computer upsets.",
+          power: "No direct effect on terrestrial power grids.",
         },
       },
     },
@@ -301,22 +306,21 @@ const NOAA_SCALES: Record<ScaleKind, ScaleCatalog> = {
 
 interface LiveScaleSummary {
   reachable: boolean;
-  gLabel: string;
-  rLabel: string;
-  sLabel: string;
+  gText: string;
+  rText: string;
+  sText: string;
 }
 
-function classifyLiveG(kp: number): string {
-  if (kp >= 9) return `G5 Extreme (Kp ${kp.toFixed(1)})`;
-  if (kp >= 8) return `G4 Severe (Kp ${kp.toFixed(1)})`;
-  if (kp >= 7) return `G3 Strong (Kp ${kp.toFixed(1)})`;
-  if (kp >= 6) return `G2 Moderate (Kp ${kp.toFixed(1)})`;
-  if (kp >= 5) return `G1 Minor (Kp ${kp.toFixed(1)})`;
-  if (kp >= 4) return `G0+ Active (Kp ${kp.toFixed(1)})`;
-  return `G0 Quiet (Kp ${kp.toFixed(1)})`;
+function formatGShort(kp: number): string {
+  if (kp >= 9) return "G5 Extreme";
+  if (kp >= 8) return "G4 Severe";
+  if (kp >= 7) return "G3 Strong";
+  if (kp >= 6) return "G2 Moderate";
+  if (kp >= 5) return "G1 Minor";
+  return "G0 Quiet";
 }
 
-function ScaleVisualSvg({
+function ScientificScaleSvg({
   scale,
   level,
   accentHex,
@@ -326,177 +330,428 @@ function ScaleVisualSvg({
   accentHex: string;
 }) {
   if (scale === "G") {
-    // Magnetopause shield squeeze + equatorward aurora reach arc
-    const shieldX = 38 + (level - 1) * 8; // pushes closer to center (Earth at x=120)
-    const ovalRadiusY = 14 + level * 6.5;
+    // Sunward Magnetopause Bow Compression: 10.2 Re -> 6.0 Re vs Earth center (x=166, y=138)
+    // Scale: 1 Re = 12.5px leftward along sunward axis (zero tick label collisions)
+    const magnetopauseRe = NOAA_SCALES.G.tiers[level].magnetopauseRe ?? 7.7;
+    const cxEarth = 166;
+    const pxPerRe = 12.5;
+    const bowNoseX = cxEarth - magnetopauseRe * pxPerRe;
+    const auroraLat = NOAA_SCALES.G.tiers[level].auroraLat ?? 50;
+    const auroraRx = 18 + (70 - auroraLat) * 0.88;
+    const auroraCy = 90 + (70 - auroraLat) * 0.42;
+
+    const latMarkers = [
+      { lat: 60, y: 101, ty: 88, city: "60° · Iceland / Alaska" },
+      { lat: 50, y: 112, ty: 112, city: "50° · N. Europe / Canada" },
+      { lat: 40, y: 123, ty: 136, city: "40° · Central US / Med." },
+    ];
+
+    const ticks = [
+      { re: 10, label: "10 Re", above: true },
+      { re: 8, label: "8 Re", above: false },
+      { re: 6.6, label: "6.6 GEO", above: true },
+      { re: 6, label: "6 Re", above: false },
+    ];
+
     return (
-      <svg viewBox="0 0 240 140" className="h-36 w-full" aria-hidden="true">
+      <svg
+        viewBox="0 0 420 280"
+        className="w-full select-none"
+        role="img"
+        aria-label={`Geomagnetic G${level} cross-section showing ${magnetopauseRe} Re standoff and ${auroraLat} degree aurora oval`}
+      >
         <defs>
-          <radialGradient id="earthG" cx="40%" cy="40%" r="60%">
-            <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.45" />
-            <stop offset="100%" stopColor="#0f172a" stopOpacity="0.95" />
+          <radialGradient id="obsEarthG" cx="35%" cy="38%" r="65%">
+            <stop offset="0%" stopColor="#1e3a5f" />
+            <stop offset="65%" stopColor="#0b1426" />
+            <stop offset="100%" stopColor="#04070d" />
+          </radialGradient>
+          <radialGradient id="auroraGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor={accentHex} stopOpacity="0.45" />
+            <stop offset="100%" stopColor={accentHex} stopOpacity="0" />
           </radialGradient>
         </defs>
-        {/* Incoming solar wind arrows */}
-        {[38, 70, 102].map((y) => (
+
+        {/* Calibration Header inside Instrument Frame */}
+        <text x="16" y="22" fill="#94a3b8" fontSize="9.5" fontFamily="monospace" letterSpacing="1.2">
+          MAGNETOPAUSE COMPRESSION &amp; AURORAL LATITUDE
+        </text>
+        <line x1="16" y1="30" x2="404" y2="30" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+
+        {/* Radial Distance Scale Ticks (Alternating above/below for zero overlap) */}
+        <line x1="28" y1="138" x2={cxEarth} y2="138" stroke="rgba(255,255,255,0.12)" strokeWidth="1" />
+        {ticks.map((tick) => {
+          const tx = cxEarth - tick.re * pxPerRe;
+          return (
+            <g key={tick.re}>
+              <line x1={tx} y1="133" x2={tx} y2="143" stroke="rgba(148,163,184,0.48)" strokeWidth="1" />
+              <text
+                x={tx}
+                y={tick.above ? "125" : "157"}
+                textAnchor="middle"
+                fill={tick.re === 6.6 ? "#7dd3fc" : "#64748b"}
+                fontSize="8.5"
+                fontFamily="monospace"
+              >
+                {tick.label}
+              </text>
+            </g>
+          );
+        })}
+
+        {/* Geostationary Orbit 6.6 Re dashed reference arc */}
+        <path
+          d={`M ${cxEarth} 55.5 A 82.5 82.5 0 0 0 ${cxEarth - 82.5} 138 A 82.5 82.5 0 0 0 ${cxEarth} 220.5`}
+          fill="none"
+          stroke="rgba(56,189,248,0.22)"
+          strokeWidth="1"
+          strokeDasharray="2 3"
+        />
+
+        {/* Incoming Solar Wind Flow Lines */}
+        {[92, 138, 184].map((wy) => (
           <line
-            key={y}
-            x1="8"
-            y1={y}
-            x2={shieldX - 6}
-            y2={y}
+            key={wy}
+            x1="12"
+            y1={wy}
+            x2={Math.max(20, bowNoseX - 9)}
+            y2={wy}
             stroke={accentHex}
-            strokeWidth="1.5"
+            strokeWidth="1.2"
             strokeDasharray="3 3"
-            opacity="0.7"
+            opacity="0.55"
           />
         ))}
-        {/* Magnetopause Bow Shock */}
+
+        {/* Dynamic Magnetopause Bow Curve compressing inward with G1->G5 */}
         <path
-          d={`M 165 14 Q ${shieldX} 70 165 126`}
+          d={`M 238 44 Q ${bowNoseX - (cxEarth - bowNoseX) * 0.42} 138 238 232`}
           fill="none"
           stroke={accentHex}
-          strokeWidth="2.5"
-          opacity="0.9"
+          strokeWidth="2.2"
+          opacity="0.92"
         />
-        {/* Nightside magnetotail */}
-        <path
-          d="M 120 42 Q 185 38 228 30 M 120 98 Q 185 102 228 110"
-          fill="none"
-          stroke="#38bdf8"
-          strokeWidth="1.2"
-          opacity="0.4"
-        />
-        {/* Earth */}
-        <circle cx="120" cy="70" r="30" fill="url(#earthG)" stroke="#475569" strokeWidth="1" />
-        {/* North & South Aurora Oval Expanding Equatorward */}
+        <circle cx={bowNoseX} cy="138" r="3" fill={accentHex} />
+        <text
+          x={bowNoseX}
+          y="64"
+          textAnchor="middle"
+          fill={accentHex}
+          fontSize="9.5"
+          fontFamily="monospace"
+          fontWeight="600"
+        >
+          {magnetopauseRe.toFixed(1)} Re
+        </text>
+
+        {/* Earth Sphere with Latitude Parallels (70, 60, 50, 40 deg) */}
+        <circle cx={cxEarth} cy="138" r="44" fill="url(#obsEarthG)" stroke="rgba(255,255,255,0.2)" strokeWidth="1" />
+        <path d={`M ${cxEarth - 44} 138 L ${cxEarth + 44} 138`} stroke="rgba(255,255,255,0.12)" strokeWidth="0.8" />
+        {[
+          { deg: "70°", y: 98, rx: 18 },
+          { deg: "60°", y: 105, rx: 27 },
+          { deg: "50°", y: 113, rx: 34 },
+          { deg: "40°", y: 122, rx: 40 },
+        ].map((p) => (
+          <ellipse
+            key={p.deg}
+            cx={cxEarth}
+            cy={p.y}
+            rx={p.rx}
+            ry="3"
+            fill="none"
+            stroke="rgba(148,163,184,0.22)"
+            strokeWidth="0.8"
+          />
+        ))}
+
+        {/* Dynamic Glowing Auroral Oval expanding Equatorward */}
+        <ellipse cx={cxEarth} cy={auroraCy} rx={auroraRx + 6} ry="12" fill="url(#auroraGlow)" />
         <ellipse
-          cx="120"
-          cy={43 + (level - 1) * 1.4}
-          rx={10 + level * 2.8}
-          ry={4 + ovalRadiusY * 0.12}
+          cx={cxEarth}
+          cy={auroraCy}
+          rx={auroraRx}
+          ry={5.2 + level * 0.85}
           fill="none"
-          stroke="#34d399"
-          strokeWidth="2.4"
+          stroke={accentHex}
+          strokeWidth="2.2"
           opacity="0.95"
         />
         <ellipse
-          cx="120"
-          cy={97 - (level - 1) * 1.4}
-          rx={10 + level * 2.8}
-          ry={4 + ovalRadiusY * 0.12}
+          cx={cxEarth}
+          cy={276 - auroraCy}
+          rx={auroraRx * 0.9}
+          ry={4.2 + level * 0.75}
           fill="none"
-          stroke={accentHex}
-          strokeWidth="2"
-          opacity="0.85"
+          stroke="#34d399"
+          strokeWidth="1.6"
+          opacity="0.7"
         />
-        <text x="120" y="132" textAnchor="middle" fill="#cbd5e1" fontSize="9.5" fontFamily="monospace">
-          Aurora Reach: ~{NOAA_SCALES.G.tiers[level].auroraLat}° Geomagnetic Lat
+
+        {/* Geographic Latitude Markers + Active Leader Line */}
+        {latMarkers.map((m) => {
+          const isActive = auroraLat <= m.lat;
+          return (
+            <g key={m.lat}>
+              <line
+                x1={cxEarth + 39}
+                y1={m.y}
+                x2="246"
+                y2={m.ty}
+                stroke={isActive ? accentHex : "rgba(148,163,184,0.22)"}
+                strokeWidth={isActive ? "1.2" : "0.8"}
+              />
+              <circle
+                cx="248"
+                cy={m.ty}
+                r={isActive ? "2.8" : "2"}
+                fill={isActive ? accentHex : "#475569"}
+              />
+              <text
+                x="256"
+                y={m.ty + 3}
+                fill={isActive ? "#f8fafc" : "#64748b"}
+                fontSize="10"
+                fontFamily="monospace"
+                fontWeight={isActive ? "600" : "400"}
+              >
+                {m.city}
+              </text>
+            </g>
+          );
+        })}
+
+        {/* Bottom Status Footer inside SVG */}
+        <line x1="16" y1="248" x2="404" y2="248" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+        <text x="16" y="265" fill="#94a3b8" fontSize="9.5" fontFamily="monospace">
+          ACTIVE OVAL LIMIT: ~{auroraLat}° GEOMAGNETIC LATITUDE
+        </text>
+        <text x="404" y="265" textAnchor="end" fill={accentHex} fontSize="9.5" fontFamily="monospace" fontWeight="600">
+          G{level} / {NOAA_SCALES.G.tiers[level].threshold}
         </text>
       </svg>
     );
   }
 
   if (scale === "R") {
-    const spread = 16 + level * 9;
+    // Concentric D-layer ionospheric absorption expanding across sunlit hemisphere
+    const ringScales = [0.32, 0.56, 0.82];
+    const coveragePct = level * 20;
+    const maxRadius = 24 + level * 9.5;
+    const blackoutCaptions = [
+      "Localized Subsolar HF Fade",
+      "Mid-Daylight Coastal Fade (10+ min)",
+      "Sunlit Hemisphere Blackout (~1 hr)",
+      "Broad Daylight Comms Loss (1–2 hr)",
+      "Total Sunlit-Side HF Outage (Multi-Hr)",
+    ];
+
     return (
-      <svg viewBox="0 0 240 140" className="h-36 w-full" aria-hidden="true">
-        {/* Sun icon on left */}
-        <circle cx="24" cy="70" r="14" fill="#fbbf24" opacity="0.9" />
-        <circle cx="24" cy="70" r="22" fill="#fbbf24" opacity="0.18" />
-        {/* X-ray wave arcs */}
-        {[46, 66, 86].map((r, i) => (
-          <path
-            key={r}
-            d={`M ${24 + r * 0.72} ${70 - r * 0.45} A ${r} ${r} 0 0 1 ${24 + r * 0.72} ${70 + r * 0.45}`}
-            fill="none"
+      <svg
+        viewBox="0 0 420 280"
+        className="w-full select-none"
+        role="img"
+        aria-label={`Radio blackout R${level} diagram showing D-layer HF absorption on Earth's sunlit hemisphere`}
+      >
+        <defs>
+          <radialGradient id="subsolarBloom" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor={accentHex} stopOpacity={0.35 + level * 0.08} />
+            <stop offset="65%" stopColor={accentHex} stopOpacity="0.12" />
+            <stop offset="100%" stopColor={accentHex} stopOpacity="0" />
+          </radialGradient>
+          <clipPath id="sunlitHalfClip">
+            <rect x="130" y="68" width="64" height="140" />
+          </clipPath>
+        </defs>
+
+        <text x="16" y="22" fill="#94a3b8" fontSize="9.5" fontFamily="monospace" letterSpacing="1.2">
+          DAYSIDE D-LAYER IONOSPHERIC HF ABSORPTION
+        </text>
+        <line x1="16" y1="30" x2="404" y2="30" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+
+        {/* Solar X-Ray Source + 1-8 A Wavefronts */}
+        <circle cx="40" cy="138" r="14" fill="#fbbf24" opacity="0.92" />
+        <circle cx="40" cy="138" r="24" fill="#fbbf24" opacity="0.16" />
+        <text x="40" y="176" textAnchor="middle" fill="#fbbf24" fontSize="8.5" fontFamily="monospace">
+          X-RAY 1–8Å
+        </text>
+        {[114, 138, 162].map((ry) => (
+          <line
+            key={ry}
+            x1="68"
+            y1={ry}
+            x2="134"
+            y2={ry}
             stroke="#fde047"
-            strokeWidth={1.6 + level * 0.25}
-            opacity={0.85 - i * 0.18}
+            strokeWidth={1 + level * 0.25}
+            strokeDasharray="4 3"
+            opacity="0.72"
           />
         ))}
-        {/* Earth */}
-        <circle cx="164" cy="70" r="34" fill="#0f172a" stroke="#475569" strokeWidth="1.2" />
-        {/* Sunlit half illumination */}
+
+        {/* Earth Terminator Disk (Day Left / Night Right) */}
+        <circle cx="194" cy="138" r="64" fill="#070a12" stroke="rgba(255,255,255,0.22)" strokeWidth="1.2" />
+        {/* Sunlit Hemisphere Fill */}
         <path
-          d="M 164 36 A 34 34 0 0 0 164 104 Z"
-          fill="#38bdf8"
-          opacity="0.22"
+          d="M 194 74 A 64 64 0 0 0 194 202 Z"
+          fill="#10243d"
+          opacity="0.85"
         />
-        {/* D-Region HF Blackout Ionosphere Blanket on Sunlit Half */}
-        <ellipse
-          cx="143"
-          cy="70"
-          rx={10 + level * 2.4}
-          ry={Math.min(34, spread * 0.56)}
-          fill={accentHex}
-          opacity={0.22 + level * 0.1}
-          stroke={accentHex}
-          strokeWidth="1.8"
-        />
-        <text x="143" y="130" textAnchor="middle" fill="#cbd5e1" fontSize="9.5" fontFamily="monospace">
-          Sunlit Ionosphere Blackout Zone (R{level})
+        {/* Crisp Terminator Meridian Line */}
+        <line x1="194" y1="74" x2="194" y2="202" stroke="rgba(255,255,255,0.28)" strokeWidth="1" strokeDasharray="3 3" />
+
+        {/* Concentric Ionospheric HF Blackout Rings clipped to Sunlit Hemisphere */}
+        <g clipPath="url(#sunlitHalfClip)">
+          <circle cx="152" cy="138" r={maxRadius * 1.15} fill="url(#subsolarBloom)" />
+          {ringScales.map((frac, idx) => (
+            <circle
+              key={frac}
+              cx="152"
+              cy="138"
+              r={maxRadius * frac}
+              fill="none"
+              stroke={accentHex}
+              strokeWidth={1.6 - idx * 0.25}
+              opacity={0.9 - idx * 0.22}
+              strokeDasharray={idx === 2 ? "4 3" : undefined}
+            />
+          ))}
+        </g>
+
+        <text x="158" y="64" textAnchor="middle" fill="#7dd3fc" fontSize="9" fontFamily="monospace">
+          DAYSIDE
+        </text>
+        <text x="230" y="64" textAnchor="middle" fill="#64748b" fontSize="9" fontFamily="monospace">
+          NIGHTSIDE
+        </text>
+
+        {/* Right Annotation Callouts */}
+        <line x1="158" y1="138" x2="282" y2="112" stroke={accentHex} strokeWidth="1" opacity="0.75" />
+        <circle cx="158" cy="138" r="2.8" fill={accentHex} />
+        <text x="288" y="109" fill="#f8fafc" fontSize="10" fontFamily="monospace" fontWeight="600">
+          D-Layer Absorption
+        </text>
+        <text x="288" y="124" fill="#94a3b8" fontSize="9.5" fontFamily="monospace">
+          {coveragePct}% sunlit footprint
+        </text>
+
+        <line x1="194" y1="176" x2="282" y2="176" stroke="rgba(148,163,184,0.35)" strokeWidth="1" />
+        <text x="288" y="173" fill="#cbd5e1" fontSize="10" fontFamily="monospace">
+          HF Band: 3–30 MHz
+        </text>
+        <text x="288" y="188" fill="#64748b" fontSize="9.5" fontFamily="monospace">
+          8 min light-speed onset
+        </text>
+
+        <line x1="16" y1="248" x2="404" y2="248" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+        <text x="16" y="265" fill="#94a3b8" fontSize="9.5" fontFamily="monospace">
+          {blackoutCaptions[level - 1].toUpperCase()}
+        </text>
+        <text x="404" y="265" textAnchor="end" fill={accentHex} fontSize="9.5" fontFamily="monospace" fontWeight="600">
+          R{level} / {NOAA_SCALES.R.tiers[level].threshold}
         </text>
       </svg>
     );
   }
 
-  // S-Scale: Parker Spiral Proton Entry into Earth's Open Polar Caps
+  // S-Scale: Polar-Cap Funnel Cross-Section + Logarithmic 10^1 -> 10^5 pfu Meter
+  const meterTopY = 66;
+  const meterBottomY = 216;
+  const stepFraction = (5 - level) / 4; // level 5 -> top (y=66), level 1 -> bottom (y=216)
+  const pointerY = meterTopY + stepFraction * (meterBottomY - meterTopY);
+
   return (
-    <svg viewBox="0 0 240 140" className="h-36 w-full" aria-hidden="true">
-      {/* Curved Parker Spiral trajectory */}
-      <path
-        d="M 18 82 Q 82 114 148 56 T 165 36"
-        fill="none"
-        stroke="#38bdf8"
-        strokeWidth="1.8"
-        strokeDasharray="4 3"
-        opacity="0.8"
-      />
-      <path
-        d="M 18 82 Q 82 114 148 84 T 165 104"
-        fill="none"
-        stroke="#a855f7"
-        strokeWidth="1.8"
-        strokeDasharray="4 3"
-        opacity="0.8"
-      />
-      <circle cx="18" cy="82" r="10" fill="#f97316" opacity="0.85" />
-      {/* Earth */}
-      <circle cx="166" cy="70" r="30" fill="#0f172a" stroke="#475569" strokeWidth="1.2" />
-      {/* Polar Cap Radiation Funnels */}
-      <ellipse
-        cx="166"
-        cy="39"
-        rx={12 + level * 3.5}
-        ry={5 + level * 1.4}
-        fill={accentHex}
-        opacity={0.3 + level * 0.11}
-        stroke={accentHex}
-        strokeWidth="1.8"
-      />
-      <ellipse
-        cx="166"
-        cy="101"
-        rx={12 + level * 3.5}
-        ry={5 + level * 1.4}
-        fill={accentHex}
-        opacity={0.3 + level * 0.11}
-        stroke={accentHex}
-        strokeWidth="1.8"
-      />
-      {/* Proton dots along spiral */}
-      {[0.25, 0.45, 0.65, 0.85].map((u, idx) => (
-        <circle
-          key={u}
-          cx={28 + u * 124}
-          cy={94 - Math.sin(u * Math.PI) * 12 + (idx % 2 === 0 ? -4 : 4)}
-          r={1.6 + level * 0.35}
-          fill="#67e8f9"
-        />
-      ))}
-      <text x="145" y="132" textAnchor="middle" fill="#cbd5e1" fontSize="9.5" fontFamily="monospace">
-        Polar Cap Proton Flux Funnel (S{level})
+    <svg
+      viewBox="0 0 420 280"
+      className="w-full select-none"
+      role="img"
+      aria-label={`Solar radiation storm S${level} polar cap funnel and logarithmic 10^${level} pfu meter`}
+    >
+      <defs>
+        <radialGradient id="polarFunnel" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor={accentHex} stopOpacity={0.35 + level * 0.1} />
+          <stop offset="100%" stopColor={accentHex} stopOpacity="0" />
+        </radialGradient>
+      </defs>
+
+      <text x="16" y="22" fill="#94a3b8" fontSize="9.5" fontFamily="monospace" letterSpacing="1.2">
+        POLAR CAP PROTON FUNNEL &amp; ≥10 MEV FLUX SCALE
+      </text>
+      <line x1="16" y1="30" x2="404" y2="30" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+
+      {/* Closed Inner Van Allen / Equatorial Dipole Loops (Shielded Low Latitudes) */}
+      <ellipse cx="142" cy="140" rx="76" ry="38" fill="none" stroke="rgba(56,189,248,0.22)" strokeWidth="1.1" />
+      <ellipse cx="142" cy="140" rx="56" ry="26" fill="none" stroke="rgba(56,189,248,0.28)" strokeWidth="1.1" />
+
+      {/* Open Polar Field Lines Funneling Protons to Both Polar Caps */}
+      <path d="M 122 104 Q 98 76 62 56" fill="none" stroke={accentHex} strokeWidth="1.5" strokeDasharray="3 3" opacity="0.85" />
+      <path d="M 162 104 Q 184 76 218 56" fill="none" stroke={accentHex} strokeWidth="1.5" strokeDasharray="3 3" opacity="0.85" />
+      <path d="M 122 176 Q 98 204 62 224" fill="none" stroke={accentHex} strokeWidth="1.5" strokeDasharray="3 3" opacity="0.85" />
+      <path d="M 162 176 Q 184 204 218 224" fill="none" stroke={accentHex} strokeWidth="1.5" strokeDasharray="3 3" opacity="0.85" />
+
+      {/* Glowing North & South Polar Cap Entry Zones */}
+      <ellipse cx="142" cy="96" rx={14 + level * 3.5} ry={9 + level * 1.4} fill="url(#polarFunnel)" />
+      <ellipse cx="142" cy="184" rx={14 + level * 3.5} ry={9 + level * 1.4} fill="url(#polarFunnel)" />
+
+      {/* Earth Sphere */}
+      <circle cx="142" cy="140" r="36" fill="#0b1426" stroke="rgba(255,255,255,0.25)" strokeWidth="1.2" />
+      {/* Polar Cap Arcs */}
+      <ellipse cx="142" cy="108" rx="18" ry="4" fill="none" stroke={accentHex} strokeWidth="1.8" />
+      <ellipse cx="142" cy="172" rx="18" ry="4" fill="none" stroke={accentHex} strokeWidth="1.8" />
+
+      {/* Altitude & Regime Reference Markers */}
+      <circle cx="218" cy="140" r="3.5" fill="#7dd3fc" />
+      <text x="228" y="138" fill="#cbd5e1" fontSize="9.5" fontFamily="monospace">
+        GEO Satellites
+      </text>
+      <text x="228" y="150" fill="#64748b" fontSize="8.5" fontFamily="monospace">
+        35,786 km (Unshielded)
+      </text>
+
+      <text x="28" y="102" fill="#94a3b8" fontSize="9" fontFamily="monospace">
+        LEO / ISS ~400 km
+      </text>
+      <text x="142" y="64" textAnchor="middle" fill={accentHex} fontSize="9" fontFamily="monospace" fontWeight="600">
+        Polar Aviation · 35,000 ft
+      </text>
+
+      {/* Right-Hand Logarithmic 10^1 -> 10^5 pfu Gauge */}
+      <line x1="340" y1={meterTopY} x2="340" y2={meterBottomY} stroke="rgba(255,255,255,0.22)" strokeWidth="1.5" />
+      {[5, 4, 3, 2, 1].map((exp) => {
+        const y = meterTopY + ((5 - exp) / 4) * (meterBottomY - meterTopY);
+        const activeTick = level === exp;
+        return (
+          <g key={exp}>
+            <line
+              x1="334"
+              y1={y}
+              x2="346"
+              y2={y}
+              stroke={activeTick ? accentHex : "rgba(148,163,184,0.45)"}
+              strokeWidth={activeTick ? "2" : "1"}
+            />
+            <text
+              x="354"
+              y={y + 3}
+              fill={activeTick ? "#ffffff" : "#64748b"}
+              fontSize="9.5"
+              fontFamily="monospace"
+              fontWeight={activeTick ? "700" : "400"}
+            >
+              10^{exp} (S{exp})
+            </text>
+          </g>
+        );
+      })}
+      {/* Active Flux Needle */}
+      <polygon points={`322,${pointerY - 4} 332,${pointerY} 322,${pointerY + 4}`} fill={accentHex} />
+
+      <line x1="16" y1="248" x2="404" y2="248" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+      <text x="16" y="265" fill="#94a3b8" fontSize="9.5" fontFamily="monospace">
+        OPEN POLAR CAP FLUX ENTRY (PARKER SPIRAL)
+      </text>
+      <text x="404" y="265" textAnchor="end" fill={accentHex} fontSize="9.5" fontFamily="monospace" fontWeight="600">
+        S{level} / {NOAA_SCALES.S.tiers[level].threshold}
       </text>
     </svg>
   );
@@ -507,9 +762,9 @@ export default function NoaaScalesExplorer() {
   const [level, setLevel] = useState<ScaleLevel>(3);
   const [live, setLive] = useState<LiveScaleSummary>({
     reachable: false,
-    gLabel: "G0 Quiet (Standby)",
-    rLabel: "R0 Quiet (Standby)",
-    sLabel: "S0 Quiet (Standby)",
+    gText: "G0 Quiet",
+    rText: "R0 Quiet",
+    sText: "S0 Quiet",
   });
 
   useEffect(() => {
@@ -525,38 +780,30 @@ export default function NoaaScalesExplorer() {
         ]);
 
         let ok = false;
-        let gLabel = "G0 Quiet";
-        let rLabel = "R0 Quiet";
-        let sLabel = "S0 Quiet";
+        let gText = "G0 Quiet";
+        let rText = "R0 Quiet";
+        let sText = "S0 Quiet";
 
         if (fRes.status === "fulfilled" && fRes.value.ok) {
           ok = true;
           const fj = (await fRes.value.json()) as ForecastData;
-          const kpMax = Math.max(fj.kp_3h ?? 0, fj.kp_6h ?? 0);
-          gLabel = classifyLiveG(kpMax);
+          gText = formatGShort(Math.max(fj.kp_3h ?? 0, fj.kp_6h ?? 0));
         }
         if (flRes.status === "fulfilled" && flRes.value.ok) {
           ok = true;
           const fl = (await flRes.value.json()) as FlareData;
-          const probPct = ((fl.flare_probability ?? 0) * 100).toFixed(1);
           const xProb = fl.x_prob_24h ?? 0;
-          rLabel =
-            xProb >= 0.15
-              ? `R3 Watch (${(xProb * 100).toFixed(0)}% X)`
-              : (fl.flare_probability ?? 0) >= 0.45
-                ? `R1–R2 Watch (${probPct}% M+)`
-                : `R0 Quiet (${probPct}% M+)`;
+          const mProb = fl.flare_probability ?? 0;
+          rText = xProb >= 0.15 ? "R3 Watch" : mProb >= 0.45 ? "R1 Watch" : "R0 Quiet";
         }
         if (sRes.status === "fulfilled" && sRes.value.ok) {
           ok = true;
           const sj = (await sRes.value.json()) as SepData;
-          const sTier = sj.current_s_scale || "S0";
-          const pfu = sj.p10_current_pfu != null ? `${sj.p10_current_pfu.toFixed(2)} pfu` : "nominal";
-          sLabel = `${sTier} (${pfu})`;
+          sText = `${sj.current_s_scale || "S0"} ${sj.current_s_scale && sj.current_s_scale !== "S0" ? "Active" : "Quiet"}`;
         }
 
         if (mounted && ok) {
-          setLive({ reachable: true, gLabel, rLabel, sLabel });
+          setLive({ reachable: true, gText, rText, sText });
         }
       } catch {
         // Offline fallback stays graceful
@@ -572,179 +819,174 @@ export default function NoaaScalesExplorer() {
 
   const catalog = NOAA_SCALES[scale];
   const tier = catalog.tiers[level];
-  const palette = SCALE_COLORS[level];
+  const accent = SCALE_ACCENTS[level];
+
+  const domainRows = [
+    { label: "Skywatchers & Auroras", copy: tier.bullets.skywatchers },
+    { label: "GPS & Radio", copy: tier.bullets.gpsRadio },
+    { label: "Satellites & Aviation", copy: tier.bullets.satellitesAviation },
+    { label: "Power Infrastructure", copy: tier.bullets.power },
+  ];
 
   return (
-    <div className="ops-panel rounded-3xl p-6 sm:p-8">
-      {/* Header + Live PRISM Status Pill */}
-      <div className="flex flex-col justify-between gap-4 border-b border-slate-800/80 pb-5 lg:flex-row lg:items-center">
+    <section className="border-t border-white/10 py-20 sm:py-24">
+      {/* Editorial Instrument Header */}
+      <div className="flex flex-col justify-between gap-4 pb-8 lg:flex-row lg:items-end">
         <div>
-          <p className="text-xs font-medium text-sky-300">
-            Interactive Severity Guide
+          <p className="font-mono text-[11px] tracking-[0.18em] text-slate-400 uppercase">
+            Operational Hazard Scales
           </p>
-          <h2 className="mt-0.5 text-xl font-bold text-white sm:text-2xl">
-            NOAA Space Weather Scales (G, R &amp; S)
+          <h2 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            How Space Weather Is Measured
           </h2>
-          <p className="mt-1 text-xs text-slate-400">
-            Select a hazard scale and click levels 1–5 to see exact physical thresholds and real-world impacts.
+          <p className="mt-2 max-w-2xl text-sm text-slate-400">
+            NOAA standard G, R, and S scales quantify storm intensity, radio attenuation, and solar proton flux from level 1 (Minor) through 5 (Extreme).
           </p>
         </div>
 
-        <div className="ops-inset flex flex-wrap items-center gap-2 rounded-2xl px-3.5 py-2.5 text-[11px]">
-          <span
-            className={`inline-flex items-center gap-1.5 font-semibold ${
-              live.reachable ? "text-emerald-300" : "text-slate-400"
-            }`}
-          >
-            <Radio className="h-3.5 w-3.5" />
-            <span>{live.reachable ? "Live Right Now:" : "Live Standby:"}</span>
+        <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-slate-300 tabular-nums">
+          <span className={live.reachable ? "text-emerald-300" : "text-slate-500"}>
+            {live.reachable ? "Live Now" : "Live Standby"}
           </span>
-          <span className="rounded bg-slate-900 px-2 py-0.5 font-mono text-slate-200">
-            {live.gLabel}
-          </span>
-          <span className="rounded bg-slate-900 px-2 py-0.5 font-mono text-amber-200">
-            {live.rLabel}
-          </span>
-          <span className="rounded bg-slate-900 px-2 py-0.5 font-mono text-sky-200">
-            {live.sLabel}
-          </span>
+          <span className="text-slate-600">·</span>
+          <span>{live.gText}</span>
+          <span className="text-slate-600">·</span>
+          <span>{live.rText}</span>
+          <span className="text-slate-600">·</span>
+          <span>{live.sText}</span>
         </div>
       </div>
 
-      {/* 3 Scale Tabs */}
-      <div
-        role="tablist"
-        aria-label="NOAA space weather hazard categories"
-        className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-3"
-      >
-        {(["G", "R", "S"] as ScaleKind[]).map((k) => {
-          const item = NOAA_SCALES[k];
-          const active = scale === k;
-          const Icon = k === "G" ? Shield : k === "R" ? Sun : Zap;
-          return (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setScale(k)}
-              className={`flex cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 text-left transition ${
-                active
-                  ? "border-amber-400/55 bg-slate-900/95 ring-1 ring-amber-400/25"
-                  : "border-slate-800/80 bg-slate-950/60 hover:border-slate-700"
-              }`}
-            >
-              <span className="ops-inset flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-amber-300">
-                <Icon className="h-4 w-4" />
-              </span>
-              <div className="min-w-0">
-                <div className="text-xs font-bold text-white">{item.tabLabel}</div>
-                <div className="mt-0.5 truncate text-[11px] text-slate-400">
-                  {item.trackedBy}
-                </div>
-              </div>
-            </button>
-          );
-        })}
-      </div>
+      {/* Hairline Controls Row: Underline Scale Tabs Left + Sharp 1..5 Segmented Selector Right */}
+      <div className="flex flex-col justify-between gap-4 border-y border-white/10 lg:flex-row lg:items-center">
+        <div
+          role="tablist"
+          aria-label="NOAA space weather scale categories"
+          className="flex flex-wrap items-center gap-6 sm:gap-8"
+        >
+          {(["G", "R", "S"] as ScaleKind[]).map((k) => {
+            const active = scale === k;
+            return (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setScale(k)}
+                className={`cursor-pointer border-b-2 py-3.5 text-xs font-medium tracking-wide transition ${
+                  active
+                    ? "border-amber-400 text-white"
+                    : "border-transparent text-slate-400 hover:text-slate-100"
+                }`}
+              >
+                {NOAA_SCALES[k].tabLabel}
+              </button>
+            );
+          })}
+        </div>
 
-      {/* Clickable Severity Selector 1 -> 5 */}
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-slate-300">{catalog.subtitle}</p>
         <div
           role="group"
-          aria-label="Severity levels 1 to 5"
-          className="inline-flex flex-wrap items-center gap-1.5"
+          aria-label="Severity level 1 to 5"
+          className="inline-flex flex-wrap divide-x divide-white/10 border border-white/15 bg-[#07090F] lg:my-2"
         >
           {([1, 2, 3, 4, 5] as ScaleLevel[]).map((lvl) => {
             const active = level === lvl;
-            const labels = ["Minor", "Moderate", "Strong", "Severe", "Extreme"];
+            const short = catalog.tiers[lvl].shortLabel;
             return (
               <button
                 key={lvl}
                 type="button"
                 aria-pressed={active}
                 onClick={() => setLevel(lvl)}
-                className={`cursor-pointer rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                className={`cursor-pointer px-3 py-1.5 font-mono text-[11px] font-medium transition ${
                   active
-                    ? SCALE_COLORS[lvl].activeBtn
-                    : "border-slate-800 bg-slate-950/70 text-slate-400 hover:border-slate-700 hover:text-white"
+                    ? SCALE_ACCENTS[lvl].activeStep
+                    : "text-slate-400 hover:bg-white/[0.03] hover:text-white"
                 }`}
               >
-                {scale}
-                {lvl} · {labels[lvl - 1]}
+                {lvl} {short}
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Main Content Split: Physical Metric + SVG Impact Visual + Real-Life Bullets */}
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="ops-inset flex flex-col justify-between rounded-2xl p-5 lg:col-span-5">
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <span
-                className={`rounded-lg border px-2.5 py-0.5 font-mono text-xs font-bold ${palette.badge}`}
-              >
-                {scale}
-                {level} · {tier.name}
-              </span>
-              <span className="font-mono text-xs font-semibold text-white tabular-nums">
-                {tier.threshold}
-              </span>
-            </div>
-
-            {/* Intensity Progress Bar */}
-            <div className="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-slate-800">
-              <div
-                className={`h-full rounded-full transition-all duration-300 ${palette.bar}`}
-                style={{ width: `${level * 20}%` }}
-              />
-            </div>
-
-            <div className="mt-2 flex justify-between text-[10px] text-slate-400 tabular-nums">
-              <span>Cycle Frequency: {tier.frequency}</span>
-            </div>
-          </div>
-
-          <div className="my-4 rounded-xl border border-slate-800/80 bg-[#02050d]/85 p-3">
-            <ScaleVisualSvg
-              scale={scale}
-              level={level}
-              accentHex={palette.accentHex}
-            />
-          </div>
-
-          <p className="text-xs font-medium text-slate-200">
-            {tier.visualHeadline}
-          </p>
+      {/* Asymmetric 2-Column Instrument Body */}
+      <div className="mt-10 grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12">
+        {/* Left 5 Cols: Custom Scientific Observatory SVG Diagram */}
+        <div className="border border-white/10 bg-[#07090F] p-4 sm:p-5 lg:col-span-5">
+          <ScientificScaleSvg
+            scale={scale}
+            level={level}
+            accentHex={accent.hex}
+          />
         </div>
 
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:col-span-7">
-          {[
-            { label: "Everyday / Skywatchers", text: tier.bullets.everyday },
-            { label: "GPS & Radio", text: tier.bullets.gpsRadio },
-            {
-              label: "Satellites & Aviation",
-              text: tier.bullets.satellitesAviation,
-            },
-            { label: "Power Grids", text: tier.bullets.grids },
-          ].map((b) => (
-            <div
-              key={b.label}
-              className="ops-inset flex flex-col justify-between rounded-2xl p-4"
-            >
-              <div className="text-[11px] font-semibold tracking-wider text-sky-300 uppercase">
-                {b.label}
-              </div>
-              <p className="mt-2 text-xs leading-relaxed text-slate-200">
-                {b.text}
-              </p>
+        {/* Right 7 Cols: Precision Impact Ledger */}
+        <div className="lg:col-span-7">
+          {/* Top Metric & Razor-Thin 5-Segment Intensity Meter */}
+          <div className="border-b border-white/10 pb-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="text-xl font-semibold tracking-tight text-white">
+                <span className={`font-mono ${accent.text}`}>
+                  {scale}
+                  {level}
+                </span>{" "}
+                — {tier.name}
+              </h3>
+              <span className="font-mono text-xs text-slate-300 tabular-nums">
+                {catalog.trackedBy}
+              </span>
             </div>
-          ))}
+
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs text-slate-400 tabular-nums">
+              <span>
+                Threshold:{" "}
+                <strong className="font-medium text-slate-100">
+                  {tier.threshold}
+                </strong>
+              </span>
+              <span className="text-slate-600">·</span>
+              <span>
+                Frequency:{" "}
+                <strong className="font-medium text-slate-100">
+                  {tier.frequency}
+                </strong>
+              </span>
+            </div>
+
+            {/* Razor-thin 5-segment intensity meter */}
+            <div className="mt-4 grid grid-cols-5 gap-1.5" aria-hidden="true">
+              {([1, 2, 3, 4, 5] as ScaleLevel[]).map((seg) => (
+                <div
+                  key={seg}
+                  className={`h-[3px] transition-colors ${
+                    seg <= level ? accent.bar : "bg-white/10"
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* 4 Hairline-Separated Real-World Domains */}
+          <div className="divide-y divide-white/10 border-b border-white/10">
+            {domainRows.map((row) => (
+              <div
+                key={row.label}
+                className="flex flex-col gap-1.5 py-4 sm:flex-row sm:items-baseline sm:gap-6"
+              >
+                <div className="w-44 shrink-0 font-mono text-xs text-slate-400">
+                  {row.label}
+                </div>
+                <p className="text-sm leading-relaxed text-slate-200">
+                  {row.copy}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

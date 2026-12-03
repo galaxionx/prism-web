@@ -40,62 +40,66 @@ interface ScienceTechnicalDrawerProps {
 
 const FOUR_ENGINE_SPECS = [
   {
+    code: "01 / GEOMAGNETIC",
     name: "Kp v2.1 · Geomagnetic Storm Ensemble",
     horizon: "+3h & +6h Horizons",
     metric: "0.624 Kp MAE · Conformal P10–P90",
     detail:
-      "Regime-stacked TCN-BiGRU + LightGBM ensemble trained on 26 OMNI plasma/IMF features (24-step hourly lookback) with conformal Q10/Q90 uncertainty ribbons.",
+      "Regime-stacked TCN-BiGRU + LightGBM ensemble trained on 26 OMNI plasma and IMF features over 24-hour sliding windows with calibrated Q10–Q90 uncertainty bounds.",
   },
   {
+    code: "02 / FLARE RADIATION",
     name: "Flare v4.0.1 · GOES-XRS + SDO Hybrid",
     horizon: "24h M+ & X-Class",
     metric: "0.8436 M+ ROC-AUC · 0.9406 PR-AUC",
     detail:
-      "Pairs monotonic GOES XRS soft/hard X-ray persistence features and SRS active-region tables with flux-gated SDO Vision v3 magnetic shear descriptors.",
+      "Pairs monotonic GOES XRS soft/hard X-ray flux persistence and SRS active-region tables with flux-gated SDO Vision v3 photospheric shear descriptors.",
   },
   {
+    code: "03 / PROTON STORM",
     name: "SEP v1.2 · Solar Energetic Protons",
     horizon: "+6h & +24h S1+ (≥10 MeV)",
     metric: "0.9838 (+6h) / 0.9249 (+24h) AUC",
     detail:
-      "Zero-Keras LightGBM engine modeling >=10 MeV proton intensity excess, GOES X-ray fluence ramps, and western solar limb Parker Spiral magnetic connectivity.",
+      "Zero-Keras LightGBM model tracking ≥10 MeV proton flux excess, GOES X-ray fluence slopes, and western limb Parker Spiral magnetic connectivity.",
   },
   {
+    code: "04 / HELIOSPHERIC CME",
     name: "CME v1.2 · ElEvo-DBM + ML Hybrid",
-    horizon: "24–72h Arrival & Storm Kp",
+    horizon: "24–72h Arrival & Peak Kp",
     metric: "0.9742 Impact AUC · 10.74h ETA / 1.41 Kp MAE",
     detail:
-      "634 KB zero-Keras analytical Drag-Based Model (ElEvo-DBM) blended with 5 LightGBM heads and 27-day Carrington wind memory; beats NASA WSA-ENLIL baselines (10.90h ETA, 1.62 Kp) on blind 2024–2026 holdouts.",
+      "634 KB zero-Keras analytical Drag-Based Model (ElEvo-DBM) blended with 5 LightGBM heads and 27-day Carrington wind memory; outperforms NASA WSA-ENLIL baselines (10.90h ETA, 1.62 Kp) on blind 2024–2026 holdouts.",
   },
 ];
 
 const ARCHITECTURE_ROWS = [
   {
-    key: "Split-Compute Edge",
+    key: "Edge API Runtime",
     val: "<150 MB FastAPI",
-    note: "Render API runs zero-TF with CME v1.2 & SEP v1.2 scoring in-process",
+    note: "Render API executes zero-Keras CME v1.2 & SEP v1.2 scoring in-process",
   },
   {
-    key: "Heavy Deep-Learning Worker",
+    key: "Deep-Learning Worker",
     val: "7 GB GitHub CI",
-    note: "Executes Keras/SDO Vision models & publishes verified JSON snapshots",
+    note: "Runs TensorFlow/Keras & SDO computer vision and publishes verified JSON outputs",
   },
   {
-    key: "Lookback & Backfill",
+    key: "Sequence Backfill",
     val: "24h Seq / 168h Bridge",
     note: "NOAA RTSW L1 active monitor (SOLAR1) + 7d ACE/OMNI cold-start backfill",
   },
   {
-    key: "Deployment Cost",
+    key: "Production Footprint",
     val: "$0 / month",
-    note: "Vercel Web + Render Free API-Only + GitHub Actions artifact pipeline",
+    note: "Vercel frontend + Render free API-only service + scheduled GitHub Actions worker",
   },
 ];
 
 const FLARE_SIGNAL_WEIGHTS = [
   {
     name: "GOES XRS Persistence & Hardness",
-    role: "6h–72h background flux slope, soft/hard ratio & recent M/X flare decay",
+    role: "6h–72h background flux slope, soft/hard energy ratio, and M/X flare decay recency",
   },
   {
     name: "bz_p995 · Peak Unsigned |Bz|",
@@ -107,11 +111,11 @@ const FLARE_SIGNAL_WEIGHTS = [
   },
   {
     name: "pil_clean_p995 · Clean Shear Crest",
-    role: "Flux-gated peak polarity inversion gradient (eliminates legacy pil_max saturation)",
+    role: "Flux-gated peak polarity inversion gradient eliminating background saturation",
   },
   {
     name: "SRS Mount Wilson Class",
-    role: "NOAA Solar Region Summary magnetic complexity (Beta, Beta-Gamma, Delta)",
+    role: "NOAA Solar Region Summary magnetic topology (Beta, Beta-Gamma, Beta-Gamma-Delta)",
   },
 ];
 
@@ -145,7 +149,7 @@ export default function ScienceTechnicalDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex justify-end bg-black/80 backdrop-blur-sm"
       onClick={onClose}
       role="presentation"
     >
@@ -154,35 +158,36 @@ export default function ScienceTechnicalDrawer({
         aria-modal="true"
         aria-label="PRISM AI Architecture and Benchmarks"
         onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-full max-w-xl flex-col border-l border-slate-800 bg-[#050914] shadow-2xl"
+        className="flex h-full w-full max-w-xl flex-col border-l border-white/10 bg-[#05070B] shadow-2xl"
       >
-        <div className="flex items-center justify-between border-b border-slate-800 px-6 py-4">
+        <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
           <div>
-            <p className="text-[11px] font-medium text-sky-300">
-              Engineering Deep-Dive (Optional)
+            <p className="font-mono text-[10px] tracking-[0.18em] text-slate-400 uppercase">
+              Engineering Reference
             </p>
-            <h3 className="text-base font-bold text-white">
-              AI Architecture &amp; 2024–2026 Holdout Benchmarks
+            <h3 className="mt-1 text-base font-semibold tracking-tight text-white">
+              PRISM 4-Engine Architecture &amp; Holdout Benchmarks
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close architecture drawer"
-            className="cursor-pointer rounded-lg border border-slate-700/80 bg-slate-900/90 p-1.5 text-slate-300 transition hover:border-slate-500 hover:text-white"
+            className="cursor-pointer border border-white/10 bg-[#07090F] p-2 text-slate-400 transition hover:border-white/25 hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 border-b border-slate-800/80 bg-[#03060e] px-6 py-3">
+        {/* Underline Switcher */}
+        <div className="flex items-center gap-6 border-b border-white/10 px-6">
           <button
             type="button"
             onClick={() => onTabChange("engines")}
-            className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+            className={`cursor-pointer border-b-2 py-3 text-xs font-medium transition ${
               activeTab === "engines"
-                ? "bg-slate-800 text-white"
-                : "text-slate-400 hover:text-slate-200"
+                ? "border-amber-400 text-white"
+                : "border-transparent text-slate-400 hover:text-slate-200"
             }`}
           >
             4-Engine Suite &amp; Benchmarks
@@ -190,38 +195,38 @@ export default function ScienceTechnicalDrawer({
           <button
             type="button"
             onClick={() => onTabChange("flare_physics")}
-            className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+            className={`cursor-pointer border-b-2 py-3 text-xs font-medium transition ${
               activeTab === "flare_physics"
-                ? "bg-slate-800 text-white"
-                : "text-slate-400 hover:text-slate-200"
+                ? "border-amber-400 text-white"
+                : "border-transparent text-slate-400 hover:text-slate-200"
             }`}
           >
             Flare v4.0.1 Solar Physics
           </button>
         </div>
 
-        <div className="flex-1 space-y-6 overflow-y-auto px-6 py-6">
+        <div className="flex-1 space-y-8 overflow-y-auto px-6 py-6">
           {activeTab === "engines" ? (
             <>
-              <div className="space-y-3">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Live Production Models &amp; Blind Holdout Skill
+              <div>
+                <h4 className="mb-3 font-mono text-[10px] tracking-[0.18em] text-slate-400 uppercase">
+                  Production Models · Blind 2024–2026 Holdout Metrics
                 </h4>
-                <div className="space-y-2.5">
+                <div className="divide-y divide-white/10 border-y border-white/10">
                   {FOUR_ENGINE_SPECS.map((eng) => (
-                    <div
-                      key={eng.name}
-                      className="rounded-xl border border-slate-800 bg-[#03060e] p-4"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-white">
-                          {eng.name}
+                    <div key={eng.name} className="py-4">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <span className="font-mono text-[10px] tracking-wider text-slate-500">
+                          {eng.code}
                         </span>
-                        <span className="rounded bg-slate-900 px-2 py-0.5 font-mono text-[10px] text-sky-300">
+                        <span className="font-mono text-[11px] text-sky-300">
                           {eng.horizon}
                         </span>
                       </div>
-                      <div className="mt-1 font-mono text-[11px] font-semibold text-amber-300 tabular-nums">
+                      <div className="mt-1 text-sm font-semibold text-white">
+                        {eng.name}
+                      </div>
+                      <div className="mt-1 font-mono text-xs text-amber-300 tabular-nums">
                         {eng.metric}
                       </div>
                       <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
@@ -232,18 +237,18 @@ export default function ScienceTechnicalDrawer({
                 </div>
               </div>
 
-              <div className="space-y-3">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <div>
+                <h4 className="mb-3 font-mono text-[10px] tracking-[0.18em] text-slate-400 uppercase">
                   Split-Compute Runtime Topology
                 </h4>
-                <div className="divide-y divide-slate-800/80 rounded-xl border border-slate-800 bg-[#03060e]">
+                <div className="divide-y divide-white/10 border-y border-white/10">
                   {ARCHITECTURE_ROWS.map((row) => (
                     <div
                       key={row.key}
-                      className="flex items-start justify-between gap-4 px-4 py-3"
+                      className="flex items-start justify-between gap-4 py-3.5"
                     >
                       <div>
-                        <div className="text-xs font-semibold text-white">
+                        <div className="text-xs font-medium text-white">
                           {row.key}
                         </div>
                         <p className="mt-0.5 text-[11px] text-slate-400">
@@ -260,26 +265,23 @@ export default function ScienceTechnicalDrawer({
             </>
           ) : (
             <>
-              <div className="space-y-3">
-                <div className="flex items-center justify-between text-xs">
-                  <h4 className="font-semibold uppercase tracking-wider text-slate-400">
-                    Flare v4.0.1 Inputs &amp; SDO Vision Signals
+              <div>
+                <div className="mb-3 flex items-center justify-between">
+                  <h4 className="font-mono text-[10px] tracking-[0.18em] text-slate-400 uppercase">
+                    Flare v4.0.1 Inputs &amp; Vision Signals
                   </h4>
                   <span className="font-mono text-[11px] text-amber-300">
                     0.8436 M+ AUC · 0.9406 PR-AUC
                   </span>
                 </div>
 
-                <div className="space-y-2.5">
+                <div className="divide-y divide-white/10 border-y border-white/10">
                   {FLARE_SIGNAL_WEIGHTS.map((item) => (
-                    <div
-                      key={item.name}
-                      className="rounded-xl border border-slate-800/80 bg-[#03060e] px-3.5 py-2.5"
-                    >
-                      <div className="text-xs font-semibold text-white">
+                    <div key={item.name} className="py-3.5">
+                      <div className="text-xs font-medium text-white">
                         {item.name}
                       </div>
-                      <p className="mt-0.5 text-[11px] leading-relaxed text-slate-400">
+                      <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
                         {item.role}
                       </p>
                     </div>
@@ -287,24 +289,24 @@ export default function ScienceTechnicalDrawer({
                 </div>
               </div>
 
-              <div className="space-y-2 rounded-xl border border-slate-800 bg-[#03060e] p-4">
+              <div className="border-t border-white/10 pt-5">
                 <h4 className="text-xs font-semibold text-white">
                   Solar Disk Preprocessing &amp; Calibration
                 </h4>
-                <p className="text-xs leading-relaxed text-slate-400">
-                  512×512 SDO inputs are circularly masked to clean photospheric coordinates, flux-gated to isolate genuine active-region neutral lines (<code className="text-slate-200">pil_core_area</code> &amp; <code className="text-slate-200">pil_clean_p995</code>), and stacked into <code className="text-slate-200">256×256×3</code> tensors alongside GOES-XRS monotonic calibration.
+                <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                  512×512 SDO inputs are circularly masked to photospheric bounds, flux-gated to isolate genuine active-region neutral lines (<code className="text-slate-200">pil_core_area</code> &amp; <code className="text-slate-200">pil_clean_p995</code>), and stacked into <code className="text-slate-200">256×256×3</code> tensors alongside GOES-XRS monotonic calibration.
                 </p>
               </div>
 
               {liveDetails && (
-                <div className="space-y-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4">
-                  <h4 className="text-xs font-semibold text-emerald-300">
-                    Live Backend Snapshot (/api/flare/details)
+                <div className="border-t border-white/10 pt-5">
+                  <h4 className="font-mono text-[10px] tracking-[0.18em] text-emerald-300 uppercase">
+                    Live Snapshot · /api/flare/details
                   </h4>
-                  <div className="grid grid-cols-2 gap-3 text-xs tabular-nums sm:grid-cols-3">
+                  <div className="mt-3 grid grid-cols-2 gap-4 text-xs tabular-nums sm:grid-cols-3">
                     <div>
                       <div className="text-[11px] text-slate-400">24h M+ / X</div>
-                      <div className="font-semibold text-white">
+                      <div className="mt-0.5 font-mono font-semibold text-white">
                         {liveDetails.flare_probability != null
                           ? `${(liveDetails.flare_probability * 100).toFixed(1)}%`
                           : "—"}
@@ -315,32 +317,32 @@ export default function ScienceTechnicalDrawer({
                     </div>
                     <div>
                       <div className="text-[11px] text-slate-400">GOES Bg / Mag</div>
-                      <div className="font-mono text-white">
+                      <div className="mt-0.5 font-mono text-white">
                         {liveDetails.xrs_background_class || "—"} ·{" "}
                         {liveDetails.srs_max_mag_class || "—"}
                       </div>
                     </div>
                     <div>
                       <div className="text-[11px] text-slate-400">bz_p995</div>
-                      <div className="font-mono text-white">
+                      <div className="mt-0.5 font-mono text-white">
                         {liveBz != null ? liveBz.toFixed(4) : "—"}
                       </div>
                     </div>
                     <div>
                       <div className="text-[11px] text-slate-400">pil_core_area</div>
-                      <div className="font-mono text-white">
+                      <div className="mt-0.5 font-mono text-white">
                         {livePilCore != null ? `${(livePilCore * 100).toFixed(2)}%` : "—"}
                       </div>
                     </div>
                     <div>
                       <div className="text-[11px] text-slate-400">pil_clean_p995</div>
-                      <div className="font-mono text-white">
+                      <div className="mt-0.5 font-mono text-white">
                         {livePilClean != null ? livePilClean.toFixed(3) : "—"}
                       </div>
                     </div>
                     <div>
                       <div className="text-[11px] text-slate-400">72h M/X Flares</div>
-                      <div className="font-mono text-white">
+                      <div className="mt-0.5 font-mono text-white">
                         {liveDetails.persistence?.mx_cnt_72h ?? "0"}
                       </div>
                     </div>
