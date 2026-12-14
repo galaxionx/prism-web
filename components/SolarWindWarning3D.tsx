@@ -1654,7 +1654,7 @@ export default function SolarWindWarning3D({
       </button>
 
       {/* Camera Zoom Controls */}
-      <div className="absolute right-5 bottom-36 z-30 flex items-center gap-1.5 sm:bottom-32">
+      <div className="absolute right-4 bottom-36 z-30 flex items-center gap-1.5 sm:right-6 sm:bottom-32">
         <button
           type="button"
           onClick={() => adjustZoom(1.22)}

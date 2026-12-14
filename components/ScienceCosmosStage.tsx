@@ -8,7 +8,6 @@ import {
   ChevronUp,
   Maximize2,
   Minimize2,
-  SlidersHorizontal,
 } from "lucide-react";
 import { API_BASE } from "@/lib/siteConfig";
 import { SUBPAGE_NAV_ITEMS } from "@/components/PageShell";
@@ -17,7 +16,6 @@ import SolarWindWarning3D, {
   type ScienceStoryMode,
 } from "@/components/SolarWindWarning3D";
 import ScienceTechnicalDrawer, {
-  type DrawerTab,
   type LiveFlareDetails,
 } from "@/components/ScienceTechnicalDrawer";
 import type { TelemetryData } from "@/types";
@@ -41,11 +39,11 @@ export const STORY_MODES: StoryPreset[] = [
   {
     id: "quiet",
     tabLabel: "Quiet Sun",
-    chapterTag: "01 / QUIET SUN",
+    chapterTag: "STAGE 01 · QUIET SUN",
     headline: "Calm Solar Wind & Relaxed Shield",
     explanation:
       "Ambient charged particles sweep steadily past L1 satellites while Earth's outer magnetic shield easily deflects the gentle solar wind flow.",
-    transit: "~65 min L1 → Earth",
+    transit: "~65 min L1 to Earth",
     engine: "All 4 Engines Nominal",
     defaultSpeed: 400,
     defaultBz: -2.0,
@@ -56,11 +54,11 @@ export const STORY_MODES: StoryPreset[] = [
   {
     id: "flare",
     tabLabel: "Solar Flare",
-    chapterTag: "02 / SOLAR FLARE",
+    chapterTag: "STAGE 02 · SOLAR FLARE",
     headline: "Light-Speed X-Ray Flash & Ionospheric Absorption",
     explanation:
       "Sudden magnetic reconnection on active sunspots unleashes intense X-rays reaching Earth's sunlit hemisphere in eight minutes, blacking out daylight HF radio.",
-    transit: "8 minutes (Light speed)",
+    transit: "8 minutes · Light speed",
     engine: "Flare v4.0.1",
     defaultSpeed: 460,
     defaultBz: -3.0,
@@ -71,11 +69,11 @@ export const STORY_MODES: StoryPreset[] = [
   {
     id: "sep",
     tabLabel: "Radiation Storm",
-    chapterTag: "03 / RADIATION STORM",
+    chapterTag: "STAGE 03 · RADIATION STORM",
     headline: "High-Energy Protons Along the Parker Spiral",
     explanation:
       "Relativistic protons spiral along curved western magnetic field lines directly into Earth's open polar caps, posing radiation hazards to satellites and polar flights.",
-    transit: "15 min – hours",
+    transit: "15 minutes to hours",
     engine: "SEP v1.2",
     defaultSpeed: 580,
     defaultBz: -6.0,
@@ -86,11 +84,11 @@ export const STORY_MODES: StoryPreset[] = [
   {
     id: "cme",
     tabLabel: "CME Launch",
-    chapterTag: "04 / CME LAUNCH",
+    chapterTag: "STAGE 04 · CME LAUNCH",
     headline: "Billion-Ton Plasma Shock Passing the L1 Buoy",
     explanation:
       "An expanding magnetized plasma cloud sweeps outward across interplanetary space, crossing the L1 monitor to beam an early warning ahead of Earth arrival.",
-    transit: "1 – 3 days",
+    transit: "1 to 3 days across space",
     engine: "CME v1.2",
     defaultSpeed: 740,
     defaultBz: -10.0,
@@ -101,11 +99,11 @@ export const STORY_MODES: StoryPreset[] = [
   {
     id: "g5",
     tabLabel: "G5 Storm",
-    chapterTag: "05 / G5 IMPACT",
+    chapterTag: "STAGE 05 · G5 IMPACT",
     headline: "Extreme Magnetopause Compression & Mid-Latitude Auroras",
     explanation:
       "Fast storm plasma carrying deep southward IMF Bz (-18 nT) pushes Earth's dayside shield inside geostationary altitude and ignites intense auroras.",
-    transit: "Immediate / +3h–+6h",
+    transit: "Immediate · 3h and 6h horizons",
     engine: "Kp v2.1",
     defaultSpeed: 900,
     defaultBz: -18.0,
@@ -147,7 +145,6 @@ export default function ScienceCosmosStage({
   const [liveDetails, setLiveDetails] = useState<LiveFlareDetails | null>(null);
   const [controlsExpanded, setControlsExpanded] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [drawerTab, setDrawerTab] = useState<DrawerTab>("engines");
 
   const prevStoryRef = useRef<ScienceStoryMode>(storyMode);
   useEffect(() => {
@@ -374,18 +371,6 @@ export default function ScienceCosmosStage({
           <div className="pointer-events-auto hidden items-center gap-2 sm:flex">
             <button
               type="button"
-              onClick={() => {
-                setDrawerTab("engines");
-                onDrawerOpenChange(true);
-              }}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-slate-950/75 px-3.5 py-2 text-xs font-medium text-slate-200 backdrop-blur-md transition hover:border-sky-400/50 hover:text-white"
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5 text-sky-400" />
-              <span>Technical Specs</span>
-            </button>
-
-            <button
-              type="button"
               onClick={() => void toggleFullscreen()}
               aria-label="Toggle native browser fullscreen"
               className="inline-flex cursor-pointer items-center rounded-xl border border-white/10 bg-slate-950/75 p-2 text-slate-200 backdrop-blur-md transition hover:border-white/30 hover:text-white"
@@ -464,7 +449,7 @@ export default function ScienceCosmosStage({
                       <span className="flex justify-between text-slate-300">
                         <span>Solar Wind Speed</span>
                         <strong className="font-mono text-white tabular-nums">
-                          {windSpeed} km/s
+                          {windSpeed} km per sec
                         </strong>
                       </span>
                       <input
@@ -534,7 +519,7 @@ export default function ScienceCosmosStage({
               </button>
 
               <a
-                href="#phenomenon-lab"
+                href="#storm-race"
                 className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-500/15 px-4 py-2.5 text-xs font-semibold text-amber-200 backdrop-blur-md transition hover:bg-amber-500/25 hover:text-white"
               >
                 <span>Explore Guide</span>
@@ -547,8 +532,6 @@ export default function ScienceCosmosStage({
 
       <ScienceTechnicalDrawer
         open={drawerOpenExternal}
-        activeTab={drawerTab}
-        onTabChange={setDrawerTab}
         onClose={() => onDrawerOpenChange(false)}
         liveDetails={liveDetails}
       />

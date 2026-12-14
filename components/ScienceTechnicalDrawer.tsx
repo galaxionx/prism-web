@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 
-export type DrawerTab = "engines" | "flare_physics";
+type DrawerTab = "engines" | "flare_physics";
 
 export interface LiveFlareDetails {
   timestamp?: string;
@@ -32,42 +32,40 @@ export interface LiveFlareDetails {
 
 interface ScienceTechnicalDrawerProps {
   open: boolean;
-  activeTab: DrawerTab;
-  onTabChange: (tab: DrawerTab) => void;
   onClose: () => void;
   liveDetails: LiveFlareDetails | null;
 }
 
 const FOUR_ENGINE_SPECS = [
   {
-    code: "01 / GEOMAGNETIC",
+    code: "ENGINE 01 · GEOMAGNETIC",
     name: "Kp v2.1 · Geomagnetic Storm Ensemble",
-    horizon: "+3h & +6h Horizons",
+    horizon: "3h and 6h Horizons",
     metric: "0.624 Kp MAE · Conformal P10–P90",
     detail:
-      "Regime-stacked TCN-BiGRU + LightGBM ensemble trained on 26 OMNI plasma and IMF features over 24-hour sliding windows with calibrated Q10–Q90 uncertainty bounds.",
+      "Regime-stacked TCN-BiGRU and LightGBM ensemble trained on 26 OMNI plasma and IMF features over 24-hour sliding windows with calibrated Q10–Q90 uncertainty bounds.",
   },
   {
-    code: "02 / FLARE RADIATION",
+    code: "ENGINE 02 · FLARE RADIATION",
     name: "Flare v4.0.1 · GOES-XRS + SDO Hybrid",
-    horizon: "24h M+ & X-Class",
+    horizon: "24h M+ and X-Class",
     metric: "0.8436 M+ ROC-AUC · 0.9406 PR-AUC",
     detail:
-      "Pairs monotonic GOES XRS soft/hard X-ray flux persistence and SRS active-region tables with flux-gated SDO Vision v3 photospheric shear descriptors.",
+      "Pairs monotonic GOES XRS soft and hard X-ray flux persistence and SRS active-region tables with flux-gated SDO Vision v3 photospheric shear descriptors.",
   },
   {
-    code: "03 / PROTON STORM",
+    code: "ENGINE 03 · PROTON STORM",
     name: "SEP v1.2 · Solar Energetic Protons",
-    horizon: "+6h & +24h S1+ (≥10 MeV)",
-    metric: "0.9838 (+6h) / 0.9249 (+24h) AUC",
+    horizon: "6h and 24h S1+ (≥10 MeV)",
+    metric: "0.9838 (6h) · 0.9249 (24h) AUC",
     detail:
       "Zero-Keras LightGBM model tracking ≥10 MeV proton flux excess, GOES X-ray fluence slopes, and western limb Parker Spiral magnetic connectivity.",
   },
   {
-    code: "04 / HELIOSPHERIC CME",
+    code: "ENGINE 04 · HELIOSPHERIC CME",
     name: "CME v1.2 · ElEvo-DBM + ML Hybrid",
-    horizon: "24–72h Arrival & Peak Kp",
-    metric: "0.9742 Impact AUC · 10.74h ETA / 1.41 Kp MAE",
+    horizon: "24 to 72h Arrival and Peak Kp",
+    metric: "0.9742 Impact AUC · 10.74h ETA · 1.41 Kp MAE",
     detail:
       "634 KB zero-Keras analytical Drag-Based Model (ElEvo-DBM) blended with 5 LightGBM heads and 27-day Carrington wind memory; outperforms NASA WSA-ENLIL baselines (10.90h ETA, 1.62 Kp) on blind 2024–2026 holdouts.",
   },
@@ -76,30 +74,30 @@ const FOUR_ENGINE_SPECS = [
 const ARCHITECTURE_ROWS = [
   {
     key: "Edge API Runtime",
-    val: "<150 MB FastAPI",
-    note: "Render API executes zero-Keras CME v1.2 & SEP v1.2 scoring in-process",
+    val: "Under 150 MB FastAPI",
+    note: "Render API executes zero-Keras CME v1.2 and SEP v1.2 scoring in-process",
   },
   {
     key: "Deep-Learning Worker",
     val: "7 GB GitHub CI",
-    note: "Runs TensorFlow/Keras & SDO computer vision and publishes verified JSON outputs",
+    note: "Runs TensorFlow and Keras SDO computer vision and publishes verified JSON outputs",
   },
   {
     key: "Sequence Backfill",
-    val: "24h Seq / 168h Bridge",
-    note: "NOAA RTSW L1 active monitor (SOLAR1) + 7d ACE/OMNI cold-start backfill",
+    val: "24h Seq · 168h Bridge",
+    note: "NOAA RTSW L1 active monitor (SOLAR1) with 7-day ACE and OMNI cold-start backfill",
   },
   {
     key: "Production Footprint",
-    val: "$0 / month",
-    note: "Vercel frontend + Render free API-only service + scheduled GitHub Actions worker",
+    val: "$0 monthly",
+    note: "Zero-cost split-compute across Vercel frontend, Render API service, and scheduled GitHub Actions",
   },
 ];
 
 const FLARE_SIGNAL_WEIGHTS = [
   {
     name: "GOES XRS Persistence & Hardness",
-    role: "6h–72h background flux slope, soft/hard energy ratio, and M/X flare decay recency",
+    role: "6h to 72h background flux slope, soft and hard energy ratio, plus M and X flare decay recency",
   },
   {
     name: "bz_p995 · Peak Unsigned |Bz|",
@@ -121,11 +119,11 @@ const FLARE_SIGNAL_WEIGHTS = [
 
 export default function ScienceTechnicalDrawer({
   open,
-  activeTab,
-  onTabChange,
   onClose,
   liveDetails,
 }: ScienceTechnicalDrawerProps) {
+  const [activeTab, setActiveTab] = useState<DrawerTab>("engines");
+
   useEffect(() => {
     if (!open) return;
     const handleKey = (e: KeyboardEvent) => {
@@ -183,7 +181,7 @@ export default function ScienceTechnicalDrawer({
         <div className="flex items-center gap-6 border-b border-white/10 px-6">
           <button
             type="button"
-            onClick={() => onTabChange("engines")}
+            onClick={() => setActiveTab("engines")}
             className={`cursor-pointer border-b-2 py-3 text-xs font-medium transition ${
               activeTab === "engines"
                 ? "border-amber-400 text-white"
@@ -194,7 +192,7 @@ export default function ScienceTechnicalDrawer({
           </button>
           <button
             type="button"
-            onClick={() => onTabChange("flare_physics")}
+            onClick={() => setActiveTab("flare_physics")}
             className={`cursor-pointer border-b-2 py-3 text-xs font-medium transition ${
               activeTab === "flare_physics"
                 ? "border-amber-400 text-white"
@@ -294,29 +292,34 @@ export default function ScienceTechnicalDrawer({
                   Solar Disk Preprocessing &amp; Calibration
                 </h4>
                 <p className="mt-2 text-xs leading-relaxed text-slate-400">
-                  512×512 SDO inputs are circularly masked to photospheric bounds, flux-gated to isolate genuine active-region neutral lines (<code className="text-slate-200">pil_core_area</code> &amp; <code className="text-slate-200">pil_clean_p995</code>), and stacked into <code className="text-slate-200">256×256×3</code> tensors alongside GOES-XRS monotonic calibration.
+                  512×512 SDO inputs are circularly masked to photospheric bounds, flux-gated to isolate genuine active-region neutral lines (<code className="text-slate-200">pil_core_area</code> and <code className="text-slate-200">pil_clean_p995</code>), and stacked into <code className="text-slate-200">256×256×3</code> tensors alongside GOES-XRS monotonic calibration.
                 </p>
               </div>
 
               {liveDetails && (
                 <div className="border-t border-white/10 pt-5">
                   <h4 className="font-mono text-[10px] tracking-[0.18em] text-emerald-300 uppercase">
-                    Live Snapshot · /api/flare/details
+                    Live Flare Telemetry Snapshot
                   </h4>
                   <div className="mt-3 grid grid-cols-2 gap-4 text-xs tabular-nums sm:grid-cols-3">
                     <div>
-                      <div className="text-[11px] text-slate-400">24h M+ / X</div>
+                      <div className="text-[11px] text-slate-400">24h M+ Risk</div>
                       <div className="mt-0.5 font-mono font-semibold text-white">
                         {liveDetails.flare_probability != null
                           ? `${(liveDetails.flare_probability * 100).toFixed(1)}%`
                           : "—"}
-                        {liveDetails.x_prob_24h != null
-                          ? ` / ${(liveDetails.x_prob_24h * 100).toFixed(1)}%`
-                          : ""}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[11px] text-slate-400">GOES Bg / Mag</div>
+                      <div className="text-[11px] text-slate-400">24h X-Class Risk</div>
+                      <div className="mt-0.5 font-mono font-semibold text-white">
+                        {liveDetails.x_prob_24h != null
+                          ? `${(liveDetails.x_prob_24h * 100).toFixed(1)}%`
+                          : "—"}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[11px] text-slate-400">GOES &amp; Mag Class</div>
                       <div className="mt-0.5 font-mono text-white">
                         {liveDetails.xrs_background_class || "—"} ·{" "}
                         {liveDetails.srs_max_mag_class || "—"}
@@ -341,7 +344,7 @@ export default function ScienceTechnicalDrawer({
                       </div>
                     </div>
                     <div>
-                      <div className="text-[11px] text-slate-400">72h M/X Flares</div>
+                      <div className="text-[11px] text-slate-400">72h M+ Flares</div>
                       <div className="mt-0.5 font-mono text-white">
                         {liveDetails.persistence?.mx_cnt_72h ?? "0"}
                       </div>
