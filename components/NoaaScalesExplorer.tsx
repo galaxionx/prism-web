@@ -2,16 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { API_BASE } from "@/lib/siteConfig";
+import AltitudeAtmosphereCanvas, {
+  type AltitudeHudStatuses,
+  type AtmosphereScaleKind,
+  type AtmosphereScaleLevel,
+} from "@/components/AltitudeAtmosphereCanvas";
 import type { FlareData, ForecastData, SepData } from "@/types";
 
-export type NoaaScaleKind = "G" | "R" | "S";
-export type NoaaScaleLevel = 1 | 2 | 3 | 4 | 5;
-type LayerPosture = "Nominal" | "Advisory" | "Disrupted" | "Severe";
-
-interface AltitudeLayerState {
-  posture: LayerPosture;
-  metric: string;
-}
+export type NoaaScaleKind = AtmosphereScaleKind;
+export type NoaaScaleLevel = AtmosphereScaleLevel;
 
 interface ScaleTierSpec {
   level: NoaaScaleLevel;
@@ -19,17 +18,11 @@ interface ScaleTierSpec {
   name: string;
   threshold: string;
   frequency: string;
-  altitudeTitle: string;
-  layers: {
-    geo: AltitudeLayerState;
-    leo: AltitudeLayerState;
-    upperAtmo: AltitudeLayerState;
-    surface: AltitudeLayerState;
-  };
+  statuses: AltitudeHudStatuses;
   bullets: {
-    skywatchers: string;
+    auroras: string;
     gpsRadio: string;
-    satellitesAviation: string;
+    satellites: string;
     power: string;
   };
 }
@@ -40,41 +33,6 @@ interface ScaleCatalog {
   trackedBy: string;
   tiers: Record<NoaaScaleLevel, ScaleTierSpec>;
 }
-
-const POSTURE_STYLES: Record<
-  LayerPosture,
-  {
-    text: string;
-    bar: string;
-    bgTint: string;
-    dot: string;
-  }
-> = {
-  Nominal: {
-    text: "text-emerald-300",
-    bar: "bg-emerald-400",
-    bgTint: "bg-emerald-500/[0.04]",
-    dot: "bg-emerald-400",
-  },
-  Advisory: {
-    text: "text-amber-300",
-    bar: "bg-amber-400",
-    bgTint: "bg-amber-500/[0.06]",
-    dot: "bg-amber-400",
-  },
-  Disrupted: {
-    text: "text-orange-300",
-    bar: "bg-orange-400",
-    bgTint: "bg-orange-500/[0.07]",
-    dot: "bg-orange-400",
-  },
-  Severe: {
-    text: "text-rose-300",
-    bar: "bg-rose-500",
-    bgTint: "bg-rose-500/[0.09]",
-    dot: "bg-rose-400",
-  },
-};
 
 const LEVEL_ACCENTS: Record<
   NoaaScaleLevel,
@@ -111,33 +69,6 @@ const LEVEL_ACCENTS: Record<
   },
 };
 
-const ALTITUDE_BANDS = [
-  {
-    key: "geo" as const,
-    name: "Deep Space & GEO Orbit",
-    alt: "36,000 km",
-    role: "GPS timing & communications satellites",
-  },
-  {
-    key: "leo" as const,
-    name: "Low-Earth Orbit",
-    alt: "400 km",
-    role: "Satellites, ISS & astronaut shielding",
-  },
-  {
-    key: "upperAtmo" as const,
-    name: "Upper Atmosphere",
-    alt: "10 to 100 km",
-    role: "Polar aviation routes, HF radio & aurora oval latitude",
-  },
-  {
-    key: "surface" as const,
-    name: "Earth Surface",
-    alt: "0 km",
-    role: "Power grids, pipelines & skywatcher aurora reach",
-  },
-];
-
 const NOAA_SCALES: Record<NoaaScaleKind, ScaleCatalog> = {
   G: {
     kind: "G",
@@ -150,18 +81,17 @@ const NOAA_SCALES: Record<NoaaScaleKind, ScaleCatalog> = {
         name: "Minor Geomagnetic Storm",
         threshold: "Kp 5",
         frequency: "~1,700 days per 11-year cycle",
-        altitudeTitle: "Magnetopause steady near 10 Re · High-latitude auroras",
-        layers: {
-          geo: { posture: "Nominal", metric: "Magnetopause ~10.0 Re · Shield outside GEO" },
-          leo: { posture: "Nominal", metric: "Routine upper-atmosphere density swell" },
-          upperAtmo: { posture: "Advisory", metric: "Aurora oval at 65° · Iceland and Alaska" },
-          surface: { posture: "Nominal", metric: "Weak grid currents well within margins" },
+        statuses: {
+          geo: "Nominal",
+          leo: "Nominal",
+          upperAtmo: "Advisory",
+          surface: "Nominal",
         },
         bullets: {
-          skywatchers: "Subtle green auroras shimmer near 65° latitude across Iceland, Alaska, and northern Scandinavia.",
-          gpsRadio: "Negligible timing noise; minor signal shimmer confined inside polar auroral rings.",
-          satellitesAviation: "Minor upper-atmosphere density expansion with routine orbital drag corrections.",
-          power: "Weak induced currents remain well within high-latitude grid tolerances.",
+          auroras: "Faint green glow near 65° across Iceland, Alaska, and Scandinavia.",
+          gpsRadio: "Normal worldwide, with tiny shimmer near the poles.",
+          satellites: "Slight drag bump handled by routine orbit trims.",
+          power: "Weak ground currents well within safety margins.",
         },
       },
       2: {
@@ -170,18 +100,17 @@ const NOAA_SCALES: Record<NoaaScaleKind, ScaleCatalog> = {
         name: "Moderate Geomagnetic Storm",
         threshold: "Kp 6",
         frequency: "~600 days per 11-year cycle",
-        altitudeTitle: "Auroras push southward toward 58° latitude",
-        layers: {
-          geo: { posture: "Advisory", metric: "Magnetopause ~8.8 Re · Mild surface charging" },
-          leo: { posture: "Advisory", metric: "Measurable orbital drag and attitude trims" },
-          upperAtmo: { posture: "Advisory", metric: "Aurora down to 58° · Scotland and Canada" },
-          surface: { posture: "Advisory", metric: "Minor transformer alarms on far-north grids" },
+        statuses: {
+          geo: "Advisory",
+          leo: "Advisory",
+          upperAtmo: "Advisory",
+          surface: "Advisory",
         },
         bullets: {
-          skywatchers: "Bright displays descend toward 58° across Scotland, northern Minnesota, and southern Canada.",
-          gpsRadio: "High-latitude HF skywave fading develops along transpolar corridors.",
-          satellitesAviation: "Satellite attitude adjustments and closer orbit tracking after storm onset.",
-          power: "High-latitude power transformers record minor thermal monitoring alarms.",
+          auroras: "Bright curtains drop to 58° over Scotland and northern Minnesota.",
+          gpsRadio: "Occasional high-frequency radio fade along polar routes.",
+          satellites: "Minor drag increases require routine attitude corrections.",
+          power: "Mild transformer heat alarms possible in far-north grids.",
         },
       },
       3: {
@@ -190,18 +119,17 @@ const NOAA_SCALES: Record<NoaaScaleKind, ScaleCatalog> = {
         name: "Strong Geomagnetic Storm",
         threshold: "Kp 7",
         frequency: "~200 days per 11-year cycle",
-        altitudeTitle: "Aurora oval reaches 52° · Shield pushed inward",
-        layers: {
-          geo: { posture: "Disrupted", metric: "Shield ~7.7 Re · Satellite charging advisories" },
-          leo: { posture: "Disrupted", metric: "Elevated atmospheric drag across LEO constellations" },
-          upperAtmo: { posture: "Disrupted", metric: "Aurora down to 52° · Northern Europe and Northern US" },
-          surface: { posture: "Advisory", metric: "Regional utility voltage correction advisories" },
+        statuses: {
+          geo: "Disrupted",
+          leo: "Disrupted",
+          upperAtmo: "Disrupted",
+          surface: "Advisory",
         },
         bullets: {
-          skywatchers: "Vivid green and crimson displays reach 52° across Northern Europe, New York, and Seattle.",
-          gpsRadio: "Intermittent single-frequency GPS lock dropouts and low-frequency navigation glitches.",
-          satellitesAviation: "Elevated low-orbit atmospheric drag and spacecraft surface charging cautions.",
-          power: "Regional utilities issue voltage correction advisories across long high-voltage lines.",
+          auroras: "Vivid displays reach 52° across Northern Europe and Seattle.",
+          gpsRadio: "Intermittent GPS accuracy drops and polar radio glitches.",
+          satellites: "Elevated orbital drag and surface charging advisories issued.",
+          power: "Regional utilities apply voltage corrections on long lines.",
         },
       },
       4: {
@@ -210,18 +138,17 @@ const NOAA_SCALES: Record<NoaaScaleKind, ScaleCatalog> = {
         name: "Severe Geomagnetic Storm",
         threshold: "Kp 8 to 8+",
         frequency: "~100 days per 11-year cycle",
-        altitudeTitle: "Bow shock nears GEO altitude · Mid-latitude auroras",
-        layers: {
-          geo: { posture: "Severe", metric: "Shield ~6.7 Re · Grazing 6.6 Re GEO ring" },
-          leo: { posture: "Disrupted", metric: "Frequent orientation upsets and drag spikes" },
-          upperAtmo: { posture: "Severe", metric: "Aurora down to 46° · France and Northern US states" },
-          surface: { posture: "Disrupted", metric: "Widespread voltage alarms and relay trips" },
+        statuses: {
+          geo: "Severe",
+          leo: "Disrupted",
+          upperAtmo: "Severe",
+          surface: "Disrupted",
         },
         bullets: {
-          skywatchers: "Auroral curtains push south to 46° across France, northern US states, and Hokkaido.",
-          gpsRadio: "GNSS positioning accuracy degrades for hours with sporadic HF blackouts along polar lanes.",
-          satellitesAviation: "Increased spacecraft orientation upsets and polar aviation HF radio diversions.",
-          power: "Widespread voltage alarms; protective relays may trip on vulnerable transmission lines.",
+          auroras: "Bright skies drop to 46° across France and Northern US.",
+          gpsRadio: "Hours of degraded GPS lock and sporadic polar radio blackouts.",
+          satellites: "Surface charging causes attitude upsets and drag spikes.",
+          power: "Widespread voltage alarms and possible protective relay trips.",
         },
       },
       5: {
@@ -230,18 +157,17 @@ const NOAA_SCALES: Record<NoaaScaleKind, ScaleCatalog> = {
         name: "Extreme Geomagnetic Storm",
         threshold: "Kp 9",
         frequency: "~4 days per 11-year cycle",
-        altitudeTitle: "Dayside shield compressed inside GEO · Global grid alert",
-        layers: {
-          geo: { posture: "Severe", metric: "Shield ~6.0 Re · Compressed inside 6.6 Re GEO orbit" },
-          leo: { posture: "Severe", metric: "Severe surface charging and major LEO orbit drag" },
-          upperAtmo: { posture: "Severe", metric: "Aurora down to 40° · Central US and Southern Europe" },
-          surface: { posture: "Severe", metric: "Strong geomagnetically induced transformer currents" },
+        statuses: {
+          geo: "Severe",
+          leo: "Severe",
+          upperAtmo: "Severe",
+          surface: "Severe",
         },
         bullets: {
-          skywatchers: "Rare crimson displays expand toward 40° across Central US, Southern Europe, and Japan.",
-          gpsRadio: "Satellite navigation degraded for hours to days alongside full HF polar radio blackout.",
-          satellitesAviation: "Heavy satellite surface charging, star-tracker noise, and major LEO orbit drag anomalies.",
-          power: "Sustained geomagnetically induced currents can stress or trip grid transformers without intervention.",
+          auroras: "Vivid crimson and green skies visible down to 40° latitude.",
+          gpsRadio: "Hours of GPS lock loss and widespread HF radio blackout.",
+          satellites: "Heavy orbital drag, surface charging, and tracking drift.",
+          power: "Widespread voltage alarms and high-voltage transformer risk.",
         },
       },
     },
@@ -257,18 +183,17 @@ const NOAA_SCALES: Record<NoaaScaleKind, ScaleCatalog> = {
         name: "Minor Radio Blackout",
         threshold: "M1 (10⁻⁵ W per m²)",
         frequency: "~2,000 events per 11-year cycle",
-        altitudeTitle: "Sunlit D-layer briefly absorbs weak HF signals",
-        layers: {
-          geo: { posture: "Nominal", metric: "No orbital impact from soft X-ray burst" },
-          leo: { posture: "Nominal", metric: "Nominal spacecraft telemetry and ISS operations" },
-          upperAtmo: { posture: "Advisory", metric: "Brief subsolar daylight HF fade · M1 onset" },
-          surface: { posture: "Nominal", metric: "Zero effect on ground power grids or skies" },
+        statuses: {
+          geo: "Nominal",
+          leo: "Nominal",
+          upperAtmo: "Advisory",
+          surface: "Nominal",
         },
         bullets: {
-          skywatchers: "Completely invisible to the naked eye; nightside skies and consumer cellular remain normal.",
-          gpsRadio: "Brief weak degradation of sunlit HF radio near the subsolar noon point.",
-          satellitesAviation: "Momentary low-frequency coastal and oceanic navigation fade on daylight paths.",
-          power: "No ground electrical current impact from X-ray flare emission alone.",
+          auroras: "Invisible from Earth; flare X-rays cause no aurora.",
+          gpsRadio: "Brief high-frequency radio fade on the sunlit side.",
+          satellites: "Spacecraft operations and low-orbit passes stay normal.",
+          power: "Zero effect on ground power lines or transformers.",
         },
       },
       2: {
@@ -277,18 +202,17 @@ const NOAA_SCALES: Record<NoaaScaleKind, ScaleCatalog> = {
         name: "Moderate Radio Blackout",
         threshold: "M5 (5×10⁻⁵ W per m²)",
         frequency: "~350 events per 11-year cycle",
-        altitudeTitle: "Regional sunlit HF radio attenuation for 10+ minutes",
-        layers: {
-          geo: { posture: "Nominal", metric: "Communications links at GEO operate normally" },
-          leo: { posture: "Nominal", metric: "Nominal sunlit LEO satellite passes" },
-          upperAtmo: { posture: "Advisory", metric: "Regional sunlit HF attenuation for ~10 minutes" },
-          surface: { posture: "Nominal", metric: "No ground electrical infrastructure impact" },
+        statuses: {
+          geo: "Nominal",
+          leo: "Nominal",
+          upperAtmo: "Advisory",
+          surface: "Nominal",
         },
         bullets: {
-          skywatchers: "Observed only in extreme-ultraviolet solar telescopes rather than ground night skies.",
-          gpsRadio: "Limited sunlit-hemisphere HF blackout lasting tens of minutes across daylight regions.",
-          satellitesAviation: "Transoceanic daylight flights transition HF coordination onto satellite datalink backups.",
-          power: "No direct effect on power transmission grids.",
+          auroras: "Seen only in space telescopes, not ground night skies.",
+          gpsRadio: "Ten-minute regional HF radio blackout across daylight zones.",
+          satellites: "Daylight flights switch briefly to satellite datalink backup.",
+          power: "Zero electrical impact from flare radiation alone.",
         },
       },
       3: {
@@ -297,18 +221,17 @@ const NOAA_SCALES: Record<NoaaScaleKind, ScaleCatalog> = {
         name: "Strong Radio Blackout",
         threshold: "X1 (10⁻⁴ W per m²)",
         frequency: "~175 events per 11-year cycle",
-        altitudeTitle: "Wide sunlit D-layer absorption lasting ~1 hour",
-        layers: {
-          geo: { posture: "Nominal", metric: "Monitoring sunlit solar sensor background levels" },
-          leo: { posture: "Nominal", metric: "Normal ISS and LEO cabin shielding" },
-          upperAtmo: { posture: "Disrupted", metric: "Sunlit HF radio fade for ~1 hour · X1 flare" },
-          surface: { posture: "Nominal", metric: "Power grids unaffected unless a CME follows" },
+        statuses: {
+          geo: "Nominal",
+          leo: "Nominal",
+          upperAtmo: "Disrupted",
+          surface: "Nominal",
         },
         bullets: {
-          skywatchers: "Often signals an active sunspot group capable of launching an Earth-directed CME days later.",
-          gpsRadio: "Wide sunlit-side HF radio blackout lasting ~1 hour with low-frequency navigation fades.",
-          satellitesAviation: "Air-traffic dispatch centers lose primary sunlit HF voice links over oceanic tracks.",
-          power: "No direct grid impact unless followed days later by a CME geomagnetic impact.",
+          auroras: "Marks an active sunspot that may launch a later CME.",
+          gpsRadio: "Wide sunlit HF radio blackout lasting roughly one hour.",
+          satellites: "Air traffic loses sunlit oceanic HF voice links temporarily.",
+          power: "Grids stay steady unless an Earth-bound CME follows.",
         },
       },
       4: {
@@ -317,18 +240,17 @@ const NOAA_SCALES: Record<NoaaScaleKind, ScaleCatalog> = {
         name: "Severe Radio Blackout",
         threshold: "X10 (10⁻³ W per m²)",
         frequency: "~8 events per 11-year cycle",
-        altitudeTitle: "Broad daylight hemisphere HF outage for 1 to 2 hours",
-        layers: {
-          geo: { posture: "Advisory", metric: "Sunlit optical sensor thermal loading elevated" },
-          leo: { posture: "Advisory", metric: "Elevated extreme-UV upper atmospheric heating" },
-          upperAtmo: { posture: "Severe", metric: "Broad daylight HF outage for 1 to 2 hours · X10" },
-          surface: { posture: "Nominal", metric: "No direct ground electrical currents" },
+        statuses: {
+          geo: "Advisory",
+          leo: "Advisory",
+          upperAtmo: "Severe",
+          surface: "Nominal",
         },
         bullets: {
-          skywatchers: "Major flare eruption imaged across solar observatories worldwide.",
-          gpsRadio: "One to two hour broad daylight HF radio outage plus sunlit GNSS phase scintillation.",
-          satellitesAviation: "Extended commercial airline HF loss across sunlit continents and solar sensor heating.",
-          power: "No direct effect on electrical transmission infrastructure.",
+          auroras: "Major solar flash with heightened multi-day storm watch.",
+          gpsRadio: "One to two hour daylight HF blackout and GPS scintillation.",
+          satellites: "Extended airline radio loss across sunlit ocean corridors.",
+          power: "No direct ground electrical currents from X-ray burst.",
         },
       },
       5: {
@@ -337,18 +259,17 @@ const NOAA_SCALES: Record<NoaaScaleKind, ScaleCatalog> = {
         name: "Extreme Radio Blackout",
         threshold: "X20+ (≥2×10⁻³ W per m²)",
         frequency: "Under 1 event per 11-year cycle",
-        altitudeTitle: "Total sunlit hemisphere HF radio blackout",
-        layers: {
-          geo: { posture: "Advisory", metric: "Optical trackers manage intense sunlit X-ray flux" },
-          leo: { posture: "Advisory", metric: "Noticeable thermospheric UV expansion in LEO" },
-          upperAtmo: { posture: "Severe", metric: "Complete sunlit hemisphere HF blackout · Multi-hour" },
-          surface: { posture: "Nominal", metric: "Grid watch shifts toward potential follow-on CME" },
+        statuses: {
+          geo: "Advisory",
+          leo: "Advisory",
+          upperAtmo: "Severe",
+          surface: "Nominal",
         },
         bullets: {
-          skywatchers: "Historic super-flare class strongly correlated with fast full-halo CME eruptions.",
-          gpsRadio: "Complete HF radio blackout spanning the entire sunlit Earth hemisphere for hours.",
-          satellitesAviation: "Severe oceanic aviation and maritime radio outage with elevated follow-on proton watch.",
-          power: "No direct grid currents from X-rays alone, though multi-day CME watch escalates.",
+          auroras: "Rare super-flare strongly linked with fast Earth-bound CMEs.",
+          gpsRadio: "Complete HF radio blackout spanning the entire sunlit Earth.",
+          satellites: "Hours of sunlit aviation radio outage and sensor heating.",
+          power: "Safe from X-rays directly, while multi-day CME watch rises.",
         },
       },
     },
@@ -364,18 +285,17 @@ const NOAA_SCALES: Record<NoaaScaleKind, ScaleCatalog> = {
         name: "Minor Radiation Storm",
         threshold: "10¹ pfu (10 pfu)",
         frequency: "~50 events per 11-year cycle",
-        altitudeTitle: "Subtle polar-cap proton drizzle above 10 MeV",
-        layers: {
-          geo: { posture: "Advisory", metric: "10 pfu flux · Light proton noise at GEO" },
-          leo: { posture: "Nominal", metric: "Standard ISS crew shielding and LEO schedules" },
-          upperAtmo: { posture: "Advisory", metric: "Minor high-latitude polar cap HF attenuation" },
-          surface: { posture: "Nominal", metric: "Fully absorbed by lower atmosphere at 0 km" },
+        statuses: {
+          geo: "Advisory",
+          leo: "Nominal",
+          upperAtmo: "Advisory",
+          surface: "Nominal",
         },
         bullets: {
-          skywatchers: "Completely absorbed high in the upper atmosphere; ground surface radiation stays unchanged.",
-          gpsRadio: "Subtle localized HF radio attenuation inside the high-latitude polar cap.",
-          satellitesAviation: "Normal ISS astronaut schedules and standard polar airline routes.",
-          power: "No impact on terrestrial power grids.",
+          auroras: "Blocked completely by air above; ground radiation stays normal.",
+          gpsRadio: "Tiny high-frequency radio fade near Earth's magnetic poles.",
+          satellites: "Normal astronaut schedules and routine polar flight lanes.",
+          power: "Zero effect on ground electrical equipment.",
         },
       },
       2: {
@@ -384,18 +304,17 @@ const NOAA_SCALES: Record<NoaaScaleKind, ScaleCatalog> = {
         name: "Moderate Radiation Storm",
         threshold: "10² pfu (100 pfu)",
         frequency: "~25 events per 11-year cycle",
-        altitudeTitle: "Polar cap ionization and infrequent LEO bit flips",
-        layers: {
-          geo: { posture: "Advisory", metric: "100 pfu flux · Single-event upsets increase" },
-          leo: { posture: "Advisory", metric: "Occasional memory upsets inside polar LEO passes" },
-          upperAtmo: { posture: "Advisory", metric: "Small HF fading along high-latitude air routes" },
-          surface: { posture: "Nominal", metric: "Surface protected completely by dense air column" },
+        statuses: {
+          geo: "Advisory",
+          leo: "Advisory",
+          upperAtmo: "Advisory",
+          surface: "Nominal",
         },
         bullets: {
-          skywatchers: "Shielded safely at sea level by Earth's dense lower atmosphere.",
-          gpsRadio: "Small HF skywave fading along high-latitude polar air routes.",
-          satellitesAviation: "Occasional single-event memory upsets in satellite electronics and minor solar-panel wear.",
-          power: "No impact on power grids.",
+          auroras: "Absorbed high overhead without changing sea-level radiation.",
+          gpsRadio: "Small high-frequency radio fades along polar air routes.",
+          satellites: "Occasional single-bit memory glitches in polar orbit electronics.",
+          power: "No impact on power grids anywhere.",
         },
       },
       3: {
@@ -404,18 +323,17 @@ const NOAA_SCALES: Record<NoaaScaleKind, ScaleCatalog> = {
         name: "Strong Radiation Storm",
         threshold: "10³ pfu (1,000 pfu)",
         frequency: "~10 events per 11-year cycle",
-        altitudeTitle: "1,000 pfu polar proton funnel · Spacewalk restrictions",
-        layers: {
-          geo: { posture: "Disrupted", metric: "1,000 pfu · Star-tracker noise and memory resets" },
-          leo: { posture: "Disrupted", metric: "ISS crew defers extravehicular spacewalks" },
-          upperAtmo: { posture: "Disrupted", metric: "1,000 pfu polar proton flux · Flight advisories" },
-          surface: { posture: "Nominal", metric: "Atmosphere blocks all solar protons at ground level" },
+        statuses: {
+          geo: "Disrupted",
+          leo: "Disrupted",
+          upperAtmo: "Disrupted",
+          surface: "Nominal",
         },
         bullets: {
-          skywatchers: "Astronauts defer extravehicular spacewalks and transition to shielded orbital modules.",
-          gpsRadio: "Degraded polar HF propagation and high-latitude navigation noise.",
-          satellitesAviation: "Spacecraft star-tracker streaks, memory bit flips, and polar aviation radiation advisories.",
-          power: "No impact on power grids.",
+          auroras: "Upper-atmosphere proton drizzle fades polar skywave links.",
+          gpsRadio: "Degraded polar HF radio and high-latitude navigation noise.",
+          satellites: "Spacewalks deferred; polar flights get radiation advisories.",
+          power: "Ground power systems remain unaffected.",
         },
       },
       4: {
@@ -424,18 +342,17 @@ const NOAA_SCALES: Record<NoaaScaleKind, ScaleCatalog> = {
         name: "Severe Radiation Storm",
         threshold: "10⁴ pfu (10,000 pfu)",
         frequency: "~3 events per 11-year cycle",
-        altitudeTitle: "10,000 pfu proton hazard · Polar flights rerouted south",
-        layers: {
-          geo: { posture: "Severe", metric: "10,000 pfu · Noticeable solar-array degradation" },
-          leo: { posture: "Severe", metric: "Heavy particle flux across unshielded polar LEO" },
-          upperAtmo: { posture: "Severe", metric: "Multi-day polar HF blackout · Flights rerouted" },
-          surface: { posture: "Nominal", metric: "Ground radiation levels remain within normal range" },
+        statuses: {
+          geo: "Severe",
+          leo: "Severe",
+          upperAtmo: "Severe",
+          surface: "Nominal",
         },
         bullets: {
-          skywatchers: "Crew exposure advisories tighten on high-altitude polar passenger flights.",
-          gpsRadio: "Multi-day blackout of HF communication across both north and south polar caps.",
-          satellitesAviation: "Noticeable solar-cell degradation and polar commercial flights routed lower in latitude.",
-          power: "No impact on power grids.",
+          auroras: "Dense polar proton storm safely shielded above Earth's surface.",
+          gpsRadio: "Multi-day HF radio blackout across north and south poles.",
+          satellites: "Minor solar-panel wear and polar airlines routed farther south.",
+          power: "Zero ground current risk to electrical grids.",
         },
       },
       5: {
@@ -444,18 +361,17 @@ const NOAA_SCALES: Record<NoaaScaleKind, ScaleCatalog> = {
         name: "Extreme Radiation Storm",
         threshold: "10⁵ pfu (100,000 pfu)",
         frequency: "Under 1 event per 11-year cycle",
-        altitudeTitle: "100,000 pfu extreme flux · Polar aviation grounded",
-        layers: {
-          geo: { posture: "Severe", metric: "100,000 pfu · Acute spacecraft computer hazards" },
-          leo: { posture: "Severe", metric: "Mandatory astronaut orbital storm sheltering" },
-          upperAtmo: { posture: "Severe", metric: "Multi-day total polar HF blackout · Polar suspended" },
-          surface: { posture: "Nominal", metric: "Safe at sea level beneath Earth's atmosphere" },
+        statuses: {
+          geo: "Severe",
+          leo: "Severe",
+          upperAtmo: "Severe",
+          surface: "Nominal",
         },
         bullets: {
-          skywatchers: "Orbital storm sheltering required; commercial polar flight corridors remain suspended.",
-          gpsRadio: "Complete polar cap HF blackout lasting several days across high latitudes.",
-          satellitesAviation: "Acute risk of permanent satellite sensor upsets, solar-array loss, and orbital computer resets.",
-          power: "No direct effect on terrestrial power grids.",
+          auroras: "Intense high-altitude flux safely stopped before reaching ground.",
+          gpsRadio: "Full polar HF radio blackout lasting several days.",
+          satellites: "Astronauts shelter inside station; polar flights suspended.",
+          power: "No direct impact on power distribution networks.",
         },
       },
     },
@@ -563,9 +479,9 @@ export default function NoaaScalesExplorer() {
   const accent = LEVEL_ACCENTS[level];
 
   const impactRows = [
-    { label: "Skywatchers and Auroras", copy: tier.bullets.skywatchers },
+    { label: "Auroras", copy: tier.bullets.auroras },
     { label: "GPS and Radio", copy: tier.bullets.gpsRadio },
-    { label: "Satellites and Aviation", copy: tier.bullets.satellitesAviation },
+    { label: "Satellites", copy: tier.bullets.satellites },
     { label: "Power Grids", copy: tier.bullets.power },
   ];
 
@@ -585,14 +501,14 @@ export default function NoaaScalesExplorer() {
               Measuring the Threat: NOAA Scales
             </h2>
             <p className="mt-1.5 text-xs text-slate-400 sm:text-sm">
-              Every solar storm is graded from 1 to 5 across geomagnetic, radio, and radiation impact layers.
+              Each event is graded from 1 to 5 across three official international scales.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-slate-300 tabular-nums">
             <span
               className={`h-2 w-2 rounded-full ${
-                live.reachable ? "bg-emerald-400 animate-pulse" : "bg-slate-600"
+                live.reachable ? "animate-pulse bg-emerald-400" : "bg-slate-600"
               }`}
             />
             <span className={live.reachable ? "text-emerald-300" : "text-slate-400"}>
@@ -664,99 +580,17 @@ export default function NoaaScalesExplorer() {
         </div>
 
         {/* Asymmetric 12-Col Body */}
-        <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
-          {/* Left 5 Cols: Interactive Space-to-Ground Altitude Layer Stack */}
-          <div className="relative lg:col-span-5">
-            <div className="mb-3 flex items-baseline justify-between gap-2 font-mono text-[11px] text-slate-400">
-              <span className="tracking-wider uppercase">
-                Altitude Impact Stack
-              </span>
-              <span className={accent.text}>{tier.threshold}</span>
-            </div>
-
-            <div className="relative overflow-hidden border-y border-white/10 bg-[#05070B]/70">
-              {/* Subtle atmospheric horizon arc SVG at the bottom surface edge */}
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 400 320"
-                preserveAspectRatio="none"
-                className="pointer-events-none absolute inset-0 h-full w-full opacity-45"
-              >
-                <defs>
-                  <linearGradient id="altRule" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="rgba(56,189,248,0.22)" />
-                    <stop offset="65%" stopColor="rgba(251,191,36,0.18)" />
-                    <stop offset="100%" stopColor="rgba(16,185,129,0.25)" />
-                  </linearGradient>
-                </defs>
-                <line
-                  x1="18"
-                  y1="14"
-                  x2="18"
-                  y2="306"
-                  stroke="url(#altRule)"
-                  strokeWidth="1.2"
-                  strokeDasharray="3 3"
-                />
-                <path
-                  d="M 0 308 Q 200 288 400 308"
-                  fill="none"
-                  stroke="rgba(56,189,248,0.25)"
-                  strokeWidth="1"
-                />
-              </svg>
-
-              <div className="relative divide-y divide-white/10 pl-7">
-                {ALTITUDE_BANDS.map((band) => {
-                  const state = tier.layers[band.key];
-                  const style = POSTURE_STYLES[state.posture];
-                  return (
-                    <div
-                      key={band.key}
-                      className={`relative px-4 py-4 transition-colors duration-300 ${style.bgTint}`}
-                    >
-                      {/* Vertical altitude ruler node + active indicator bar */}
-                      <span
-                        aria-hidden="true"
-                        className={`absolute top-6 -left-[13px] h-2.5 w-2.5 rounded-full ring-4 ring-[#05070B] ${style.dot}`}
-                      />
-                      <span
-                        aria-hidden="true"
-                        className={`absolute inset-y-0 left-0 w-0.5 ${style.bar}`}
-                      />
-
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <div className="text-xs font-semibold text-white sm:text-sm">
-                          {band.name}
-                        </div>
-                        <div className="flex items-center gap-2 font-mono text-[10px]">
-                          <span className="text-slate-400">{band.alt}</span>
-                          <span className="text-slate-600">·</span>
-                          <span className={`font-semibold uppercase ${style.text}`}>
-                            {state.posture}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="mt-0.5 text-[11px] text-slate-400">
-                        {band.role}
-                      </div>
-
-                      <div className={`mt-2 font-mono text-xs ${style.text}`}>
-                        {state.metric}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            <p className="mt-3 font-mono text-[11px] text-slate-400">
-              {tier.altitudeTitle}
-            </p>
+        <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">
+          {/* Left 5 Cols: Realistic Space-to-Earth Atmospheric Cross-Section Canvas */}
+          <div className="lg:col-span-5">
+            <AltitudeAtmosphereCanvas
+              scale={scale}
+              level={level}
+              statuses={tier.statuses}
+            />
           </div>
 
-          {/* Right 7 Cols: Clean Plain-English Hairline Breakdown */}
+          {/* Right 7 Cols: Concise Plain-English Hairline Breakdown */}
           <div className="space-y-6 lg:col-span-7">
             <div className="space-y-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -793,17 +627,17 @@ export default function NoaaScalesExplorer() {
               </div>
             </div>
 
-            {/* 4 Open Hairline-Divided Impact Rows (Zero Nested Boxes) */}
+            {/* 4 Hairline-Divided 1-Line Impact Rows */}
             <div className="divide-y divide-white/10 border-y border-white/10">
               {impactRows.map((row) => (
                 <div
                   key={row.label}
-                  className="grid grid-cols-1 gap-2 py-4 sm:grid-cols-12 sm:items-baseline sm:gap-6"
+                  className="grid grid-cols-1 gap-1.5 py-4 sm:grid-cols-12 sm:items-baseline sm:gap-6"
                 >
-                  <div className="font-mono text-[11px] font-semibold tracking-wider text-sky-300 uppercase sm:col-span-4">
+                  <div className="font-mono text-[11px] font-semibold tracking-wider text-sky-300 uppercase sm:col-span-3">
                     {row.label}
                   </div>
-                  <p className="text-xs leading-relaxed text-slate-200 sm:col-span-8 sm:text-sm">
+                  <p className="text-xs leading-relaxed text-slate-200 sm:col-span-9 sm:text-sm">
                     {row.copy}
                   </p>
                 </div>
