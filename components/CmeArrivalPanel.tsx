@@ -245,7 +245,7 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
   const visibleEvents = showAllEvents ? sortedEvents : sortedEvents.slice(0, 4);
 
   const kpSeverityLabel =
-    earthDirectedCount === 0
+    inTransitCount === 0 || earthDirectedCount === 0 || maxKp72h <= 0
       ? "Quiet (<G1)"
       : maxKp72h.toFixed(2);
 
@@ -525,7 +525,7 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
               </span>
             </div>
             <p className="mt-0.5 text-[10px] text-slate-500">
-              {earthDirectedCount > 0
+              {inTransitCount > 0 && earthDirectedCount > 0 && maxKp72h > 0
                 ? "Expected impact peak Kp (Tier-2 calibrated)"
                 : "Peak Kp forecast inactive while corridor clear"}
             </p>

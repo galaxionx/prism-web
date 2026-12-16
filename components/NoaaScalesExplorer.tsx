@@ -490,7 +490,7 @@ export default function NoaaScalesExplorer() {
       id="noaa-scales"
       className="relative scroll-mt-24 border-t border-white/10 bg-[#070A12]/65"
     >
-      <div className="mx-auto max-w-[1320px] px-5 py-20 sm:px-8 lg:py-24">
+      <div className="mx-auto max-w-[1320px] px-4 py-12 md:px-8 md:py-20 lg:py-24">
         {/* Open Editorial Header */}
         <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-6 lg:flex-row lg:items-end">
           <div>
@@ -524,14 +524,16 @@ export default function NoaaScalesExplorer() {
         </div>
 
         {/* Clean Segmented Controls Row */}
-        <div className="flex flex-col justify-between gap-4 border-b border-white/10 py-5 lg:flex-row lg:items-center">
+        <div className="flex flex-col justify-between gap-3.5 border-b border-white/10 py-4 md:gap-4 md:py-5 lg:flex-row lg:items-center">
           <div
             role="tablist"
             aria-label="NOAA scale categories"
-            className="flex flex-wrap items-center gap-6"
+            className="grid grid-cols-3 gap-2 md:flex md:flex-wrap md:items-center md:gap-6"
           >
             {(["G", "R", "S"] as NoaaScaleKind[]).map((k) => {
               const active = scale === k;
+              const mobileShort =
+                k === "G" ? "G · Storm" : k === "R" ? "R · Radio" : "S · Proton";
               return (
                 <button
                   key={k}
@@ -539,13 +541,14 @@ export default function NoaaScalesExplorer() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setScale(k)}
-                  className={`cursor-pointer border-b-2 pb-1.5 text-xs font-medium transition sm:text-sm ${
+                  className={`cursor-pointer border-b-2 pb-1.5 text-center text-xs font-medium transition md:text-left md:text-sm ${
                     active
                       ? "border-amber-400 text-white"
                       : "border-transparent text-slate-400 hover:text-slate-200"
                   }`}
                 >
-                  {NOAA_SCALES[k].tabLabel}
+                  <span className="md:hidden">{mobileShort}</span>
+                  <span className="hidden md:inline">{NOAA_SCALES[k].tabLabel}</span>
                 </button>
               );
             })}
@@ -554,7 +557,7 @@ export default function NoaaScalesExplorer() {
           <div
             role="group"
             aria-label="Severity level 1 to 5"
-            className="flex flex-wrap items-center gap-1.5"
+            className="grid grid-cols-5 gap-1.5 md:flex md:flex-wrap md:items-center"
           >
             {([1, 2, 3, 4, 5] as NoaaScaleLevel[]).map((lvl) => {
               const active = level === lvl;
@@ -565,14 +568,20 @@ export default function NoaaScalesExplorer() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setLevel(lvl)}
-                  className={`cursor-pointer rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition ${
+                  className={`cursor-pointer rounded-lg border px-1.5 py-2 text-center font-mono text-xs font-semibold transition md:px-3 md:py-1.5 ${
                     active
                       ? LEVEL_ACCENTS[lvl].activeStep
                       : "border-white/10 bg-transparent text-slate-400 hover:border-white/25 hover:text-white"
                   }`}
                 >
-                  {scale}
-                  {lvl} · {shortLbl}
+                  <span className="md:hidden">
+                    {scale}
+                    {lvl}
+                  </span>
+                  <span className="hidden md:inline">
+                    {scale}
+                    {lvl} · {shortLbl}
+                  </span>
                 </button>
               );
             })}
@@ -580,7 +589,7 @@ export default function NoaaScalesExplorer() {
         </div>
 
         {/* Asymmetric 12-Col Body */}
-        <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">
+        <div className="mt-6 grid grid-cols-1 gap-6 md:mt-10 md:gap-10 lg:grid-cols-12 lg:items-center">
           {/* Left 5 Cols: Realistic Space-to-Earth Atmospheric Cross-Section Canvas */}
           <div className="lg:col-span-5">
             <AltitudeAtmosphereCanvas

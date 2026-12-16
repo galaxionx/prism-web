@@ -512,6 +512,7 @@ export default function SolarWindWarning3D({
     if (!controls || !canvasEl) return;
     const locked = isMobileOrCoarse && !touchOrbitEnabled;
     controls.enabled = !locked;
+    controls.enableZoom = isMobileOrCoarse ? touchOrbitEnabled : false;
     canvasEl.style.touchAction = locked ? "pan-y" : "none";
   }, [isMobileOrCoarse, touchOrbitEnabled]);
 
@@ -525,11 +526,10 @@ export default function SolarWindWarning3D({
       w < 768 ||
       window.matchMedia("(max-width: 767px)").matches ||
       window.matchMedia("(pointer: coarse)").matches;
-    const useBloom = !initialMobile;
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(
-      w < h ? 54 : 40,
+      w < 768 ? 50 : 40,
       w / h,
       0.1,
       180
@@ -543,10 +543,10 @@ export default function SolarWindWarning3D({
     });
     renderer.setSize(w, h);
     renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio || 1, initialMobile ? 1.5 : 2)
+      Math.min(window.devicePixelRatio || 1, initialMobile ? 1.25 : 2)
     );
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = initialMobile ? 1.12 : 1.05;
+    renderer.toneMappingExposure = initialMobile ? 1.14 : 1.05;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
     canvasElRef.current = renderer.domElement;
@@ -555,7 +555,7 @@ export default function SolarWindWarning3D({
     controlsRef.current = controls;
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
-    controls.enableZoom = false;
+    controls.enableZoom = initialMobile ? touchOrbitRef.current : false;
     controls.enablePan = false;
     controls.target.set(0.2, 0.0, 0.0);
     const lockTouchNow = initialMobile && !touchOrbitRef.current;
@@ -565,14 +565,20 @@ export default function SolarWindWarning3D({
     const onStart = () => setInteracted(true);
     controls.addEventListener("start", onStart);
 
-    const composer = useBloom ? new EffectComposer(renderer) : null;
-    if (composer) {
-      composer.addPass(new RenderPass(scene, camera));
-      composer.addPass(
-        new UnrealBloomPass(new THREE.Vector2(w, h), 0.56, 0.62, 0.9)
-      );
-      composer.addPass(new OutputPass());
-    }
+    // Lightweight half-res bloom on mobile (DPR <= 1.25) so solar bloom stays radiant without heavy GPU cost
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloomRes = initialMobile
+      ? new THREE.Vector2(Math.max(1, Math.floor(w * 0.5)), Math.max(1, Math.floor(h * 0.5)))
+      : new THREE.Vector2(w, h);
+    const bloomPass = new UnrealBloomPass(
+      bloomRes,
+      initialMobile ? 0.62 : 0.56,
+      0.62,
+      initialMobile ? 0.86 : 0.9
+    );
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
 
     const disposables: Array<{ dispose: () => void }> = [];
 
@@ -1290,17 +1296,22 @@ export default function SolarWindWarning3D({
     const onResize = () => {
       const nw = container.clientWidth || window.innerWidth;
       const nh = container.clientHeight || window.innerHeight;
-      const nextFov = nw < nh ? 54 : 40;
+      const nextFov = nw < 768 ? 50 : 40;
       if (camera.fov !== nextFov) {
         camera.fov = nextFov;
       }
       camera.aspect = nw / nh;
       camera.updateProjectionMatrix();
+      const mob = nw < 768 || window.matchMedia("(pointer: coarse)").matches;
       renderer.setPixelRatio(
-        Math.min(window.devicePixelRatio || 1, nw < 768 ? 1.5 : 2)
+        Math.min(window.devicePixelRatio || 1, mob ? 1.25 : 2)
       );
       renderer.setSize(nw, nh);
-      composer?.setSize(nw, nh);
+      composer.setSize(nw, nh);
+      bloomPass.resolution.set(
+        mob ? Math.max(1, Math.floor(nw * 0.5)) : nw,
+        mob ? Math.max(1, Math.floor(nh * 0.5)) : nh
+      );
     };
     const resizeObs = new ResizeObserver(onResize);
     resizeObs.observe(container);
@@ -1319,7 +1330,7 @@ export default function SolarWindWarning3D({
     const goalOffset = new THREE.Vector3(0.0, 1.95, 8.8);
 
     const sunLabelAnchor = new THREE.Vector3(-4.6, -1.48, 0);
-    const l1LabelAnchor = new THREE.Vector3(1.55, -0.78, 0);
+    const l1LabelAnchor = new THREE.Vector3(1.55, w < 768 ? 0.72 : -0.78, 0);
     const earthLabelAnchor = new THREE.Vector3(4.15, -1.05, 0);
     const projVec = new THREE.Vector3();
     const sepVec = new THREE.Vector3();
@@ -1337,7 +1348,7 @@ export default function SolarWindWarning3D({
         return;
       }
       const rawX = (projVec.x * 0.5 + 0.5) * vw;
-      const x = vw < 768 ? Math.max(82, Math.min(vw - 82, rawX)) : rawX;
+      const x = vw < 768 ? Math.max(38, Math.min(vw - 38, rawX)) : rawX;
       const y = (-projVec.y * 0.5 + 0.5) * vh;
       el.style.opacity = "1";
       el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, 0)`;
@@ -1574,7 +1585,7 @@ export default function SolarWindWarning3D({
       // Camera Focus Transitions
       const vwNow = container.clientWidth || window.innerWidth;
       const vhNow = container.clientHeight || window.innerHeight;
-      const isPortrait = vwNow < vhNow;
+      const isMobileFrame = vwNow < 768 || vwNow < vhNow;
 
       if (
         curFocus !== lastFocus ||
@@ -1587,28 +1598,29 @@ export default function SolarWindWarning3D({
         gliding = true;
       }
 
-      if (isPortrait) {
+      if (isMobileFrame) {
         if (curFocus === "sun" || (curFocus === "corridor" && curMode === "flare")) {
-          goalTarget.set(-2.9, -0.25, 0);
-          goalOffset.set(0.85, 1.05, 6.4 / zoomRef.current);
+          goalTarget.set(-3.1, 0.0, 0);
+          goalOffset.set(0.45, 0.9, 6.2 / zoomRef.current);
         } else if (curFocus === "l1") {
-          goalTarget.set(1.75, -0.22, 0);
-          goalOffset.set(-0.35, 1.15, 4.1 / zoomRef.current);
+          goalTarget.set(1.75, 0.0, 0);
+          goalOffset.set(-0.35, 1.0, 4.2 / zoomRef.current);
         } else if (
           curFocus === "earth" ||
           (curFocus === "corridor" && curMode === "g5")
         ) {
-          goalTarget.set(3.85, -0.28, 0);
-          goalOffset.set(-0.75, 1.05, 3.85 / zoomRef.current);
+          goalTarget.set(3.9, 0.0, 0);
+          goalOffset.set(-0.7, 0.9, 3.8 / zoomRef.current);
         } else if (curMode === "sep") {
-          goalTarget.set(0.65, -0.32, 0.3);
-          goalOffset.set(1.5, 3.8, 13.2 / zoomRef.current);
+          goalTarget.set(0.25, 0.0, 0.25);
+          goalOffset.set(0.3, 3.0, 12.8 / zoomRef.current);
         } else if (curMode === "cme") {
-          goalTarget.set(1.25, -0.28, 0);
-          goalOffset.set(-1.1, 3.1, 10.8 / zoomRef.current);
+          goalTarget.set(0.75, 0.0, 0);
+          goalOffset.set(-0.5, 2.4, 11.4 / zoomRef.current);
         } else {
-          goalTarget.set(-0.2, -0.35, 0);
-          goalOffset.set(2.2, 4.9, 17.5 / zoomRef.current);
+          // Fit full Sun + corona (-6.0), L1 (+1.55), and Earth magnetosphere (+5.6) cleanly across 360-412px
+          goalTarget.set(-0.2, 0.0, 0);
+          goalOffset.set(0.0, 2.2, 15.6 / zoomRef.current);
         }
       } else if (curFocus === "corridor") {
         goalTarget.set(-0.15, 0, 0);
@@ -1633,11 +1645,7 @@ export default function SolarWindWarning3D({
       }
 
       controls.update();
-      if (composer) {
-        composer.render();
-      } else {
-        renderer.render(scene, camera);
-      }
+      composer.render();
 
       const vw = container.clientWidth;
       const vh = container.clientHeight;
@@ -1681,7 +1689,7 @@ export default function SolarWindWarning3D({
       controls.dispose();
       controlsRef.current = null;
       canvasElRef.current = null;
-      composer?.dispose();
+      composer.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
@@ -1715,34 +1723,37 @@ export default function SolarWindWarning3D({
         }`}
       />
 
-      {/* Interactive 3D-Projected Telemetry Callouts */}
+      {/* Interactive 3D-Projected Telemetry Callouts (Shortened on Mobile to Prevent Collisions) */}
       <button
         ref={sunLabelRef}
         type="button"
         onClick={() => onChangeFocus?.("sun")}
-        className="absolute top-0 left-0 z-10 cursor-pointer font-mono text-[10px] tracking-widest text-amber-200/80 uppercase transition hover:text-amber-200"
+        className="absolute top-0 left-0 z-10 cursor-pointer font-mono text-[10px] tracking-widest text-amber-200/85 uppercase transition hover:text-amber-200"
       >
-        Sun Corona · Source
+        <span className="md:hidden">Sun</span>
+        <span className="hidden md:inline">Sun Corona · Source</span>
       </button>
       <button
         ref={l1LabelRef}
         type="button"
         onClick={() => onChangeFocus?.("l1")}
-        className="absolute top-0 left-0 z-10 cursor-pointer font-mono text-[10px] tracking-widest text-sky-300/85 uppercase transition hover:text-sky-200"
+        className="absolute top-0 left-0 z-10 cursor-pointer font-mono text-[10px] tracking-widest text-sky-300/90 uppercase transition hover:text-sky-200"
       >
-        L1 Buoy · 1.5M km
+        <span className="md:hidden">L1</span>
+        <span className="hidden md:inline">L1 Buoy · 1.5M km</span>
       </button>
       <button
         ref={earthLabelRef}
         type="button"
         onClick={() => onChangeFocus?.("earth")}
-        className="absolute top-0 left-0 z-10 cursor-pointer font-mono text-[10px] tracking-widest text-slate-300/85 uppercase transition hover:text-white"
+        className="absolute top-0 left-0 z-10 cursor-pointer font-mono text-[10px] tracking-widest text-slate-300/90 uppercase transition hover:text-white"
       >
-        Earth Magnetosphere
+        <span className="md:hidden">Earth</span>
+        <span className="hidden md:inline">Earth Magnetosphere</span>
       </button>
 
       {/* Camera Zoom Controls */}
-      <div className="absolute top-16 right-3 z-30 flex items-center gap-1.5 md:top-auto md:right-6 md:bottom-32">
+      <div className="absolute top-3 right-3 z-30 flex items-center gap-1.5 md:top-auto md:right-6 md:bottom-32">
         {isMobileOrCoarse && (
           <button
             type="button"
@@ -1751,7 +1762,7 @@ export default function SolarWindWarning3D({
             className={`ops-inset inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition md:hidden ${
               touchOrbitEnabled
                 ? "border-amber-400/55 bg-amber-500/20 text-amber-100"
-                : "text-slate-200 hover:text-white"
+                : "bg-slate-950/75 text-slate-200 hover:text-white"
             }`}
           >
             {touchOrbitEnabled ? (
@@ -1771,7 +1782,7 @@ export default function SolarWindWarning3D({
           type="button"
           onClick={() => adjustZoom(1.22)}
           aria-label="Zoom in 3D simulation"
-          className="ops-inset cursor-pointer rounded-lg p-1.5 text-slate-300 transition hover:text-white"
+          className="ops-inset hidden cursor-pointer rounded-lg p-1.5 text-slate-300 transition hover:text-white md:inline-flex"
           title="Zoom in"
         >
           <ZoomIn className="h-3.5 w-3.5" />
@@ -1780,7 +1791,7 @@ export default function SolarWindWarning3D({
           type="button"
           onClick={() => adjustZoom(0.82)}
           aria-label="Zoom out 3D simulation"
-          className="ops-inset cursor-pointer rounded-lg p-1.5 text-slate-300 transition hover:text-white"
+          className="ops-inset hidden cursor-pointer rounded-lg p-1.5 text-slate-300 transition hover:text-white md:inline-flex"
           title="Zoom out"
         >
           <ZoomOut className="h-3.5 w-3.5" />

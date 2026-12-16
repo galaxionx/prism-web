@@ -23,6 +23,7 @@ import type { TelemetryData } from "@/types";
 interface StoryPreset {
   id: ScienceStoryMode;
   tabLabel: string;
+  mobileLabel: string;
   chapterTag: string;
   headline: string;
   explanation: string;
@@ -39,6 +40,7 @@ export const STORY_MODES: StoryPreset[] = [
   {
     id: "quiet",
     tabLabel: "Quiet Sun",
+    mobileLabel: "Quiet",
     chapterTag: "STAGE 01 · QUIET SUN",
     headline: "Calm Solar Wind & Relaxed Shield",
     explanation:
@@ -54,6 +56,7 @@ export const STORY_MODES: StoryPreset[] = [
   {
     id: "flare",
     tabLabel: "Solar Flare",
+    mobileLabel: "Flare",
     chapterTag: "STAGE 02 · SOLAR FLARE",
     headline: "Light-Speed X-Ray Flash & Ionospheric Absorption",
     explanation:
@@ -69,6 +72,7 @@ export const STORY_MODES: StoryPreset[] = [
   {
     id: "sep",
     tabLabel: "Radiation Storm",
+    mobileLabel: "Protons",
     chapterTag: "STAGE 03 · RADIATION STORM",
     headline: "High-Energy Protons Along the Parker Spiral",
     explanation:
@@ -84,6 +88,7 @@ export const STORY_MODES: StoryPreset[] = [
   {
     id: "cme",
     tabLabel: "CME Launch",
+    mobileLabel: "CME",
     chapterTag: "STAGE 04 · CME LAUNCH",
     headline: "Billion-Ton Plasma Shock Passing the L1 Buoy",
     explanation:
@@ -99,6 +104,7 @@ export const STORY_MODES: StoryPreset[] = [
   {
     id: "g5",
     tabLabel: "G5 Storm",
+    mobileLabel: "G5 Storm",
     chapterTag: "STAGE 05 · G5 IMPACT",
     headline: "Extreme Magnetopause Compression & Mid-Latitude Auroras",
     explanation:
@@ -247,13 +253,13 @@ export default function ScienceCosmosStage({
     <>
       {/* Dedicated Top Navigation Header Matching PRISM Subpages */}
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#05070B]/90 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-4 px-4 py-2.5 md:px-8 md:py-3">
+        <div className="mx-auto flex h-[52px] max-w-[1360px] items-center justify-between gap-4 px-4 md:h-auto md:px-8 md:py-3">
           <Link href="/" className="flex shrink-0 items-center gap-3 rounded-xl">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/prism-logo.png"
               alt="PRISM Space Weather Monitoring"
-              className="h-9 w-auto object-contain drop-shadow-[0_4px_14px_rgba(245,158,11,0.22)] md:h-11"
+              className="h-8 w-auto object-contain drop-shadow-[0_4px_14px_rgba(245,158,11,0.22)] md:h-11"
             />
           </Link>
 
@@ -282,11 +288,22 @@ export default function ScienceCosmosStage({
 
           <Link
             href="/dashboard"
-            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2 text-xs font-semibold text-slate-950 shadow-[0_8px_24px_-8px_rgba(245,158,11,0.5)] transition hover:brightness-110"
+            className="hidden shrink-0 items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2 text-xs font-semibold text-slate-950 shadow-[0_8px_24px_-8px_rgba(245,158,11,0.5)] transition hover:brightness-110 md:inline-flex"
           >
             <span>Launch Console</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
+
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-slate-950/80 px-2.5 py-1 text-[10px] font-medium text-slate-200 md:hidden">
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                liveOnline
+                  ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]"
+                  : "bg-amber-400"
+              }`}
+            />
+            <span>{liveOnline ? "Live L1" : "Interactive"}</span>
+          </div>
         </div>
 
         <nav
@@ -313,34 +330,18 @@ export default function ScienceCosmosStage({
         </nav>
       </header>
 
-      {/* Edge-to-Edge Hero 3D Sun-to-Earth Stage */}
+      {/* Edge-to-Edge Hero 3D Sun-to-Earth Stage (Compact 48svh + Sheet Below on Mobile, Full Bleed on Desktop) */}
       <section
         id="cosmos-stage"
         ref={viewportRef}
-        className="relative h-[calc(100dvh-58px)] min-h-[620px] w-full overflow-hidden border-b border-white/10 bg-[#05070B] md:h-[calc(100dvh-68px)] md:min-h-[650px]"
+        className="relative flex w-full flex-col border-b border-white/10 bg-[#05070B] md:block md:h-[calc(100dvh-68px)] md:min-h-[650px] md:overflow-hidden"
       >
-        {/* Subtle ambient radial observatory backlight */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_65%_50%_at_50%_45%,rgba(56,189,248,0.08),transparent_72%)]"
-        />
-
-        <div className="absolute inset-0">
-          <SolarWindWarning3D
-            windSpeed={windSpeed}
-            bz={bz}
-            focus={focus}
-            storyMode={storyMode}
-            onChangeFocus={setFocus}
-          />
-        </div>
-
-        {/* Top Crisp Translucent Glass Dock */}
-        <div className="pointer-events-none absolute inset-x-0 top-3 z-20 mx-auto flex max-w-[1360px] flex-col gap-2.5 px-3 md:top-4 md:px-8 lg:flex-row lg:items-center lg:justify-between">
+        {/* Top Story Mode Switcher: 5-Button Equal Grid on Mobile, Floating Glass Dock on Desktop */}
+        <div className="relative z-20 mx-auto w-full max-w-[1360px] px-3 pt-2.5 pb-2 md:pointer-events-none md:absolute md:inset-x-0 md:top-4 md:flex md:flex-col md:gap-2.5 md:px-8 md:pt-0 md:pb-0 lg:flex-row lg:items-center lg:justify-between">
           <div
             role="tablist"
             aria-label="3D Space Weather Story Modes"
-            className="no-scrollbar pointer-events-auto flex flex-nowrap snap-x snap-mandatory items-center gap-1 overflow-x-auto rounded-2xl border border-white/10 bg-slate-950/75 p-1.5 backdrop-blur-md shadow-xl md:flex-wrap md:overflow-visible"
+            className="grid w-full grid-cols-5 gap-1 rounded-xl border border-white/10 bg-slate-950/85 p-1 backdrop-blur-md shadow-xl md:pointer-events-auto md:flex md:w-auto md:flex-wrap md:items-center md:rounded-2xl md:bg-slate-950/75 md:p-1.5"
           >
             {STORY_MODES.map((m) => {
               const active = m.id === storyMode;
@@ -351,24 +352,25 @@ export default function ScienceCosmosStage({
                   role="tab"
                   aria-selected={active}
                   onClick={() => applyStoryMode(m.id)}
-                  className={`inline-flex shrink-0 snap-start cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition md:px-3.5 md:text-sm ${
+                  className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-1 py-2 text-[11px] font-medium transition md:justify-start md:gap-2 md:rounded-xl md:px-3.5 md:py-1.5 md:text-sm ${
                     active
                       ? m.activeDockClass
                       : "border-transparent text-slate-300 hover:bg-white/[0.05] hover:text-white"
                   }`}
                 >
                   <span
-                    className={`h-1.5 w-1.5 rounded-full ${
+                    className={`hidden h-1.5 w-1.5 rounded-full md:inline-block ${
                       active ? m.dotColorClass : "bg-slate-600"
                     }`}
                   />
-                  <span>{m.tabLabel}</span>
+                  <span className="truncate md:hidden">{m.mobileLabel}</span>
+                  <span className="hidden md:inline">{m.tabLabel}</span>
                 </button>
               );
             })}
           </div>
 
-          <div className="pointer-events-auto hidden items-center gap-2 sm:flex">
+          <div className="pointer-events-auto hidden items-center gap-2 md:flex">
             <button
               type="button"
               onClick={() => void toggleFullscreen()}
@@ -385,11 +387,25 @@ export default function ScienceCosmosStage({
           </div>
         </div>
 
-        {/* Bottom Restored Dark-Glass Caption Card + Right-Aligned Controls */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-20 z-20 mx-auto max-w-[1360px] px-3 md:bottom-5 md:px-8">
+        {/* Interactive 3D Viewport */}
+        <div className="relative h-[48svh] min-h-[330px] max-h-[430px] w-full overflow-hidden md:absolute md:inset-0 md:h-full md:max-h-none">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_65%_50%_at_50%_45%,rgba(56,189,248,0.08),transparent_72%)]"
+          />
+          <SolarWindWarning3D
+            windSpeed={windSpeed}
+            bz={bz}
+            focus={focus}
+            storyMode={storyMode}
+            onChangeFocus={setFocus}
+          />
+        </div>
+
+        {/* Compact Dark-Glass Caption Sheet Below Viewport on Mobile, Floating Bottom Overlay on Desktop */}
+        <div className="relative z-20 mx-auto w-full max-w-[1360px] px-3 pt-1 pb-4 md:pointer-events-none md:absolute md:inset-x-0 md:bottom-5 md:px-8 md:pt-0 md:pb-0">
           <div className="flex flex-col justify-between gap-2.5 md:gap-4 lg:flex-row lg:items-end">
-            {/* Readable Bottom-Left Dark-Glass Card */}
-            <div className="pointer-events-auto w-full max-w-2xl rounded-2xl border border-white/10 bg-slate-950/80 px-3.5 py-2.5 backdrop-blur-md shadow-2xl md:bg-slate-950/75 md:px-5 md:py-4">
+            <div className="pointer-events-auto w-full max-w-2xl rounded-2xl border border-white/10 bg-slate-950/85 px-3.5 py-3 backdrop-blur-md shadow-2xl md:bg-slate-950/75 md:px-5 md:py-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 font-mono text-[10px] font-semibold tracking-[0.16em] text-amber-300 uppercase md:text-[11px]">
                   <span className={`h-1.5 w-1.5 rounded-full ${activePreset.dotColorClass}`} />
@@ -402,10 +418,10 @@ export default function ScienceCosmosStage({
                 </div>
               </div>
 
-              <h2 className="mt-1 text-xs font-semibold text-white md:mt-1.5 md:text-base">
+              <h2 className="mt-1 text-sm font-semibold text-white md:mt-1.5 md:text-base">
                 {activePreset.headline}
               </h2>
-              <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-slate-300 md:mt-1 md:line-clamp-none md:text-sm md:leading-relaxed">
+              <p className="mt-0.5 text-xs leading-relaxed text-slate-300 md:mt-1 md:text-sm">
                 {activePreset.explanation}
               </p>
 

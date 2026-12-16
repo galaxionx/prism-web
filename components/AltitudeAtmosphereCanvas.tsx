@@ -632,7 +632,7 @@ export default function AltitudeAtmosphereCanvas({
   return (
     <div
       ref={wrapperRef}
-      className="relative h-[380px] w-full overflow-hidden border border-white/10 bg-[#020307] select-none sm:h-[410px]"
+      className="relative h-[280px] w-full overflow-hidden border border-white/10 bg-[#020307] select-none md:h-[410px]"
     >
       <canvas
         ref={canvasRef}

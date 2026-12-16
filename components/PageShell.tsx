@@ -37,14 +37,14 @@ export default function PageShell({
         <div className="mx-auto h-full max-w-[1360px] bg-[radial-gradient(ellipse_60%_50%_at_75%_0%,rgba(56,189,248,0.12),transparent_70%),radial-gradient(ellipse_45%_45%_at_18%_10%,rgba(245,158,11,0.08),transparent_65%)]" />
       </div>
 
-      <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#02050d]/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-4 px-4 py-2.5 md:px-8 md:py-3.5">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#05070B]/90 backdrop-blur-xl md:border-slate-800/80 md:bg-[#02050d]/85">
+        <div className="mx-auto flex h-[52px] max-w-[1360px] items-center justify-between gap-4 px-4 md:h-auto md:px-8 md:py-3.5">
           <Link href="/" className="flex shrink-0 items-center gap-3 rounded-xl">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/prism-logo.png"
               alt="PRISM Space Weather Monitoring"
-              className="h-9 w-auto object-contain drop-shadow-[0_4px_14px_rgba(245,158,11,0.22)] md:h-11"
+              className="h-8 w-auto object-contain drop-shadow-[0_4px_14px_rgba(245,158,11,0.22)] md:h-11"
             />
           </Link>
 
@@ -73,11 +73,16 @@ export default function PageShell({
 
           <Link
             href="/dashboard"
-            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2 text-xs font-semibold text-slate-950 shadow-[0_8px_24px_-8px_rgba(245,158,11,0.55)] transition hover:brightness-110"
+            className="hidden shrink-0 items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2 text-xs font-semibold text-slate-950 shadow-[0_8px_24px_-8px_rgba(245,158,11,0.55)] transition hover:brightness-110 md:inline-flex"
           >
             <span>Launch Console</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
+
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-slate-950/80 px-2.5 py-1 text-[10px] font-medium text-slate-300 md:hidden">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
+            <span>Online</span>
+          </span>
         </div>
 
         {/* Tablet horizontally scrollable pill navigation (mobile uses bottom dock) */}

@@ -125,46 +125,58 @@ export default function AboutPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(ABOUT_JSON_LD) }}
       />
 
-      <div className="space-y-14 sm:space-y-16">
+      <div className="space-y-10 md:space-y-16">
         {/* Section 1: Unified Collective Overview Banner */}
-        <section className="ops-panel relative overflow-hidden rounded-3xl p-6 sm:p-9">
+        <section className="ops-panel relative overflow-hidden rounded-3xl p-5 md:p-9">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_55%_65%_at_90%_20%,rgba(139,92,246,0.14),transparent_68%),radial-gradient(ellipse_40%_50%_at_10%_85%,rgba(245,158,11,0.08),transparent_70%)]" />
 
-          <div className="relative flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center lg:max-w-3xl">
-              <div className="relative shrink-0 p-2">
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 180 180"
-                  className="pointer-events-none absolute inset-0 h-full w-full opacity-50"
-                >
-                  <circle
-                    cx="90"
-                    cy="90"
-                    r="84"
-                    fill="none"
-                    stroke="rgba(139, 92, 246, 0.35)"
-                    strokeWidth="1"
-                    strokeDasharray="4 6"
+          <div className="relative flex flex-col gap-5 md:gap-8 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-col items-start gap-4 md:flex-row md:items-center md:gap-6 lg:max-w-3xl">
+              <div className="flex items-center gap-4 md:block">
+                <div className="relative shrink-0 p-1.5 md:p-2">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 180 180"
+                    className="pointer-events-none absolute inset-0 h-full w-full opacity-50"
+                  >
+                    <circle
+                      cx="90"
+                      cy="90"
+                      r="84"
+                      fill="none"
+                      stroke="rgba(139, 92, 246, 0.35)"
+                      strokeWidth="1"
+                      strokeDasharray="4 6"
+                    />
+                  </svg>
+                  <TeamPortrait
+                    src="/team/pixel-pilgrims-logo.png"
+                    alt="Pixel Pilgrims Official Space Collective Emblem"
+                    fallbackText="PP"
+                    shape="circle"
+                    tone="purple"
+                    className="relative h-20 w-20 ring-2 ring-violet-400/40 shadow-[0_0_45px_-10px_rgba(139,92,246,0.5)] md:h-32 md:w-32"
+                    imgClassName="h-full w-full scale-[1.03] object-cover"
                   />
-                </svg>
-                <TeamPortrait
-                  src="/team/pixel-pilgrims-logo.png"
-                  alt="Pixel Pilgrims Official Space Collective Emblem"
-                  fallbackText="PP"
-                  shape="circle"
-                  tone="purple"
-                  className="relative h-28 w-28 ring-2 ring-violet-400/40 shadow-[0_0_45px_-10px_rgba(139,92,246,0.5)] sm:h-32 sm:w-32"
-                  imgClassName="h-full w-full scale-[1.03] object-cover"
-                />
+                </div>
+
+                <div className="space-y-1 md:hidden">
+                  <div className="inline-flex items-center gap-1.5 text-[11px] text-amber-300 font-medium">
+                    <MapPin className="h-3.5 w-3.5" />
+                    <span>Guwahati Collective</span>
+                  </div>
+                  <p className="text-[11px] text-slate-400 tabular-nums">
+                    26.14°N, 91.74°E
+                  </p>
+                </div>
               </div>
 
-              <div className="space-y-3.5">
-                <div className="inline-flex items-center gap-2 text-xs text-slate-400 tabular-nums">
+              <div className="space-y-3 md:space-y-3.5">
+                <div className="hidden items-center gap-2 text-xs text-slate-400 tabular-nums md:inline-flex">
                   <MapPin className="h-3.5 w-3.5 text-amber-300" />
                   <span>Guwahati Collective · 26.14°N, 91.74°E</span>
                 </div>
-                <p className="text-sm leading-relaxed text-slate-200 sm:text-base">
+                <p className="text-sm leading-relaxed text-slate-200 md:text-base">
                   We combine deep learning, satellite remote sensing, and live heliospheric feeds across{" "}
                   <strong className="font-semibold text-white">PRISM</strong>{" "}
                   (4-engine space weather monitoring),{" "}
@@ -178,7 +190,7 @@ export default function AboutPage() {
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   <Link
                     href="/dashboard"
-                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2 text-xs font-semibold text-slate-950 shadow-[0_10px_28px_-10px_rgba(245,158,11,0.55)] transition hover:brightness-110"
+                    className="hidden items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2 text-xs font-semibold text-slate-950 shadow-[0_10px_28px_-10px_rgba(245,158,11,0.55)] transition hover:brightness-110 md:inline-flex"
                   >
                     <span>Open PRISM Console</span>
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -227,13 +239,13 @@ export default function AboutPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-8 lg:grid-cols-2">
             {CREATORS.map((member) => (
               <article
                 key={member.name}
                 className="ops-panel flex flex-col overflow-hidden rounded-3xl"
               >
-                <div className="relative h-64 w-full overflow-hidden border-b border-slate-800/80 bg-slate-950 sm:h-72">
+                <div className="relative h-56 w-full overflow-hidden border-b border-slate-800/80 bg-slate-950 md:h-72">
                   <TeamPortrait
                     src={member.image}
                     alt={member.name}
@@ -246,7 +258,7 @@ export default function AboutPage() {
                   <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#080d1a] via-[#080d1a]/50 to-transparent" />
                 </div>
 
-                <div className="flex flex-1 flex-col justify-between p-6 sm:p-8">
+                <div className="flex flex-1 flex-col justify-between p-5 md:p-8">
                   <div className="space-y-4">
                     <div>
                       <h3 className="text-xl font-bold text-white">

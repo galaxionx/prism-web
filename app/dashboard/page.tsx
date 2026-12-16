@@ -14,6 +14,7 @@ import TelemetryChart from "@/components/TelemetryChart";
 import SolarObservatory from "@/components/SolarObservatory";
 import KpComparisonChart from "@/components/KpComparisonChart";
 import FlareEventsDrawer from "@/components/FlareEventsDrawer";
+import MobileDashboardView from "@/components/MobileDashboardView";
 import SiteFooter from "@/components/SiteFooter";
 
 export default function DashboardPage() {
@@ -56,7 +57,44 @@ export default function DashboardPage() {
   const [tokenInput, setTokenInput] = useState(syncToken);
 
   return (
-    <main className="mx-auto min-h-screen max-w-[1440px] px-4 pt-5 pb-24 font-sans antialiased sm:px-6 md:py-5 lg:px-8">
+    <main className="mx-auto min-h-screen max-w-[1440px] px-4 pt-0 pb-0 font-sans antialiased sm:px-6 md:py-5 lg:px-8">
+      {/* Dedicated Pocket Mission Console strictly on < 768px */}
+      <div className="md:hidden">
+        <MobileDashboardView
+          alertData={alertData}
+          telemetry={telemetry}
+          history={history}
+          forecast={forecast}
+          flare={flare}
+          sep={sep}
+          cme={cme}
+          kpComparison={kpComparison}
+          flareDetails={flareDetails}
+          syncProgress={syncProgress}
+          syncNotice={syncNotice}
+          onDismissSyncNotice={dismissSyncNotice}
+          syncAuthRequired={syncAuthRequired}
+          syncToken={tokenInput}
+          onChangeSyncToken={setTokenInput}
+          onUnlockAndSync={(tok) => {
+            setSyncToken(tok);
+            return unlockAndSync(tok);
+          }}
+          systemStatus={systemStatus}
+          loading={loading}
+          refreshing={refreshing}
+          error={error}
+          imgVersion={imgVersion}
+          scenarioMode={scenarioMode}
+          onChangeScenarioMode={setScenarioMode}
+          onRefresh={refetch}
+          visibleToast={visibleToast}
+          onDismissToast={dismissToast}
+        />
+      </div>
+
+      {/* Desktop Operations Console strictly frozen on >= 768px */}
+      <div className="hidden md:block">
       <Header
         systemStatus={systemStatus}
         telemetryTime={telemetry?.time}
@@ -271,6 +309,7 @@ export default function DashboardPage() {
       )}
 
       <SiteFooter compact />
+      </div>
     </main>
   );
 }
