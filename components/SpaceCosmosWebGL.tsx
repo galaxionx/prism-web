@@ -22,6 +22,9 @@ interface SpaceCosmosWebGLProps {
   zenMode?: boolean;
   onChangePreset?: (preset: CosmosCameraPreset) => void;
   onToggleZen?: () => void;
+  hideFloatingControls?: boolean;
+  touchOrbitEnabledProp?: boolean;
+  onChangeTouchOrbit?: (enabled: boolean) => void;
 }
 
 const SUN_VERT = `
@@ -431,6 +434,9 @@ export default function SpaceCosmosWebGL({
   zenMode = false,
   onChangePreset,
   onToggleZen,
+  hideFloatingControls = false,
+  touchOrbitEnabledProp,
+  onChangeTouchOrbit,
 }: SpaceCosmosWebGLProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
@@ -440,8 +446,18 @@ export default function SpaceCosmosWebGL({
   const resetTriggerRef = useRef(0);
   const touchOrbitRef = useRef(false);
   const [interacted, setInteracted] = useState(false);
-  const [touchOrbitEnabled, setTouchOrbitEnabled] = useState(false);
+  const [internalTouchOrbit, setInternalTouchOrbit] = useState(false);
   const isMobileOrCoarse = useIsMobileOrCoarse();
+  const touchOrbitEnabled = touchOrbitEnabledProp ?? internalTouchOrbit;
+  const setTouchOrbitEnabled = (next: boolean | ((prev: boolean) => boolean)) => {
+    const resolved =
+      typeof next === "function" ? next(touchOrbitEnabled) : next;
+    if (onChangeTouchOrbit) {
+      onChangeTouchOrbit(resolved);
+    } else {
+      setInternalTouchOrbit(resolved);
+    }
+  };
 
   useEffect(() => {
     metricsRef.current = { kp, flowSpeed, bz, pDyn, flareProb, preset, zenMode };
@@ -472,7 +488,7 @@ export default function SpaceCosmosWebGL({
     const scene = new THREE.Scene();
 
     const camera = new THREE.PerspectiveCamera(
-      width < height ? 50 : 40,
+      width < 768 ? 44 : 40,
       width / height,
       0.1,
       200
@@ -817,7 +833,7 @@ export default function SpaceCosmosWebGL({
     const onResize = () => {
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
-      const nextFov = w < h ? 50 : 40;
+      const nextFov = w < 768 ? 44 : 40;
       if (camera.fov !== nextFov) {
         camera.fov = nextFov;
       }
@@ -946,19 +962,16 @@ export default function SpaceCosmosWebGL({
 
       const vwNow = container.clientWidth || window.innerWidth;
       const vhNow = container.clientHeight || window.innerHeight;
-      const isPortraitNow = vwNow < vhNow;
+      const isMobileBox = vwNow < 768 || vwNow < vhNow;
 
       if (curPreset === "heliosphere") {
-        if (isPortraitNow) {
-          goalTarget.set(
-            curZen ? sunPos.x + 1.55 : sunPos.x + 0.85,
-            curZen ? 0.05 : 0.92,
-            -0.35
-          );
+        if (isMobileBox) {
+          // Center glowing Sun, L1, and Earth cleanly inside the 40svh mobile stage
+          goalTarget.set(sunPos.x + 1.55, 0.05, -0.35);
           goalCameraOffset.set(
-            0.15,
-            1.15,
-            (curZen ? 11.4 : 13.6) / zoomMulRef.current
+            0.0,
+            1.05,
+            (vwNow < vhNow ? 12.6 : 10.8) / zoomMulRef.current
           );
         } else {
           goalTarget.set(
@@ -969,9 +982,9 @@ export default function SpaceCosmosWebGL({
           goalCameraOffset.set(0.0, 1.0, (curZen ? 8.2 : 9.6) / zoomMulRef.current);
         }
       } else if (curPreset === "sun") {
-        if (isPortraitNow) {
-          goalTarget.set(sunPos.x, sunPos.y - 0.15, sunPos.z);
-          goalCameraOffset.set(0.0, 0.25, 4.4 / zoomMulRef.current);
+        if (isMobileBox) {
+          goalTarget.set(sunPos.x, sunPos.y, sunPos.z);
+          goalCameraOffset.set(0.0, 0.22, 4.1 / zoomMulRef.current);
         } else {
           goalTarget.set(
             curZen ? sunPos.x : sunPos.x - 1.0,
@@ -981,9 +994,9 @@ export default function SpaceCosmosWebGL({
           goalCameraOffset.set(0.0, 0.22, 3.65 / zoomMulRef.current);
         }
       } else {
-        if (isPortraitNow) {
-          goalTarget.set(earthPos.x, earthPos.y - 0.12, earthPos.z);
-          goalCameraOffset.set(-0.1, 0.22, 1.85 / zoomMulRef.current);
+        if (isMobileBox) {
+          goalTarget.set(earthPos.x, earthPos.y, earthPos.z);
+          goalCameraOffset.set(-0.1, 0.18, 1.65 / zoomMulRef.current);
         } else {
           goalTarget.set(
             curZen ? earthPos.x : earthPos.x - 0.34,
@@ -1069,77 +1082,79 @@ export default function SpaceCosmosWebGL({
         }`}
       />
 
-      <div className="absolute right-4 bottom-[132px] z-30 flex items-center gap-1.5 md:right-6 md:bottom-20">
-        {isMobileOrCoarse && onToggleZen && (
+      {!hideFloatingControls && (
+        <div className="absolute right-4 bottom-[132px] z-30 flex items-center gap-1.5 md:right-6 md:bottom-20">
+          {isMobileOrCoarse && onToggleZen && (
+            <button
+              type="button"
+              onClick={onToggleZen}
+              aria-label={zenMode ? "Show interface text" : "Hide interface text for unobstructed view"}
+              className={`ops-inset inline-flex items-center justify-center rounded-lg p-1.5 transition md:hidden ${
+                zenMode
+                  ? "border-sky-400/50 bg-sky-500/20 text-sky-200"
+                  : "text-slate-200 hover:text-white"
+              }`}
+              title={zenMode ? "Show UI" : "Unobstructed view"}
+            >
+              {zenMode ? (
+                <Eye className="h-3.5 w-3.5" />
+              ) : (
+                <EyeOff className="h-3.5 w-3.5" />
+              )}
+            </button>
+          )}
+          {isMobileOrCoarse && (
+            <button
+              type="button"
+              aria-pressed={touchOrbitEnabled}
+              onClick={() => setTouchOrbitEnabled((v) => !v)}
+              className={`ops-inset inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition md:hidden ${
+                touchOrbitEnabled
+                  ? "border-amber-400/55 bg-amber-500/20 text-amber-100"
+                  : "text-slate-200 hover:text-white"
+              }`}
+            >
+              {touchOrbitEnabled ? (
+                <>
+                  <Lock className="h-3.5 w-3.5 text-amber-300" />
+                  <span>Lock Scroll</span>
+                </>
+              ) : (
+                <>
+                  <Orbit className="h-3.5 w-3.5 text-sky-300" />
+                  <span>Orbit 3D</span>
+                </>
+              )}
+            </button>
+          )}
           <button
             type="button"
-            onClick={onToggleZen}
-            aria-label={zenMode ? "Show interface text" : "Hide interface text for unobstructed view"}
-            className={`ops-inset inline-flex items-center justify-center rounded-lg p-1.5 transition md:hidden ${
-              zenMode
-                ? "border-sky-400/50 bg-sky-500/20 text-sky-200"
-                : "text-slate-200 hover:text-white"
-            }`}
-            title={zenMode ? "Show UI" : "Unobstructed view"}
+            onClick={() => adjustZoom(1.22)}
+            className="ops-inset hidden rounded-lg p-1.5 text-slate-300 transition hover:text-white md:inline-flex"
+            title="Zoom in"
           >
-            {zenMode ? (
-              <Eye className="h-3.5 w-3.5" />
-            ) : (
-              <EyeOff className="h-3.5 w-3.5" />
-            )}
+            <ZoomIn className="h-3.5 w-3.5" />
           </button>
-        )}
-        {isMobileOrCoarse && (
           <button
             type="button"
-            aria-pressed={touchOrbitEnabled}
-            onClick={() => setTouchOrbitEnabled((v) => !v)}
-            className={`ops-inset inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition md:hidden ${
-              touchOrbitEnabled
-                ? "border-amber-400/55 bg-amber-500/20 text-amber-100"
-                : "text-slate-200 hover:text-white"
-            }`}
+            onClick={() => adjustZoom(0.82)}
+            className="ops-inset hidden rounded-lg p-1.5 text-slate-300 transition hover:text-white md:inline-flex"
+            title="Zoom out"
           >
-            {touchOrbitEnabled ? (
-              <>
-                <Lock className="h-3.5 w-3.5 text-amber-300" />
-                <span>Lock Scroll</span>
-              </>
-            ) : (
-              <>
-                <Orbit className="h-3.5 w-3.5 text-sky-300" />
-                <span>Orbit 3D</span>
-              </>
-            )}
+            <ZoomOut className="h-3.5 w-3.5" />
           </button>
-        )}
-        <button
-          type="button"
-          onClick={() => adjustZoom(1.22)}
-          className="ops-inset hidden rounded-lg p-1.5 text-slate-300 transition hover:text-white md:inline-flex"
-          title="Zoom in"
-        >
-          <ZoomIn className="h-3.5 w-3.5" />
-        </button>
-        <button
-          type="button"
-          onClick={() => adjustZoom(0.82)}
-          className="ops-inset hidden rounded-lg p-1.5 text-slate-300 transition hover:text-white md:inline-flex"
-          title="Zoom out"
-        >
-          <ZoomOut className="h-3.5 w-3.5" />
-        </button>
-        {interacted && (
-          <button
-            type="button"
-            onClick={handleReset}
-            className="ops-inset inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-slate-200 transition hover:text-white md:px-3"
-          >
-            <RotateCcw className="h-3.5 w-3.5 text-amber-300" />
-            <span>Reset</span>
-          </button>
-        )}
-      </div>
+          {interacted && (
+            <button
+              type="button"
+              onClick={handleReset}
+              className="ops-inset inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-slate-200 transition hover:text-white md:px-3"
+            >
+              <RotateCcw className="h-3.5 w-3.5 text-amber-300" />
+              <span>Reset</span>
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -209,10 +209,10 @@ export default function AboutPage() {
             {/* Clean Typographic Metrics */}
             <div className="grid grid-cols-2 gap-x-8 gap-y-5 border-t border-slate-800/80 pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
               {[
-                { val: "4 Engines", label: "G / R / S / CME Suite" },
+                { val: "4 Engines", label: "G, R, S & CME" },
                 { val: "4 Missions", label: "Space & Earth R&D" },
                 { val: "24/7 Live", label: "NOAA, SDO & DONKI" },
-                { val: "$0/mo", label: "Split-Compute Ops" },
+                { val: "$0 monthly", label: "Split-Compute Ops" },
               ].map((stat) => (
                 <div key={stat.val}>
                   <div className="text-base font-bold text-white tabular-nums">

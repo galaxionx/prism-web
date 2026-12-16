@@ -529,7 +529,7 @@ export default function SolarWindWarning3D({
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(
-      w < 768 ? 50 : 40,
+      w < 768 ? (w >= h ? 44 : 50) : 40,
       w / h,
       0.1,
       180
@@ -1296,7 +1296,7 @@ export default function SolarWindWarning3D({
     const onResize = () => {
       const nw = container.clientWidth || window.innerWidth;
       const nh = container.clientHeight || window.innerHeight;
-      const nextFov = nw < 768 ? 50 : 40;
+      const nextFov = nw < 768 ? (nw >= nh ? 44 : 50) : 40;
       if (camera.fov !== nextFov) {
         camera.fov = nextFov;
       }
@@ -1618,9 +1618,13 @@ export default function SolarWindWarning3D({
           goalTarget.set(0.75, 0.0, 0);
           goalOffset.set(-0.5, 2.4, 11.4 / zoomRef.current);
         } else {
-          // Fit full Sun + corona (-6.0), L1 (+1.55), and Earth magnetosphere (+5.6) cleanly across 360-412px
+          // Fit full Sun + corona (-6.0), L1 (+1.55), and Earth magnetosphere (+5.6) cleanly in compact 38svh mobile frame
           goalTarget.set(-0.2, 0.0, 0);
-          goalOffset.set(0.0, 2.2, 15.6 / zoomRef.current);
+          goalOffset.set(
+            0.0,
+            vwNow >= vhNow ? 1.85 : 2.2,
+            (vwNow >= vhNow ? 13.8 : 15.6) / zoomRef.current
+          );
         }
       } else if (curFocus === "corridor") {
         goalTarget.set(-0.15, 0, 0);

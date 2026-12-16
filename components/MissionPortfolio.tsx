@@ -73,9 +73,9 @@ const MISSIONS: MissionSpec[] = [
       "Real-time 4-engine space weather console covering Solar Flares (R), Radiation Storms (S), CME Arrivals, and Geomagnetic Kp (G).",
     shortDomain: "Heliophysics & AI",
     status: "Operational",
-    corridor: "Sun–L1–Earth · NOAA RTSW + SDO/GOES + NASA DONKI",
+    corridor: "Sun–L1–Earth · NOAA RTSW, SDO, GOES & NASA DONKI",
     overview:
-      "PRISM unifies four specialized forecasting engines—Kp v2.1 (+3h/+6h stacked geomagnetic ensemble with conformal P10–P90 bands), Flare v4.0.1 (24h M+ and X-class GOES-XRS + SDO Vision hybrid), SEP v1.2 (+6h/+24h zero-Keras proton radiation engine), and CME v1.2 (24–72h ElEvo-DBM + LightGBM arrival and storm engine)—running on a $0/month split-compute architecture (Vercel + Render <150 MB API-only + 7 GB GitHub Actions ML worker).",
+      "PRISM unifies four specialized forecasting engines—Kp v2.1 (3h and 6h stacked geomagnetic ensemble with conformal P10–P90 bands), Flare v4.0.1 (24h M+ and X-class GOES-XRS + SDO Vision hybrid), SEP v1.2 (6h and 24h zero-Keras proton radiation engine), and CME v1.2 (24–72h ElEvo-DBM + LightGBM arrival and storm engine)—running on a $0 monthly split-compute architecture (Vercel + Render <150 MB API-only + 7 GB GitHub Actions ML worker).",
     logo: {
       src: "/prism-logo.png",
       alt: "PRISM Space Weather Logo",
@@ -89,14 +89,14 @@ const MISSIONS: MissionSpec[] = [
       "border-amber-400/60 bg-slate-900/95 ring-1 ring-amber-400/25",
     dotClass: "bg-amber-400",
     headlineMetrics: [
-      { value: "0.624 Kp", label: "Kp v2.1 · +3h/+6h MAE" },
+      { value: "0.624 Kp", label: "Kp v2.1 · 3h & 6h MAE" },
       { value: "0.8436", label: "Flare v4.0.1 · 24h AUC" },
-      { value: "0.9838", label: "SEP v1.2 · +6h S1+ AUC" },
+      { value: "0.9838", label: "SEP v1.2 · 6h S1+ AUC" },
       { value: "10.74h", label: "CME v1.2 · Tier-2 ETA" },
     ],
     highlights: [
-      "Kp v2.1 (+3h/+6h): Regime-stacked TCN-BiGRU + LightGBM ensemble achieving 0.624 Kp MAE with calibrated conformal P10–P90 uncertainty bands.",
-      "Flare v4.0.1 & SEP v1.2: 24h M+/X-class GOES-XRS + SDO Vision hybrid (0.8436 ROC-AUC) paired with zero-Keras S-scale proton scoring (0.9838 / 0.9249 ROC-AUC).",
+      "Kp v2.1 (3h & 6h): Regime-stacked TCN-BiGRU + LightGBM ensemble achieving 0.624 Kp MAE with calibrated conformal P10–P90 uncertainty bands.",
+      "Flare v4.0.1 & SEP v1.2: 24h M+ and X-class GOES-XRS + SDO Vision hybrid (0.8436 ROC-AUC) paired with zero-Keras S-scale proton scoring (0.9838 & 0.9249 ROC-AUC).",
       "CME v1.2 (634 KB zero-Keras): ElEvo-DBM + LightGBM arrival engine scoring 0.9742 impact AUC, 10.74h Tier-2 ETA MAE & 1.41 Kp MAE—outperforming NASA WSA-ENLIL baselines.",
     ],
     links: [
@@ -107,18 +107,18 @@ const MISSIONS: MissionSpec[] = [
       {
         title: "4-Engine Multi-Threat Suite",
         points: [
-          "Kp v2.1: Regime-stacked neural + LightGBM models at +3h/+6h horizons (0.624 Kp MAE, conformal P10–P90).",
+          "Kp v2.1: Regime-stacked neural + LightGBM models at +3h and +6h horizons (0.624 Kp MAE, conformal P10–P90).",
           "Flare v4.0.1: Monotonic GOES-XRS dynamics + flux-gated SDO Vision v3 hybrid (0.8436 M+ ROC-AUC).",
-          "SEP v1.2: Zero-Keras LightGBM proton storm engine at +6h/+24h horizons (0.9838 / 0.9249 ROC-AUC).",
+          "SEP v1.2: Zero-Keras LightGBM proton storm engine at +6h and +24h horizons (0.9838 & 0.9249 ROC-AUC).",
           "CME v1.2: 634 KB zero-Keras ElEvo-DBM + ML arrival engine (0.9742 impact AUC, 10.74h ETA MAE, 1.41 Kp MAE).",
         ],
       },
       {
-        title: "$0/mo Split-Compute Production Stack",
+        title: "$0 Monthly Split-Compute Stack",
         points: [
           "Vercel Next.js frontend paired with an ultra-lean Render FastAPI runtime (<150 MB RAM API-only mode).",
-          "Offloads 7 GB TensorFlow/Keras + SDO computer-vision inference cleanly to scheduled GitHub Actions ML workers.",
-          "Runs LightGBM-based CME v1.2 and SEP v1.2 zero-Keras scoring directly across real-time NOAA/NASA DONKI streams.",
+          "Offloads 7 GB TensorFlow and Keras SDO computer-vision inference cleanly to scheduled GitHub Actions ML workers.",
+          "Runs LightGBM-based CME v1.2 and SEP v1.2 zero-Keras scoring directly across real-time NOAA and NASA DONKI streams.",
         ],
       },
     ],
@@ -131,12 +131,12 @@ const MISSIONS: MissionSpec[] = [
       {
         label: "Flare v4.0.1 & SEP v1.2",
         value: "0.8436 · 0.9838",
-        note: "24h M+/X-class GOES+SDO ROC-AUC (0.8436) and +6h / +24h S-scale proton AUC (0.9838 / 0.9249).",
+        note: "24h M+ and X-class GOES+SDO ROC-AUC (0.8436) and 6h & 24h S-scale proton AUC (0.9838 & 0.9249).",
       },
       {
         label: "Kp v2.1 & Split-Compute",
-        value: "0.624 Kp · $0/mo",
-        note: "Regime-stacked +3h/+6h MAE with P10–P90 bounds across Vercel, Render (<150 MB), and GitHub Actions (7 GB).",
+        value: "0.624 Kp · $0 monthly",
+        note: "Regime-stacked 3h & 6h MAE with P10–P90 bounds across Vercel, Render (<150 MB), and GitHub Actions (7 GB).",
       },
     ],
     tags: [
@@ -145,7 +145,7 @@ const MISSIONS: MissionSpec[] = [
       "SEP v1.2 (Zero-Keras)",
       "CME v1.2 ElEvo-DBM",
       "<150 MB API-Only",
-      "Three.js / WebGL",
+      "Three.js & WebGL",
     ],
   },
   {
@@ -171,7 +171,7 @@ const MISSIONS: MissionSpec[] = [
       "border-rose-400/65 bg-slate-900/95 ring-1 ring-rose-400/25",
     dotClass: "bg-rose-400",
     headlineMetrics: [
-      { value: "24.0 cm / 5.55 cm", label: "NISAR L + Sentinel-1 C" },
+      { value: "24.0 cm & 5.55 cm", label: "NISAR L + Sentinel-1 C" },
       { value: "16 GNSS", label: "Continuous Ground Mesh" },
       { value: "4 Models", label: "ONNX Bayesian Arbiter" },
     ],
@@ -260,9 +260,9 @@ const MISSIONS: MissionSpec[] = [
       { value: "1.65 µm", label: "SWIR CH4 Absorption" },
     ],
     highlights: [
-      "Dual scouting scope: regional wetland/paddy area flux and facility leaks (oil fields, mines, landfills).",
+      "Dual scouting scope: regional wetland and paddy area flux plus facility leaks (oil fields, mines, landfills).",
       "Evaluates Hyperspectral SWIR, differential InGaAs photodiodes, and COTS spectrometer-on-a-chip.",
-      "1–3 day revisit across ~15 orbits/day with dual fail-safe body panels and deployable solar wings.",
+      "1 to 3 day revisit across ~15 orbits daily with dual fail-safe body panels and deployable solar wings.",
     ],
     links: [
       {
@@ -276,14 +276,14 @@ const MISSIONS: MissionSpec[] = [
         title: "SWIR Sensing & Regional Scope",
         points: [
           "Hyperspectral 1.65 µm mapping resolves valve and pipeline leaks from 500 km altitude.",
-          "Differential InGaAs on-band/off-band photodiode ratioing & COTS spectrometer trade studies.",
-          "Targets Assam/Meghalaya wetlands alongside ONGC fields, mines, and landfills like Boragaon.",
+          "Differential InGaAs on-band and off-band photodiode ratioing & COTS spectrometer trade studies.",
+          "Targets Assam & Meghalaya wetlands alongside ONGC fields, mines, and landfills like Boragaon.",
         ],
       },
       {
         title: "Spacecraft Bus & Qualification Plan",
         points: [
-          "95 min orbit (60 min sunlit charge / 35 min eclipse); 8–12 min ground contact; 2–6 yr lifespan.",
+          "95 min orbit (60 min sunlit charge, 35 min eclipse); 8–12 min ground contact; 2–6 yr lifespan.",
           "Dual power: 5–7 W peak body-mounted fail-safe panels + 15–20 W deployable solar wings.",
           "Full-stack pod vibration shake test + 100+ hr TVAC (-40°C to +80°C, 4–8 cycles).",
         ],
@@ -336,7 +336,7 @@ const MISSIONS: MissionSpec[] = [
       { value: "Incubation", label: "Tech Brief Pending" },
     ],
     highlights: [
-      "Structured around deep-sky target selection, rise/transit windows, and optical preparation.",
+      "Structured around deep-sky target selection, rise and transit windows, and optical preparation.",
       "Informed by multi-year astrophotography practice and collaborative sky-monitoring campaigns.",
       "Public architecture documentation and tooling details will be published here once finalized.",
     ],
@@ -364,9 +364,36 @@ export default function MissionPortfolio() {
 
   return (
     <div className="space-y-4">
-      {/* Compact 4-Mission Selector Strip */}
+      {/* Mobile 4-Pill Segmented Switcher (< 768px) Pinned Right Above Spotlight */}
       <div
-        className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+        className="ops-inset grid grid-cols-4 gap-1 rounded-2xl p-1 md:hidden"
+        role="tablist"
+        aria-label="Pixel Pilgrims mobile mission tabs"
+      >
+        {MISSIONS.map((mission) => {
+          const isSelected = mission.id === active.id;
+          return (
+            <button
+              key={mission.id}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              onClick={() => handleSelect(mission.id)}
+              className={`cursor-pointer truncate rounded-xl px-1.5 py-2 text-[11px] font-semibold transition ${
+                isSelected
+                  ? "bg-slate-800 text-white ring-1 ring-white/15 shadow-sm"
+                  : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              {mission.code}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Desktop 4-Mission Card Selector Strip (Frozen on >= 768px) */}
+      <div
+        className="hidden grid-cols-2 gap-3 md:grid lg:grid-cols-4"
         role="tablist"
         aria-label="Pixel Pilgrims missions"
       >
@@ -444,7 +471,7 @@ export default function MissionPortfolio() {
       <div
         role="tabpanel"
         aria-label={`${active.code} mission spotlight`}
-        className="ops-panel rounded-3xl p-6 sm:p-8"
+        className="ops-panel rounded-3xl p-4 md:p-8"
       >
         <div className="flex flex-col gap-5 border-b border-slate-800/80 pb-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-4">

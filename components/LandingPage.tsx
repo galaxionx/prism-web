@@ -18,6 +18,8 @@ import {
 import { API_BASE } from "@/lib/siteConfig";
 import { ForecastData, FlareData, TelemetryData } from "@/types";
 import SiteFooter from "@/components/SiteFooter";
+import MobileHomeView from "@/components/MobileHomeView";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import SpaceCosmosWebGL, {
   CosmosCameraPreset,
 } from "@/components/SpaceCosmosWebGL";
@@ -71,6 +73,7 @@ export default function LandingPage() {
   const [cameraPreset, setCameraPreset] =
     useState<CosmosCameraPreset>("heliosphere");
   const [zenMode, setZenMode] = useState(false);
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     let active = true;
@@ -120,22 +123,37 @@ export default function LandingPage() {
   const activeGCode = getActiveGCode(snapshot.kpPeak);
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-[#02050d] pb-20 md:pb-0">
+    <>
+      <div className="md:hidden">
+        <MobileHomeView
+          snapshot={snapshot}
+          activeGCode={activeGCode}
+          cameraPreset={cameraPreset}
+          onChangePreset={setCameraPreset}
+          zenMode={zenMode}
+          onToggleZen={() => setZenMode((v) => !v)}
+          mountWebGL={isMobile}
+        />
+      </div>
+
+      <div className="relative hidden min-h-screen overflow-x-hidden bg-[#02050d] md:block">
       {/* FULL-SCREEN 3D REALISTIC COSMOS HERO */}
       <section className="relative h-[100dvh] min-h-[700px] w-full overflow-hidden">
         {/* Interactive 3D WebGL Sun, L1 Sentinel & NASA Textured Earth */}
         <div className="absolute inset-0">
-          <SpaceCosmosWebGL
-            kp={snapshot.kpPeak ?? 1.8}
-            flowSpeed={snapshot.flowSpeed ?? 390}
-            bz={snapshot.bzGse ?? -1.2}
-            pDyn={snapshot.pDyn ?? 0.9}
-            flareProb={snapshot.flareProb ?? 0.14}
-            preset={cameraPreset}
-            zenMode={zenMode}
-            onChangePreset={setCameraPreset}
-            onToggleZen={() => setZenMode((v) => !v)}
-          />
+          {!isMobile && (
+            <SpaceCosmosWebGL
+              kp={snapshot.kpPeak ?? 1.8}
+              flowSpeed={snapshot.flowSpeed ?? 390}
+              bz={snapshot.bzGse ?? -1.2}
+              pDyn={snapshot.pDyn ?? 0.9}
+              flareProb={snapshot.flareProb ?? 0.14}
+              preset={cameraPreset}
+              zenMode={zenMode}
+              onChangePreset={setCameraPreset}
+              onToggleZen={() => setZenMode((v) => !v)}
+            />
+          )}
         </div>
 
         {/* Directional readability scrim behind left text */}
@@ -673,6 +691,7 @@ export default function LandingPage() {
       </main>
 
       <SiteFooter />
-    </div>
+      </div>
+    </>
   );
 }

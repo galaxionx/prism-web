@@ -388,7 +388,7 @@ export default function ScienceCosmosStage({
         </div>
 
         {/* Interactive 3D Viewport */}
-        <div className="relative h-[48svh] min-h-[330px] max-h-[430px] w-full overflow-hidden md:absolute md:inset-0 md:h-full md:max-h-none">
+        <div className="relative h-[38svh] min-h-[265px] max-h-[340px] w-full overflow-hidden md:absolute md:inset-0 md:h-full md:max-h-none">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_65%_50%_at_50%_45%,rgba(56,189,248,0.08),transparent_72%)]"

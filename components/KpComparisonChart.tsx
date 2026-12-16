@@ -298,13 +298,13 @@ export default function KpComparisonChart({
             <h3 className="text-xs font-semibold tracking-wider text-slate-200 uppercase">
               Kp Forecast vs NOAA Observations
             </h3>
-            <p className="mt-0.5 text-[11px] text-slate-400">
+            <p className="mt-0.5 hidden text-[11px] text-slate-400 md:block">
               Target-aligned Kp v2.1 +3h and +6h horizons (P10–P90 conformal ribbons) against 3h NOAA Kp bins
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-[11px] tabular-nums">
+        <div className="hidden flex-wrap items-center gap-2 text-[11px] tabular-nums md:flex">
           <span className="ops-inset inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-slate-300">
             <span className="h-2 w-2 rounded-full bg-emerald-400" />
             +3h{" "}
@@ -329,7 +329,24 @@ export default function KpComparisonChart({
         </div>
       </div>
 
-      <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-slate-400">
+      {/* Clean 3-item inline legend strictly on mobile */}
+      <div className="mt-2 flex items-center gap-4 text-[11px] text-slate-300 md:hidden">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-0.5 w-3.5 rounded bg-emerald-400" />
+          <span>PRISM +3h</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-0.5 w-3.5 border-t-2 border-dashed border-sky-400" />
+          <span>PRISM +6h</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-xs border border-amber-400 bg-amber-400/45" />
+          <span>NOAA Obs</span>
+        </span>
+      </div>
+
+      {/* Full swatch legend frozen on desktop */}
+      <div className="mt-2.5 hidden flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-slate-400 md:flex">
         <span className="inline-flex items-center gap-1.5">
           <span className="h-0.5 w-3.5 rounded bg-emerald-400" />
           PRISM +3h Forecast

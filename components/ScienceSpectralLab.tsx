@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, RefreshCw, Sun } from "lucide-react";
+import { ArrowRight, ChevronDown, RefreshCw, Sun } from "lucide-react";
 import { API_BASE } from "@/lib/siteConfig";
 import type { LiveFlareDetails } from "@/components/ScienceTechnicalDrawer";
 import type { SdoLayer } from "@/types";
@@ -73,6 +73,7 @@ export default function ScienceSpectralLab({
   onOpenDrawerExternal,
 }: ScienceSpectralLabProps) {
   const [selectedLayer, setSelectedLayer] = useState<SdoLayer>("aia_193");
+  const [showSignpostsMobile, setShowSignpostsMobile] = useState(false);
   const [cacheBust, setCacheBust] = useState(0);
   const [imgErrors, setImgErrors] = useState<Record<string, boolean>>({});
   const [liveDetails, setLiveDetails] = useState<LiveFlareDetails | null>(null);
@@ -159,7 +160,7 @@ export default function ScienceSpectralLab({
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_42%_52%_at_24%_54%,rgba(245,158,11,0.09),transparent_70%)]"
       />
 
-      <div className="relative mx-auto max-w-[1320px] px-5 py-20 sm:px-8 lg:py-24">
+      <div className="relative mx-auto max-w-[1320px] px-4 py-14 md:px-8 md:py-20 lg:py-24">
         {/* Open Header (Zero Outer Box) */}
         <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-6 sm:flex-row sm:items-end">
           <div>
@@ -188,12 +189,14 @@ export default function ScienceSpectralLab({
           <div className="space-y-4 lg:col-span-5">
             <div className="flex items-center justify-between gap-3">
               <div
-                className="flex flex-wrap items-center gap-5"
+                className="flex flex-wrap items-center gap-3 md:gap-5"
                 role="tablist"
                 aria-label="Solar observation wavelengths"
               >
                 {CHANNELS.map((ch) => {
                   const active = ch.id === current.id;
+                  const shortMobile =
+                    ch.id === "physics_rgb" ? "AI Physics" : ch.tabLabel;
                   return (
                     <button
                       key={ch.id}
@@ -207,7 +210,8 @@ export default function ScienceSpectralLab({
                           : "border-transparent text-slate-400 hover:text-slate-200"
                       }`}
                     >
-                      {ch.tabLabel}
+                      <span className="md:hidden">{shortMobile}</span>
+                      <span className="hidden md:inline">{ch.tabLabel}</span>
                     </button>
                   );
                 })}
@@ -290,12 +294,17 @@ export default function ScienceSpectralLab({
             </div>
           </div>
 
-          {/* Right 7 Cols: What You Are Looking At + 5 Clean Split Readouts + Single Benchmarks Trigger */}
-          <div className="space-y-7 lg:col-span-7">
+          {/* Right 7 Cols: What You Are Looking At + Clean Split Readouts + Single Benchmarks Trigger */}
+          <div className="space-y-6 md:space-y-7 lg:col-span-7">
             <div className="space-y-2.5">
-              <p className="font-mono text-[11px] tracking-[0.16em] text-slate-400 uppercase">
-                What You Are Looking At
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-mono text-[11px] tracking-[0.16em] text-slate-400 uppercase">
+                  What You Are Looking At
+                </p>
+                <span className="rounded-md border border-amber-400/35 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-200 tabular-nums md:hidden">
+                  Active Shear {livePilCore != null ? `${(livePilCore * 100).toFixed(2)}%` : "—"}
+                </span>
+              </div>
               <h3 className="text-xl font-bold text-white sm:text-2xl">
                 {current.headline}
               </h3>
@@ -307,8 +316,27 @@ export default function ScienceSpectralLab({
               </p>
             </div>
 
-            {/* 5 Clean Architectural Metric Readouts (Split M+ & X-Class, Zero Slashes) */}
-            <div className="grid grid-cols-2 divide-y divide-white/10 border-y border-white/10 sm:grid-cols-5 sm:divide-x sm:divide-y-0">
+            {/* Symmetrical 2x2 Readouts on Mobile (< 768px) */}
+            <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10 md:hidden">
+              {[
+                splitReadouts[0],
+                splitReadouts[1],
+                splitReadouts[3],
+                splitReadouts[4],
+              ].map((item) => (
+                <div key={item.label} className="bg-[#05070B] p-3.5">
+                  <div className="font-mono text-[10px] tracking-wider text-slate-400 uppercase">
+                    {item.label}
+                  </div>
+                  <div className="mt-1 font-mono text-sm font-bold text-white tabular-nums">
+                    {item.value}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* 5 Clean Architectural Metric Readouts (Frozen on Desktop) */}
+            <div className="hidden grid-cols-5 divide-x divide-white/10 border-y border-white/10 md:grid">
               {splitReadouts.map((item) => (
                 <div key={item.label} className="px-3 py-3.5 first:pl-0 last:pr-0">
                   <div className="font-mono text-[10px] tracking-wider text-slate-400 uppercase">
@@ -321,8 +349,44 @@ export default function ScienceSpectralLab({
               ))}
             </div>
 
-            {/* Visual Signposts List */}
-            <div className="divide-y divide-white/10 border-b border-white/10">
+            {/* Accordion Driver Signposts on Mobile (< 768px) */}
+            <div className="border-y border-white/10 md:hidden">
+              <button
+                type="button"
+                aria-expanded={showSignpostsMobile}
+                onClick={() => setShowSignpostsMobile((v) => !v)}
+                className="flex w-full cursor-pointer items-center justify-between py-3.5 text-left text-xs font-semibold text-white"
+              >
+                <span>What the AI Looks For</span>
+                <ChevronDown
+                  className={`h-4 w-4 text-slate-400 transition-transform ${
+                    showSignpostsMobile ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+              {showSignpostsMobile && (
+                <div className="divide-y divide-white/10 border-t border-white/10">
+                  {FLARE_SIGNPOSTS.map((drv) => (
+                    <div key={drv.num} className="space-y-1 py-3">
+                      <div className="flex items-baseline gap-2">
+                        <span className="font-mono text-xs font-semibold text-amber-300 tabular-nums">
+                          {drv.num}
+                        </span>
+                        <span className="text-xs font-semibold text-white">
+                          {drv.title}
+                        </span>
+                      </div>
+                      <p className="text-xs leading-relaxed text-slate-300">
+                        {drv.detail}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Visual Signposts List (Frozen on Desktop) */}
+            <div className="hidden divide-y divide-white/10 border-b border-white/10 md:block">
               {FLARE_SIGNPOSTS.map((drv) => (
                 <div
                   key={drv.num}

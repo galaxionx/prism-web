@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, Play, RotateCcw } from "lucide-react";
+import { ArrowUp, ChevronDown, Play, RotateCcw } from "lucide-react";
 import type { ScienceStoryMode } from "@/components/SolarWindWarning3D";
 
 export type StormLaneId = "flare" | "sep" | "cme" | "g5";
@@ -173,19 +173,19 @@ export default function StormArrivalRace({
         className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(ellipse_65%_100%_at_50%_0%,rgba(245,158,11,0.06),transparent_75%)]"
       />
 
-      <div className="relative mx-auto max-w-[1320px] px-5 py-20 sm:px-8 lg:py-24">
+      <div className="relative mx-auto max-w-[1320px] px-4 py-14 md:px-8 md:py-20 lg:py-24">
         {/* Open Asymmetric Editorial Header */}
-        <div className="flex flex-col justify-between gap-6 border-b border-white/10 pb-8 lg:flex-row lg:items-end">
+        <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-6 md:gap-6 md:pb-8 lg:flex-row lg:items-end">
           <div className="max-w-xl">
             <p className="font-mono text-[11px] tracking-[0.2em] text-amber-300/90 uppercase">
               How a Solar Storm Reaches Earth
             </p>
-            <h1 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-4xl">
               Anatomy of a Solar Storm
             </h1>
           </div>
 
-          <div className="flex max-w-xl flex-col items-start justify-between gap-4 sm:flex-row sm:items-center lg:gap-8">
+          <div className="flex w-full max-w-xl flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-center lg:w-auto lg:gap-8">
             <p className="text-xs leading-relaxed text-slate-400 sm:text-sm">
               One solar eruption dispatches four distinct waves across 150 million km—arriving anywhere from eight minutes to three days later.
             </p>
@@ -193,7 +193,7 @@ export default function StormArrivalRace({
             <button
               type="button"
               onClick={handlePlayReplay}
-              className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-amber-400/45 bg-amber-500/15 px-4 py-2.5 text-xs font-semibold text-amber-100 transition hover:bg-amber-500/25 hover:text-white"
+              className="inline-flex w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-amber-400/45 bg-amber-500/15 px-4 py-2.5 text-xs font-semibold text-amber-100 transition hover:bg-amber-500/25 hover:text-white md:w-auto"
             >
               {hasReplayed ? (
                 <RotateCcw className="h-3.5 w-3.5 text-amber-300" />
@@ -211,6 +211,116 @@ export default function StormArrivalRace({
           </div>
         </div>
 
+        {/* MOBILE VERTICAL INLINE ARRIVAL TIMELINE (< 768px) */}
+        <div className="relative mt-6 space-y-3 pl-7 md:hidden">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-4 bottom-4 left-2.5 w-px bg-gradient-to-b from-amber-400/55 via-orange-400/45 to-rose-400/55"
+          />
+
+          {STORM_LANES.map((lane) => {
+            const expanded = lane.id === selectedId;
+            const rawP = clamp01(
+              (raceTime - lane.tStart) / (lane.tEnd - lane.tStart)
+            );
+            const isLit = rawP > 0.04;
+
+            return (
+              <div
+                key={lane.id}
+                className={`ops-panel relative rounded-2xl border transition ${
+                  expanded ? lane.accentBorder : "border-white/10"
+                }`}
+              >
+                {/* Glowing Timeline Node Dot */}
+                <span
+                  aria-hidden="true"
+                  style={{
+                    backgroundColor: isLit || expanded ? lane.waveColor : "#334155",
+                    boxShadow: isLit ? lane.glowShadow : "none",
+                  }}
+                  className="absolute top-5 -left-[22px] h-3 w-3 rounded-full border-2 border-[#05070B] transition-all duration-300"
+                />
+
+                <button
+                  type="button"
+                  aria-expanded={expanded}
+                  onClick={() => setSelectedId(lane.id)}
+                  className="w-full cursor-pointer p-3.5 text-left"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-baseline gap-2">
+                      <span
+                        className={`font-mono text-xs font-bold tabular-nums ${
+                          expanded ? lane.accentText : "text-slate-500"
+                        }`}
+                      >
+                        {lane.num}
+                      </span>
+                      <span className="truncate text-sm font-semibold text-white">
+                        {lane.title}
+                      </span>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <span className="font-mono text-[10px] text-slate-400">
+                        {lane.engine}
+                      </span>
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 text-slate-400 transition-transform ${
+                          expanded ? "rotate-180 text-white" : ""
+                        }`}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="mt-1 font-mono text-[11px] text-slate-400">
+                    {lane.timingBadge}
+                  </div>
+
+                  {/* Sequential Wave Progress Bar */}
+                  <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]">
+                    <div
+                      style={{
+                        width: `${Math.round(rawP * 100)}%`,
+                        backgroundColor: lane.waveColor,
+                        boxShadow: isLit ? lane.glowShadow : "none",
+                      }}
+                      className="h-full rounded-full transition-[width] duration-150"
+                    />
+                  </div>
+                </button>
+
+                {expanded && (
+                  <div className="space-y-3 border-t border-white/10 px-3.5 pt-3 pb-3.5">
+                    <p className="text-xs leading-relaxed text-slate-200">
+                      {lane.plainSummary}
+                    </p>
+                    <p className="text-[11px] leading-relaxed text-slate-400">
+                      {lane.everydayEffect}
+                    </p>
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <span className="font-mono text-[10px] text-slate-400">
+                        {lane.speedSummary}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onWatchIn3D(lane.id)}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-sky-400/40 bg-sky-500/12 px-3 py-1.5 font-mono text-[11px] font-semibold text-sky-200 transition hover:bg-sky-500/20"
+                      >
+                        <span>Watch in 3D</span>
+                        <ArrowUp className="h-3 w-3" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* DESKTOP HORIZONTAL RACE (Strictly Frozen on >= 768px) */}
+        <div className="hidden md:block">
         {/* Spatial Distance Landmarks Axis (Aligned Pixel-for-Pixel with Track & Engine Column) */}
         <div className="mt-8 grid grid-cols-12 items-end gap-4 px-3 pb-3 font-mono text-[10px] tracking-wider text-slate-400 uppercase sm:px-4">
           <div className="col-span-12 md:col-span-4">
@@ -457,6 +567,7 @@ export default function StormArrivalRace({
               </button>
             </div>
           </div>
+        </div>
         </div>
       </div>
     </section>

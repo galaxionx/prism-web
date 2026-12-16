@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  Activity,
   AlertTriangle,
   ArrowDownRight,
   ArrowUpRight,
@@ -12,7 +11,6 @@ import {
   ChevronUp,
   Compass,
   Flame,
-  Gauge,
   KeyRound,
   Layers,
   Minus,
@@ -212,6 +210,50 @@ function getEventStatusBadge(ev: CmeEvent): {
   };
 }
 
+function getGlobalConsoleVerdict(
+  geoLevel: string,
+  flareProb: number,
+  xProb: number,
+  sepLevel: string,
+  cmeLevel: string
+) {
+  const levels = [geoLevel, sepLevel, cmeLevel].map((l) => l.toUpperCase());
+  if (
+    levels.includes("SEVERE") ||
+    levels.includes("WARNING") ||
+    flareProb >= 0.55 ||
+    xProb >= 0.15
+  ) {
+    return {
+      headline: "Severe Storm Alert · Active Impact",
+      sub: "Strong geomagnetic and radiation activity. Mid-latitude auroras and GPS drift likely.",
+      cardCls: "border-rose-500/35 bg-rose-500/[0.08]",
+      dotCls: "bg-rose-400 shadow-[0_0_9px_rgba(251,113,133,0.9)]",
+      titleCls: "text-rose-200",
+    };
+  }
+  if (
+    levels.includes("WATCH") ||
+    flareProb >= 0.25 ||
+    xProb >= 0.05
+  ) {
+    return {
+      headline: "Storm Watch · Elevated Solar Activity",
+      sub: "Heightened storm odds ahead. High-latitude auroras and minor radio noise possible.",
+      cardCls: "border-amber-500/35 bg-amber-500/[0.07]",
+      dotCls: "bg-amber-400 shadow-[0_0_9px_rgba(251,191,36,0.9)]",
+      titleCls: "text-amber-200",
+    };
+  }
+  return {
+    headline: "All Clear · Quiet Space Weather",
+    sub: "Normal GPS, radio, and satellite conditions. Auroras stay near the poles.",
+    cardCls: "border-emerald-500/30 bg-emerald-500/[0.05]",
+    dotCls: "bg-emerald-400 shadow-[0_0_9px_rgba(52,211,153,0.9)]",
+    titleCls: "text-emerald-200",
+  };
+}
+
 export default function MobileDashboardView({
   alertData,
   telemetry,
@@ -241,6 +283,7 @@ export default function MobileDashboardView({
   onDismissToast,
 }: MobileDashboardViewProps) {
   const [activeTab, setActiveTab] = useState<EngineTab>("overview");
+  const [showL1Details, setShowL1Details] = useState(false);
   const [sortMode, setSortMode] = useState<SortMode>("risk");
   const [showAllCmes, setShowAllCmes] = useState(false);
 
@@ -264,7 +307,6 @@ export default function MobileDashboardView({
   const xProb = clamp(safeNum(flare?.x_prob_24h, 0), 0, 1);
   const cnnProb = clamp(safeNum(flare?.cnn_vision_probability, 0), 0, 1);
   const xrsBg = flare?.xrs_background_class || "B1.0";
-  const srsClass = flare?.srs_max_mag_class || "Quiet";
 
   const sepLevel = String(sep?.alert_level || "LOW").toUpperCase();
   const sepCurrScale = sep?.current_s_scale || "S0";
@@ -361,6 +403,45 @@ export default function MobileDashboardView({
       ? history[history.length - 1].flow_speed -
         history[history.length - 2].flow_speed
       : 0;
+
+  const globalVerdict = getGlobalConsoleVerdict(
+    fusedLevel,
+    flareProb,
+    xProb,
+    sepLevel,
+    cmeLevel
+  );
+
+  const geoPlainPhrase =
+    peakKp >= 8
+      ? "Severe storm"
+      : peakKp >= 7
+        ? "Strong storm"
+        : peakKp >= 6
+          ? "Moderate storm"
+          : peakKp >= 5
+            ? "Minor storm"
+            : peakKp >= 4
+              ? "Active sky"
+              : "Quiet";
+
+  const flarePlainPhrase =
+    flareProb >= 0.5 || xProb >= 0.15
+      ? "High risk"
+      : flareProb >= 0.25
+        ? "Elevated odds"
+        : "Low risk";
+
+  const radiationPlainPhrase =
+    p10Curr >= 10 || sepCurrScale !== "S0"
+      ? "Proton storm"
+      : sepLevel === "WATCH"
+        ? "Elevated flux"
+        : "Nominal";
+
+  const cmePlainPhrase = hasActiveCme
+    ? `ETA ${fmtCountdown(cme?.next_arrival_hours)}`
+    : "Corridor clear";
 
   return (
     <div className="min-h-screen bg-[#02050d] pb-24 text-slate-100">
@@ -523,23 +604,41 @@ export default function MobileDashboardView({
         )}
       </div>
 
-      {/* 2. Above-the-Fold 2x2 Threat Matrix */}
+      {/* 2. Calm Plain-English Verdict Banner + Simplified 2x2 Engine Matrix */}
       {loading ? (
-        <div className="mt-3 grid grid-cols-2 gap-2.5">
-          {[1, 2, 3, 4].map((n) => (
-            <div
-              key={n}
-              className="ops-panel h-24 animate-pulse rounded-2xl"
-            />
-          ))}
+        <div className="mt-3 space-y-2.5">
+          <div className="ops-panel h-16 animate-pulse rounded-2xl" />
+          <div className="grid grid-cols-2 gap-2.5">
+            {[1, 2, 3, 4].map((n) => (
+              <div
+                key={n}
+                className="ops-panel h-24 animate-pulse rounded-2xl"
+              />
+            ))}
+          </div>
         </div>
       ) : (
         <>
           <section
-            aria-label="Space weather 4-engine threat matrix"
-            className="mt-3 grid grid-cols-2 gap-2.5"
+            aria-label="Current space weather verdict"
+            className={`mt-3 rounded-2xl border px-3.5 py-3 ${globalVerdict.cardCls}`}
           >
-            {/* Tile 1: Geomagnetic Kp v2.1 */}
+            <div className="flex items-center gap-2">
+              <span className={`h-2 w-2 shrink-0 rounded-full ${globalVerdict.dotCls}`} />
+              <h1 className={`text-sm font-bold ${globalVerdict.titleCls}`}>
+                {globalVerdict.headline}
+              </h1>
+            </div>
+            <p className="mt-1 text-xs leading-snug text-slate-300">
+              {globalVerdict.sub}
+            </p>
+          </section>
+
+          <section
+            aria-label="Space weather 4-engine threat matrix"
+            className="mt-2.5 grid grid-cols-2 gap-2.5"
+          >
+            {/* Tile 1: Geomagnetic Kp v2.1 (Max 2 data points) */}
             <button
               type="button"
               onClick={() => selectEngineTab("storm")}
@@ -561,20 +660,15 @@ export default function MobileDashboardView({
                   {gScale.code}
                 </span>
               </div>
-              <div className="mt-1.5 flex items-baseline gap-1.5">
-                <strong className="text-xl font-bold text-white tabular-nums">
-                  {peakKp.toFixed(2)}
-                </strong>
-                <span className="text-[10px] font-medium text-emerald-300">
-                  Peak Kp
-                </span>
+              <div className="mt-1.5 text-xl font-bold text-white tabular-nums">
+                Kp {peakKp.toFixed(1)}
               </div>
-              <p className="mt-1 text-[10px] text-slate-400 tabular-nums">
-                3h {kp3.toFixed(1)} · 6h {kp6.toFixed(1)}
+              <p className="mt-0.5 text-[11px] font-medium text-emerald-300/90">
+                {geoPlainPhrase}
               </p>
             </button>
 
-            {/* Tile 2: Solar Flare v4.0.1 */}
+            {/* Tile 2: Solar Flare v4.0.1 (Max 2 data points) */}
             <button
               type="button"
               onClick={() => selectEngineTab("flare")}
@@ -592,20 +686,15 @@ export default function MobileDashboardView({
                   {xrsBg}
                 </span>
               </div>
-              <div className="mt-1.5 flex items-baseline gap-1.5">
-                <strong className="text-xl font-bold text-white tabular-nums">
-                  {fmtPct(flareProb, 1)}
-                </strong>
-                <span className="text-[10px] font-medium text-amber-300">
-                  24h M+
-                </span>
+              <div className="mt-1.5 text-xl font-bold text-white tabular-nums">
+                {fmtPct(flareProb, 1)}
               </div>
-              <p className="mt-1 text-[10px] text-slate-400 tabular-nums">
-                X-Class {fmtPct(xProb, 1)} · {srsClass}
+              <p className="mt-0.5 text-[11px] font-medium text-amber-300/90">
+                {flarePlainPhrase}
               </p>
             </button>
 
-            {/* Tile 3: Radiation SEP v1.2 */}
+            {/* Tile 3: Radiation SEP v1.2 (Max 2 data points) */}
             <button
               type="button"
               onClick={() => selectEngineTab("proton")}
@@ -627,20 +716,15 @@ export default function MobileDashboardView({
                   {sepCurrScale}
                 </span>
               </div>
-              <div className="mt-1.5 flex items-baseline gap-1">
-                <strong className="text-xl font-bold text-white tabular-nums">
-                  {fmtPfu(p10Curr)}
-                </strong>
-                <span className="text-[10px] font-medium text-indigo-300">
-                  pfu
-                </span>
+              <div className="mt-1.5 text-xl font-bold text-white tabular-nums">
+                {fmtPfu(p10Curr)} pfu
               </div>
-              <p className="mt-1 text-[10px] text-slate-400 tabular-nums">
-                24h S1+ {fmtPct(s1Prob24h, 1)} · {parkerLabel}
+              <p className="mt-0.5 text-[11px] font-medium text-indigo-300/90">
+                {radiationPlainPhrase}
               </p>
             </button>
 
-            {/* Tile 4: CME Arrival v1.2 */}
+            {/* Tile 4: CME Arrival v1.2 (Max 2 data points) */}
             <button
               type="button"
               onClick={() => selectEngineTab("cme")}
@@ -662,18 +746,11 @@ export default function MobileDashboardView({
                   {inTransit > 0 ? cmeGScale : "Clear"}
                 </span>
               </div>
-              <div className="mt-1.5 flex items-baseline gap-1.5">
-                <strong className="text-xl font-bold text-white tabular-nums">
-                  {fmtPct(maxImpactProb, 1)}
-                </strong>
-                <span className="text-[10px] font-medium text-orange-300">
-                  Hit Odds
-                </span>
+              <div className="mt-1.5 text-xl font-bold text-white tabular-nums">
+                {Math.round(maxImpactProb * 100)}%
               </div>
-              <p className="mt-1 text-[10px] text-slate-400 tabular-nums">
-                {hasActiveCme
-                  ? `ETA ${fmtCountdown(cme?.next_arrival_hours)}`
-                  : `${active7d} tracked · Clear`}
+              <p className="mt-0.5 text-[11px] font-medium text-orange-300/90">
+                {cmePlainPhrase}
               </p>
             </button>
           </section>
@@ -711,40 +788,24 @@ export default function MobileDashboardView({
             {activeTab === "overview" && (
               <>
                 <div className="ops-panel rounded-2xl p-3.5">
-                  <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-white">
-                      <Activity className="h-4 w-4 text-emerald-300" />
-                      <span>L1 Solar Wind Gate</span>
-                    </div>
-                    <span className="font-mono text-[10px] text-slate-400 tabular-nums">
-                      {telemetry?.time
-                        ? fmtUtcCompact(telemetry.time)
-                        : "Syncing L1"}
-                    </span>
-                  </div>
-
-                  <div className="mt-3 grid grid-cols-2 gap-2.5">
-                    <div className="ops-inset rounded-xl p-2.5">
-                      <div className="flex items-center gap-1.5 text-[10px] text-slate-400">
+                  <div className="grid grid-cols-3 divide-x divide-white/10 text-center tabular-nums">
+                    <div className="px-1">
+                      <div className="flex items-center justify-center gap-1 text-[10px] text-slate-400">
                         <Wind className="h-3 w-3 text-sky-400" />
                         <span>Solar Wind</span>
                       </div>
-                      <div className="mt-1 text-base font-bold text-white tabular-nums">
+                      <div className="mt-1 text-sm font-bold text-white">
                         {Math.round(flowSpeed)} km/s
                       </div>
-                      <p className="text-[10px] text-slate-500 tabular-nums">
-                        {latestWindDelta >= 0 ? "+" : ""}
-                        {latestWindDelta.toFixed(0)} km/s 1h step
-                      </p>
                     </div>
 
-                    <div className="ops-inset rounded-xl p-2.5">
-                      <div className="flex items-center gap-1.5 text-[10px] text-slate-400">
+                    <div className="px-1">
+                      <div className="flex items-center justify-center gap-1 text-[10px] text-slate-400">
                         <Compass className="h-3 w-3 text-amber-400" />
-                        <span>IMF Bz GSE</span>
+                        <span>IMF Bz</span>
                       </div>
                       <div
-                        className={`mt-1 text-base font-bold tabular-nums ${
+                        className={`mt-1 text-sm font-bold ${
                           bzGse <= -5
                             ? "text-rose-300"
                             : bzGse < 0
@@ -753,43 +814,70 @@ export default function MobileDashboardView({
                         }`}
                       >
                         {bzGse >= 0 ? "+" : ""}
-                        {bzGse.toFixed(2)} nT
+                        {bzGse.toFixed(1)} nT
                       </div>
-                      <p className="text-[10px] text-slate-500">
-                        {bzGse < 0 ? "Southward Coupling" : "Northward Shield"}
-                      </p>
                     </div>
 
-                    <div className="ops-inset rounded-xl p-2.5">
-                      <div className="flex items-center gap-1.5 text-[10px] text-slate-400">
-                        <Gauge className="h-3 w-3 text-indigo-400" />
-                        <span>
-                          {protonDensity != null ? "Proton Density" : "Total Bt"}
-                        </span>
-                      </div>
-                      <div className="mt-1 text-base font-bold text-white tabular-nums">
-                        {protonDensity != null
-                          ? `${safeNum(protonDensity, 0).toFixed(1)} p/cc`
-                          : `${bt.toFixed(1)} nT`}
-                      </div>
-                      <p className="text-[10px] text-slate-500 tabular-nums">
-                        Dyn P {pDyn.toFixed(2)} nPa
-                      </p>
-                    </div>
-
-                    <div className="ops-inset rounded-xl p-2.5">
-                      <div className="flex items-center gap-1.5 text-[10px] text-slate-400">
+                    <div className="px-1">
+                      <div className="flex items-center justify-center gap-1 text-[10px] text-slate-400">
                         <Timer className="h-3 w-3 text-cyan-400" />
-                        <span>L1 Transit</span>
+                        <span>L1 Lead</span>
                       </div>
-                      <div className="mt-1 text-base font-bold text-white tabular-nums">
-                        ~{transitMinutes} min
+                      <div className="mt-1 text-sm font-bold text-white">
+                        ~{transitMinutes}m
                       </div>
-                      <p className="text-[10px] text-slate-500">
-                        Lead Ahead of Impact
-                      </p>
                     </div>
                   </div>
+
+                  <button
+                    type="button"
+                    aria-expanded={showL1Details}
+                    onClick={() => setShowL1Details((v) => !v)}
+                    className="mt-3 flex w-full items-center justify-between border-t border-white/10 pt-2.5 text-[11px] font-medium text-slate-400 hover:text-slate-200"
+                  >
+                    <span>
+                      {showL1Details
+                        ? "Hide L1 physics details"
+                        : "Show L1 physics details"}
+                    </span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 transition-transform ${
+                        showL1Details ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+
+                  {showL1Details && (
+                    <div className="mt-2.5 grid grid-cols-3 gap-2 border-t border-white/10 pt-2.5 text-center text-[11px] tabular-nums">
+                      <div>
+                        <div className="text-[9px] text-slate-500 uppercase">
+                          {protonDensity != null ? "Density" : "Total Bt"}
+                        </div>
+                        <div className="mt-0.5 font-semibold text-slate-200">
+                          {protonDensity != null
+                            ? `${safeNum(protonDensity, 0).toFixed(1)} p/cc`
+                            : `${bt.toFixed(1)} nT`}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[9px] text-slate-500 uppercase">
+                          Dyn Pressure
+                        </div>
+                        <div className="mt-0.5 font-semibold text-slate-200">
+                          {pDyn.toFixed(2)} nPa
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[9px] text-slate-500 uppercase">
+                          1h Wind Step
+                        </div>
+                        <div className="mt-0.5 font-semibold text-slate-200">
+                          {latestWindDelta >= 0 ? "+" : ""}
+                          {latestWindDelta.toFixed(0)} km/s
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <KpComparisonChart
@@ -879,24 +967,13 @@ export default function MobileDashboardView({
                   </div>
                 </div>
 
-                <div className="ops-panel overflow-hidden rounded-2xl p-3">
-                  <div className="mb-2 flex items-center justify-between px-1">
-                    <span className="text-xs font-semibold text-white">
-                      3D Magnetopause Shell
-                    </span>
-                    <span className="font-mono text-[10px] text-sky-300 tabular-nums">
-                      Bz {bzGse >= 0 ? "+" : ""}
-                      {bzGse.toFixed(1)} nT
-                    </span>
-                  </div>
-                  <div className="h-[220px] w-full overflow-hidden rounded-xl border border-white/10 bg-[#030712]">
-                    <Magnetosphere3D
-                      kp={peakKp}
-                      flowSpeed={flowSpeed}
-                      bz={bzGse}
-                      pDyn={pDyn}
-                    />
-                  </div>
+                <div className="h-[300px] w-full">
+                  <Magnetosphere3D
+                    kp={peakKp}
+                    flowSpeed={flowSpeed}
+                    bz={bzGse}
+                    pDyn={pDyn}
+                  />
                 </div>
 
                 <KpComparisonChart

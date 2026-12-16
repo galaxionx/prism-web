@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { RotateCcw } from "lucide-react";
+import { Lock, Orbit, RotateCcw } from "lucide-react";
+import { useIsMobileOrCoarse } from "@/hooks/useIsMobile";
 
 interface Magnetosphere3DProps {
   kp: number;
@@ -60,6 +61,9 @@ export default function Magnetosphere3D({
   const telemetryRef = useRef({ kp, flowSpeed, bz, pDyn });
   const cameraRef = useRef({ yaw: -0.45, pitch: 0.28, dragging: false, lastX: 0, lastY: 0 });
   const [hasRotated, setHasRotated] = useState(false);
+  const [touchOrbitEnabled, setTouchOrbitEnabled] = useState(false);
+  const isMobileOrCoarse = useIsMobileOrCoarse();
+  const touchLocked = isMobileOrCoarse && !touchOrbitEnabled;
 
   useEffect(() => {
     telemetryRef.current = { kp, flowSpeed, bz, pDyn };
@@ -318,7 +322,8 @@ export default function Magnetosphere3D({
             MAGNETOSPHERE 3D
           </p>
           <p className="mt-0.5 text-xs font-semibold text-slate-100">
-            Bow Shock Standoff{" "}
+            <span className="md:hidden">Magnetopause Standoff</span>
+            <span className="hidden md:inline">Bow Shock Standoff</span>{" "}
             <span className="text-sky-300 tabular-nums">
               {standoffRe.toFixed(1)} Re
             </span>
@@ -340,7 +345,31 @@ export default function Magnetosphere3D({
               <RotateCcw className="h-3 w-3" />
             </button>
           )}
-          <span className="rounded-md border border-slate-800 bg-slate-950/75 px-2 py-0.5 text-[9px] font-medium tracking-wider text-slate-400">
+          {isMobileOrCoarse && (
+            <button
+              type="button"
+              aria-pressed={touchOrbitEnabled}
+              onClick={() => setTouchOrbitEnabled((v) => !v)}
+              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-medium transition md:hidden ${
+                touchOrbitEnabled
+                  ? "border-amber-400/55 bg-amber-500/20 text-amber-100"
+                  : "border-slate-800 bg-slate-950/80 text-slate-300"
+              }`}
+            >
+              {touchOrbitEnabled ? (
+                <>
+                  <Lock className="h-3 w-3 text-amber-300" />
+                  <span>Lock Scroll</span>
+                </>
+              ) : (
+                <>
+                  <Orbit className="h-3 w-3 text-sky-300" />
+                  <span>Orbit 3D</span>
+                </>
+              )}
+            </button>
+          )}
+          <span className="hidden rounded-md border border-slate-800 bg-slate-950/75 px-2 py-0.5 text-[9px] font-medium tracking-wider text-slate-400 md:inline-block">
             DRAG TO ORBIT
           </span>
         </div>
@@ -348,14 +377,16 @@ export default function Magnetosphere3D({
 
       <canvas
         ref={canvasRef}
+        style={{ touchAction: touchLocked ? "pan-y" : "none" }}
         onPointerDown={(e) => {
+          if (touchLocked) return;
           cameraRef.current.dragging = true;
           cameraRef.current.lastX = e.clientX;
           cameraRef.current.lastY = e.clientY;
           e.currentTarget.setPointerCapture(e.pointerId);
         }}
         onPointerMove={(e) => {
-          if (!cameraRef.current.dragging) return;
+          if (touchLocked || !cameraRef.current.dragging) return;
           const dx = e.clientX - cameraRef.current.lastX;
           const dy = e.clientY - cameraRef.current.lastY;
           cameraRef.current.lastX = e.clientX;
@@ -373,7 +404,9 @@ export default function Magnetosphere3D({
             e.currentTarget.releasePointerCapture(e.pointerId);
           }
         }}
-        className="relative z-10 mt-1 h-full min-h-[175px] w-full flex-1 cursor-grab active:cursor-grabbing"
+        className={`relative z-10 mt-1 h-full min-h-[175px] w-full flex-1 ${
+          touchLocked ? "" : "cursor-grab active:cursor-grabbing"
+        }`}
       />
 
       <div className="relative z-10 mt-1 flex items-center justify-between border-t border-slate-800/70 pt-2 text-[10px] text-slate-400 tabular-nums">
