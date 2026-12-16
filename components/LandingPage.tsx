@@ -45,12 +45,14 @@ interface LiveSnapshot {
   bzGse: number | null;
   pDyn: number | null;
   flareProb: number | null;
+  xProb24h: number | null;
   xrsClass: string | null;
   sepCurrPfu: number | null;
   sepScale: string | null;
   cmeImpactProb: number | null;
   cmeInTransit: number | null;
   cmeNextHours: number | null;
+  cmeTrackedCount: number | null;
 }
 
 const NOAA_G_SCALES = [
@@ -80,12 +82,14 @@ export default function LandingPage() {
     bzGse: null,
     pDyn: null,
     flareProb: null,
+    xProb24h: null,
     xrsClass: null,
     sepCurrPfu: null,
     sepScale: null,
     cmeImpactProb: null,
     cmeInTransit: null,
     cmeNextHours: null,
+    cmeTrackedCount: null,
   });
 
   const [cameraPreset, setCameraPreset] =
@@ -134,12 +138,14 @@ export default function LandingPage() {
           bzGse: telem?.bz_gse ?? null,
           pDyn: telem?.p_dyn ?? null,
           flareProb: flareJson?.flare_probability ?? null,
+          xProb24h: flareJson?.x_prob_24h ?? null,
           xrsClass: flareJson?.xrs_background_class ?? null,
           sepCurrPfu: sepRes?.p10_current_pfu ?? null,
           sepScale: sepRes?.current_s_scale ?? null,
           cmeImpactProb: cmeRes?.max_impact_probability ?? null,
           cmeInTransit: cmeRes?.in_transit_count ?? null,
           cmeNextHours: cmeRes?.next_arrival_hours ?? null,
+          cmeTrackedCount: cmeRes?.active_cme_count_7d ?? null,
         });
       } catch {
         if (!active) return;

@@ -13,58 +13,69 @@ export type DialTone =
 
 const TONE_MAP: Record<
   DialTone,
-  { stroke: string; text: string; pill: string; bgGlow: string }
+  { stroke: string; text: string; pill: string; bgGlow: string; dotCls: string }
 > = {
   emerald: {
     stroke: "#34d399",
     text: "text-emerald-300",
     pill: "text-emerald-300/90",
-    bgGlow: "rgba(52, 211, 153, 0.35)",
+    bgGlow: "rgba(52, 211, 153, 0.28)",
+    dotCls: "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]",
   },
   amber: {
     stroke: "#fbbf24",
     text: "text-amber-300",
     pill: "text-amber-300/90",
-    bgGlow: "rgba(251, 191, 36, 0.38)",
+    bgGlow: "rgba(251, 191, 36, 0.3)",
+    dotCls: "bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]",
   },
   orange: {
     stroke: "#fb923c",
     text: "text-orange-300",
     pill: "text-orange-300/90",
-    bgGlow: "rgba(251, 146, 60, 0.4)",
+    bgGlow: "rgba(251, 146, 60, 0.32)",
+    dotCls: "bg-orange-400 shadow-[0_0_8px_rgba(251,146,60,0.9)]",
   },
   rose: {
     stroke: "#fb7185",
     text: "text-rose-300",
     pill: "text-rose-300/90",
-    bgGlow: "rgba(251, 113, 133, 0.42)",
+    bgGlow: "rgba(251, 113, 133, 0.35)",
+    dotCls: "bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.9)]",
   },
   indigo: {
     stroke: "#818cf8",
     text: "text-indigo-300",
     pill: "text-indigo-300/90",
-    bgGlow: "rgba(129, 140, 248, 0.38)",
+    bgGlow: "rgba(129, 140, 248, 0.3)",
+    dotCls: "bg-indigo-400 shadow-[0_0_8px_rgba(129,140,248,0.9)]",
   },
   sky: {
     stroke: "#38bdf8",
     text: "text-sky-300",
     pill: "text-sky-300/90",
-    bgGlow: "rgba(56, 189, 248, 0.36)",
+    bgGlow: "rgba(56, 189, 248, 0.3)",
+    dotCls: "bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.9)]",
   },
   fuchsia: {
     stroke: "#e879f9",
     text: "text-fuchsia-300",
     pill: "text-fuchsia-300/90",
-    bgGlow: "rgba(232, 121, 249, 0.4)",
+    bgGlow: "rgba(232, 121, 249, 0.32)",
+    dotCls: "bg-fuchsia-400 shadow-[0_0_8px_rgba(232,121,249,0.9)]",
   },
 };
 
 function clamp(v: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, v));
+  return Math.min(max, Math.max(min, valGuard(v)));
 }
 
-function polarToXY(cx: number, cy: number, r: number, angleDeg: number) {
-  const rad = (angleDeg * Math.PI) / 180;
+function valGuard(v: number): number {
+  return Number.isFinite(v) ? v : 0;
+}
+
+function polarToXY(cx: number, cy: number, r: number, svgAngleDeg: number) {
+  const rad = (svgAngleDeg * Math.PI) / 180;
   return {
     x: cx + r * Math.cos(rad),
     y: cy + r * Math.sin(rad),
@@ -93,7 +104,6 @@ export interface SemiArcDialProps {
   thresholdLabel?: string;
   tone?: DialTone;
   size?: "compact" | "hero";
-  sweepDeg?: 180 | 200 | 220;
   centerValue: string;
   centerUnit?: string;
   subBadge?: string;
@@ -101,8 +111,8 @@ export interface SemiArcDialProps {
 }
 
 /**
- * Clean semicircular cockpit telemetry dial with animated arc fill,
- * subtle storm threshold tick mark, and crisp tabular readout.
+ * Calibrated 230-degree semicircular cockpit dial (`-115°` to `+115°` around 12 o'clock)
+ * with exact angular threshold ticks and clean pinpoint handling for near-zero values.
  */
 export function SemiArcDial({
   value,
@@ -113,62 +123,62 @@ export function SemiArcDial({
   thresholdLabel,
   tone = "emerald",
   size = "compact",
-  sweepDeg = 200,
   centerValue,
   centerUnit,
   subBadge,
   ariaLabel,
 }: SemiArcDialProps) {
   const safeSpan = Math.max(1e-6, max - min);
-  const pct = clamp((value - min) / safeSpan, 0, 1);
-  const visualPct = Math.max(pct, 0.025);
+  const valNorm = clamp((value - min) / safeSpan, 0, 1);
 
-  const isHero = size === "hero";
-  const vbW = isHero ? 160 : 112;
-  const vbH = sweepDeg > 190 ? (isHero ? 114 : 84) : isHero ? 100 : 74;
-  const cx = vbW / 2;
-  const cy = isHero ? 76 : 56;
-  const r = isHero ? 56 : 39;
-  const trackW = isHero ? 8 : 6.5;
+  // Exact geometry: viewBox 140x94, cx=70, cy=68, r=48, 230° sweep (-205° to +25° in SVG)
+  const vbW = 140;
+  const vbH = 94;
+  const cx = 70;
+  const cy = 68;
+  const r = 48;
+  const strokeW = 5.5;
 
-  const startDeg = -90 - sweepDeg / 2;
-  const endDeg = -90 + sweepDeg / 2;
-  const valDeg = startDeg + sweepDeg * visualPct;
+  const sweepTotal = 230;
+  const svgStartDeg = -90 - 115; // -205°
+  const svgEndDeg = -90 + 115; // +25°
+  const valDeg = svgStartDeg + sweepTotal * valNorm;
 
   const palette = TONE_MAP[tone];
-  const bgArc = describeArc(cx, cy, r, startDeg, endDeg);
-  const valArc = describeArc(cx, cy, r, startDeg, valDeg);
+  const bgArc = describeArc(cx, cy, r, svgStartDeg, svgEndDeg);
+  const showValueArc = valNorm >= 0.05;
+  const valArc = showValueArc ? describeArc(cx, cy, r, svgStartDeg, valDeg) : "";
+  const endDot = polarToXY(cx, cy, r, valDeg);
 
-  const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => {
-    const deg = startDeg + sweepDeg * t;
-    const pOut = polarToXY(cx, cy, r + trackW * 0.65 + 2, deg);
-    const pIn = polarToXY(cx, cy, r + trackW * 0.65 + 4.5, deg);
-    return { pOut, pIn, key: t };
+  const notches = [0, 0.25, 0.5, 0.75, 1].map((t) => {
+    const deg = svgStartDeg + sweepTotal * t;
+    return {
+      key: t,
+      pOut: polarToXY(cx, cy, r + 5.5, deg),
+      pIn: polarToXY(cx, cy, r + 8, deg),
+    };
   });
 
-  const renderThresholdTick = (
-    threshVal: number | undefined,
-    tickColor: string
-  ) => {
-    if (threshVal == null) return null;
-    const tp = clamp((threshVal - min) / safeSpan, 0.03, 0.97);
-    const deg = startDeg + sweepDeg * tp;
-    const p1 = polarToXY(cx, cy, r - trackW * 0.85, deg);
-    const p2 = polarToXY(cx, cy, r + trackW * 0.85, deg);
+  const renderGateTick = (gateVal: number | undefined, strokeColor: string) => {
+    if (gateVal == null) return null;
+    const gateNorm = clamp((gateVal - min) / safeSpan, 0.02, 0.98);
+    const deg = svgStartDeg + sweepTotal * gateNorm;
+    const p1 = polarToXY(cx, cy, r - 4.8, deg);
+    const p2 = polarToXY(cx, cy, r + 4.8, deg);
     return (
       <line
         x1={p1.x.toFixed(2)}
         y1={p1.y.toFixed(2)}
         x2={p2.x.toFixed(2)}
         y2={p2.y.toFixed(2)}
-        stroke={tickColor}
-        strokeWidth={isHero ? 2 : 1.7}
+        stroke={strokeColor}
+        strokeWidth="1.8"
         strokeLinecap="round"
       />
     );
   };
 
-  const endDot = polarToXY(cx, cy, r, valDeg);
+  const isHero = size === "hero";
 
   return (
     <div
@@ -177,7 +187,7 @@ export function SemiArcDial({
     >
       <div
         className={`relative flex items-center justify-center ${
-          isHero ? "w-[152px]" : "w-[100px]"
+          isHero ? "w-[154px]" : "w-[118px]"
         }`}
       >
         <svg
@@ -186,82 +196,78 @@ export function SemiArcDial({
           role="img"
           aria-hidden={ariaLabel ? undefined : true}
         >
-          {/* Outer subtle scale notch marks */}
-          {ticks.map((tk) => (
+          {notches.map((n) => (
             <line
-              key={tk.key}
-              x1={tk.pOut.x.toFixed(2)}
-              y1={tk.pOut.y.toFixed(2)}
-              x2={tk.pIn.x.toFixed(2)}
-              y2={tk.pIn.y.toFixed(2)}
-              stroke="rgba(148, 163, 184, 0.25)"
-              strokeWidth="1.2"
+              key={n.key}
+              x1={n.pOut.x.toFixed(2)}
+              y1={n.pOut.y.toFixed(2)}
+              x2={n.pIn.x.toFixed(2)}
+              y2={n.pIn.y.toFixed(2)}
+              stroke="rgba(148, 163, 184, 0.24)"
+              strokeWidth="1.15"
               strokeLinecap="round"
             />
           ))}
 
-          {/* Track Background */}
+          {/* Full 230° Track */}
           <path
             d={bgArc}
             fill="none"
             stroke="rgba(148, 163, 184, 0.14)"
-            strokeWidth={trackW}
+            strokeWidth={strokeW}
             strokeLinecap="round"
           />
 
-          {/* Soft Under-Glow */}
-          <path
-            d={valArc}
-            fill="none"
-            stroke={palette.stroke}
-            strokeWidth={trackW * 1.9}
-            strokeLinecap="round"
-            opacity="0.2"
-          />
+          {/* Value Arc (only drawn when >= 5% to prevent stubby pill caps) */}
+          {showValueArc && (
+            <>
+              <path
+                d={valArc}
+                fill="none"
+                stroke={palette.stroke}
+                strokeWidth={strokeW * 1.9}
+                strokeLinecap="round"
+                opacity="0.18"
+              />
+              <path
+                d={valArc}
+                fill="none"
+                stroke={palette.stroke}
+                strokeWidth={strokeW}
+                strokeLinecap="round"
+              />
+            </>
+          )}
 
-          {/* Primary Value Arc */}
-          <path
-            d={valArc}
-            fill="none"
-            stroke={palette.stroke}
-            strokeWidth={trackW}
-            strokeLinecap="round"
-          />
+          {/* Threshold Gate Ticks */}
+          {renderGateTick(threshold, "rgba(255, 255, 255, 0.8)")}
+          {renderGateTick(secondaryThreshold, "rgba(251, 113, 133, 0.85)")}
 
-          {/* Primary Storm Gate & Optional Secondary Threshold Tick */}
-          {renderThresholdTick(threshold, "rgba(255, 255, 255, 0.78)")}
-          {renderThresholdTick(secondaryThreshold, "rgba(251, 113, 133, 0.85)")}
-
-          {/* Glowing Needle Tip */}
+          {/* Pinpoint Dot Indicator (smaller, sharp needle tip) */}
           <circle
             cx={endDot.x.toFixed(2)}
             cy={endDot.y.toFixed(2)}
-            r={isHero ? 4 : 3}
+            r={showValueArc ? 2.6 : 3.6}
             fill="#ffffff"
             stroke={palette.stroke}
-            strokeWidth="2"
+            strokeWidth={showValueArc ? 1.8 : 2}
           />
         </svg>
 
-        {/* Centered Tabular Value Inside Dial */}
+        {/* Centered Value Readout around cy+2 with generous inner arc clearance */}
         <div
-          className={`pointer-events-none absolute inset-x-0 flex flex-col items-center text-center tabular-nums ${
-            isHero ? "bottom-3" : "bottom-2"
-          }`}
+          className="pointer-events-none absolute inset-x-0 flex flex-col items-center text-center tabular-nums"
+          style={{ top: "54%", transform: "translateY(-38%)" }}
         >
           <span
-            className={`leading-none font-bold tracking-tight text-white ${
-              isHero ? "text-2xl" : "text-base"
+            className={`leading-none font-semibold tracking-tight text-white ${
+              isHero ? "text-[22px]" : "text-[18px]"
             }`}
           >
             {centerValue}
           </span>
           {centerUnit && (
-            <span
-              className={`mt-0.5 font-mono leading-none text-slate-400 uppercase ${
-                isHero ? "text-[10px]" : "text-[8.5px]"
-              }`}
-            >
+            <span className="mt-1 font-mono text-[8.5px] leading-none text-slate-400 uppercase">
               {centerUnit}
             </span>
           )}
@@ -269,11 +275,11 @@ export function SemiArcDial({
       </div>
 
       {(subBadge || thresholdLabel) && (
-        <div className="mt-0.5 flex items-center gap-1.5 text-center">
+        <div className="-mt-0.5 flex flex-wrap items-center justify-center gap-1.5 text-center">
           {subBadge && (
             <span
               className={`font-medium ${
-                isHero ? "text-xs" : "text-[10.5px]"
+                isHero ? "text-xs" : "text-[11px]"
               } ${palette.pill}`}
             >
               {subBadge}
@@ -292,6 +298,385 @@ export function SemiArcDial({
 
 export { SemiArcDial as TelemetryArcDial };
 
+export interface GoesClassLadderProps {
+  xrsClass: string;
+  compact?: boolean;
+}
+
+const GOES_STEPS = ["A", "B", "C", "M", "X"] as const;
+
+/**
+ * 5-step GOES X-Ray irradiance class ladder (`A · B · C · M · X`).
+ */
+export function GoesClassLadder({
+  xrsClass,
+  compact = false,
+}: GoesClassLadderProps) {
+  const clean = String(xrsClass || "B1.0").trim().toUpperCase();
+  const activeLetter = clean.charAt(0);
+
+  return (
+    <div className="grid w-full grid-cols-5 gap-1 text-center font-mono font-bold tabular-nums">
+      {GOES_STEPS.map((cls) => {
+        const isCurr = activeLetter === cls;
+        const activeTone =
+          cls === "X"
+            ? "bg-rose-500/25 text-rose-200 ring-1 ring-rose-400/65"
+            : cls === "M"
+              ? "bg-orange-500/25 text-orange-200 ring-1 ring-orange-400/65"
+              : "bg-amber-500/22 text-amber-200 ring-1 ring-amber-400/60";
+
+        return (
+          <div
+            key={cls}
+            className={`rounded-md transition ${
+              compact ? "py-1 text-[9.5px]" : "py-1.5 text-[10.5px]"
+            } ${isCurr ? activeTone : "bg-slate-900/90 text-slate-500"}`}
+          >
+            {isCurr ? clean : cls}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export interface ProtonLogMeterProps {
+  currentPfu: number;
+  peakPfu?: number;
+  compact?: boolean;
+}
+
+function pfuToPct(pfu: number): number {
+  const c = Math.min(10_000, Math.max(0.1, pfu));
+  return ((Math.log10(c) + 1) / 5) * 100;
+}
+
+/**
+ * 5-decade logarithmic GOES >=10 MeV proton meter (`0.1 -> 10k pfu`)
+ * with S1 (10 pfu) threshold marker and 24h peak indicator.
+ */
+export function ProtonLogMeter({
+  currentPfu,
+  peakPfu,
+  compact = false,
+}: ProtonLogMeterProps) {
+  const livePct = clamp(pfuToPct(currentPfu), 4, 98);
+  const peakPct = peakPfu != null ? clamp(pfuToPct(peakPfu), 4, 98) : null;
+  const s1Pct = 40; // log10(10)=1 -> (1+1)/5 = 40%
+
+  const barColor =
+    currentPfu >= 100
+      ? "bg-rose-400"
+      : currentPfu >= 10
+        ? "bg-amber-400"
+        : "bg-indigo-400";
+
+  return (
+    <div className="w-full">
+      <div
+        className={`relative w-full rounded-full bg-slate-800/95 ${
+          compact ? "h-2" : "h-2.5"
+        }`}
+      >
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-indigo-400 via-amber-400 to-rose-500 transition-all duration-500"
+          style={{ width: `${livePct}%` }}
+        />
+
+        {/* S1 (10 pfu) Gate Marker */}
+        <span
+          aria-hidden="true"
+          style={{ left: `${s1Pct}%` }}
+          className="absolute -top-0.5 -bottom-0.5 w-0.5 -translate-x-1/2 rounded-full bg-white/75"
+        />
+
+        {/* Optional 24h Peak Marker (when higher than live) */}
+        {peakPct != null && !compact && peakPct > livePct + 2 && (
+          <span
+            aria-hidden="true"
+            style={{ left: `${peakPct}%` }}
+            className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-indigo-200 bg-slate-950"
+          />
+        )}
+
+        {/* Glowing Current Dot */}
+        <span
+          aria-hidden="true"
+          style={{ left: `${livePct}%` }}
+          className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow ${
+            compact ? "h-2.5 w-2.5" : "h-3.5 w-3.5"
+          } ${barColor}`}
+        />
+      </div>
+
+      <div
+        className={`mt-1.5 flex justify-between font-mono text-slate-500 tabular-nums ${
+          compact ? "text-[8.5px]" : "text-[9.5px]"
+        }`}
+      >
+        <span>0.1</span>
+        <span className="text-slate-300">S1</span>
+        <span>S2</span>
+        <span>S3</span>
+        <span>10k</span>
+      </div>
+    </div>
+  );
+}
+
+export interface ConformalKpMeterProps {
+  label: string;
+  kp: number;
+  q10?: number | null;
+  q90?: number | null;
+  gCode: string;
+}
+
+/**
+ * Conformal Kp 0-9 horizon track displaying the shaded P10-P90 uncertainty
+ * interval alongside G1 (Kp 5) and G3 (Kp 7) markers.
+ */
+export function ConformalKpMeter({
+  label,
+  kp,
+  q10,
+  q90,
+  gCode,
+}: ConformalKpMeterProps) {
+  const safeKp = clamp(kp, 0, 9);
+  const lowKp = q10 != null ? clamp(q10, 0, safeKp) : Math.max(0, safeKp - 0.7);
+  const highKp = q90 != null ? clamp(q90, safeKp, 9) : Math.min(9, safeKp + 0.8);
+
+  const kpPct = (safeKp / 9) * 100;
+  const bandLeft = (lowKp / 9) * 100;
+  const bandWidth = Math.max(4, ((highKp - lowKp) / 9) * 100);
+  const g1Pct = (5 / 9) * 100; // 55.6%
+  const g3Pct = (7 / 9) * 100; // 77.8%
+
+  const toneCls =
+    safeKp >= 7
+      ? "text-rose-300 bg-rose-400"
+      : safeKp >= 5
+        ? "text-amber-300 bg-amber-400"
+        : "text-emerald-300 bg-emerald-400";
+
+  const [textCls, dotBg] = toneCls.split(" ");
+
+  return (
+    <div className="ops-inset rounded-xl p-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-[10px] font-semibold text-slate-400 uppercase">
+          {label}
+        </span>
+        <div className="flex items-baseline gap-1.5 tabular-nums">
+          <strong className="text-lg font-bold text-white">
+            {safeKp.toFixed(2)}
+          </strong>
+          <span className={`text-[10px] font-bold ${textCls}`}>{gCode}</span>
+        </div>
+      </div>
+
+      <div className="relative mt-2.5 h-2 w-full rounded-full bg-slate-800/95">
+        {/* G1 (5) and G3 (7) Threshold Ticks */}
+        <span
+          aria-hidden="true"
+          style={{ left: `${g1Pct}%` }}
+          className="absolute -top-0.5 -bottom-0.5 w-px bg-amber-300/65"
+        />
+        <span
+          aria-hidden="true"
+          style={{ left: `${g3Pct}%` }}
+          className="absolute -top-0.5 -bottom-0.5 w-px bg-rose-400/65"
+        />
+
+        {/* Conformal P10-P90 Shaded Band */}
+        <div
+          style={{ left: `${bandLeft}%`, width: `${bandWidth}%` }}
+          className="absolute inset-y-0 rounded-full bg-white/25"
+        />
+
+        {/* Point Forecast Dot */}
+        <span
+          aria-hidden="true"
+          style={{ left: `${kpPct}%` }}
+          className={`absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow ${dotBg}`}
+        />
+      </div>
+
+      <div className="mt-1.5 flex items-center justify-between text-[9.5px] text-slate-400 tabular-nums">
+        <span>
+          P10–90{" "}
+          {q10 != null && q90 != null
+            ? `${q10.toFixed(2)}–${q90.toFixed(2)}`
+            : "Calibrated"}
+        </span>
+        <span className="font-mono text-[8.5px] text-slate-500">
+          G1 at 5 · G3 at 7
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export interface ParkerSpiralArcBarProps {
+  westConn: number;
+  label: string;
+}
+
+/**
+ * Compact visual Sun-to-Earth magnetic spiral connectivity indicator for SEP risk.
+ */
+export function ParkerSpiralArcBar({
+  westConn,
+  label,
+}: ParkerSpiralArcBarProps) {
+  const pct = Math.round(clamp(westConn, 0, 1) * 100);
+
+  return (
+    <div className="ops-inset rounded-xl p-3">
+      <div className="flex items-center justify-between text-xs">
+        <span className="text-slate-400">Parker Spiral West-Limb Link</span>
+        <strong className="font-semibold text-sky-300 tabular-nums">
+          {label} · {pct}%
+        </strong>
+      </div>
+
+      <div className="mt-2.5 flex items-center gap-2">
+        <div className="flex flex-col items-center">
+          <span className="h-3 w-3 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.8)]" />
+          <span className="mt-1 font-mono text-[8.5px] text-slate-500">Sun</span>
+        </div>
+
+        <div className="flex-1 pb-3">
+          <svg
+            viewBox="0 0 220 26"
+            className="h-6 w-full overflow-visible"
+            aria-hidden="true"
+          >
+            <path
+              d="M 2 18 Q 110 2, 218 14"
+              fill="none"
+              stroke="rgba(148, 163, 184, 0.22)"
+              strokeWidth="2"
+              strokeDasharray="4 4"
+            />
+            <path
+              d="M 2 18 Q 110 2, 218 14"
+              fill="none"
+              stroke="#38bdf8"
+              strokeWidth="2.5"
+              strokeDasharray="240"
+              strokeDashoffset={240 * (1 - clamp(westConn, 0.06, 1))}
+              strokeLinecap="round"
+            />
+          </svg>
+        </div>
+
+        <div className="flex flex-col items-center">
+          <span className="h-3 w-3 rounded-full border border-indigo-300 bg-sky-500/80 shadow-[0_0_8px_rgba(56,189,248,0.75)]" />
+          <span className="mt-1 font-mono text-[8.5px] text-slate-500">
+            Poles
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export interface CmeCorridorBarProps {
+  active: boolean;
+  impactProb: number;
+  etaCountdown: string;
+  etaUtc?: string;
+  q10Utc?: string;
+  q90Utc?: string;
+}
+
+/**
+ * Visual Sun -> L1 -> Earth transit corridor bar replacing redundant CME dials.
+ */
+export function CmeCorridorBar({
+  active,
+  impactProb,
+  etaCountdown,
+  etaUtc,
+  q10Utc,
+  q90Utc,
+}: CmeCorridorBarProps) {
+  const fillPct = active ? clamp(impactProb * 100, 12, 95) : 0;
+  const barCls =
+    impactProb >= 0.7
+      ? "bg-rose-400 shadow-[0_0_10px_rgba(251,113,133,0.75)]"
+      : "bg-orange-400 shadow-[0_0_10px_rgba(251,146,60,0.75)]";
+
+  return (
+    <div className="ops-inset mt-3 rounded-xl p-3">
+      <div className="flex items-center justify-between text-xs">
+        <span className="font-medium text-slate-300">
+          {active ? "Active Sun-to-Earth Corridor" : "Transit Corridor Clear"}
+        </span>
+        <span
+          className={`font-semibold tabular-nums ${
+            active ? "text-cyan-300" : "text-emerald-300"
+          }`}
+        >
+          {active ? `${etaCountdown} · ${etaUtc}` : "No Earth-Bound Shocks"}
+        </span>
+      </div>
+
+      {/* Sun -> L1 -> Earth visual track */}
+      <div className="mt-3 space-y-1.5">
+        <div className="relative h-2 w-full rounded-full bg-slate-800/95">
+          <span
+            aria-hidden="true"
+            className="absolute top-1/2 left-0 h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.75)]"
+          />
+
+          <span
+            aria-hidden="true"
+            style={{ left: "78%" }}
+            className={`absolute -top-0.5 -bottom-0.5 w-0.5 -translate-x-1/2 rounded-full ${
+              active && impactProb >= 0.4 ? "bg-sky-300" : "bg-white/40"
+            }`}
+          />
+
+          {active && (
+            <div
+              style={{ width: `${fillPct}%` }}
+              className={`h-full rounded-full transition-all duration-500 ${barCls}`}
+            />
+          )}
+
+          <span
+            aria-hidden="true"
+            className={`absolute top-1/2 right-0 h-2.5 w-2.5 -translate-y-1/2 rounded-full ${
+              active
+                ? "bg-orange-300 shadow-[0_0_8px_rgba(251,146,60,0.85)]"
+                : "bg-emerald-400/80"
+            }`}
+          />
+        </div>
+
+        <div className="relative flex justify-between font-mono text-[9px] text-slate-500">
+          <span>Sun Launch</span>
+          <span style={{ left: "78%" }} className="absolute -translate-x-1/2">
+            L1 Gate
+          </span>
+          <span>Earth</span>
+        </div>
+      </div>
+
+      {active && q10Utc && q90Utc && (
+        <div className="mt-2 flex justify-between border-t border-white/10 pt-2 text-[10px] text-slate-400 tabular-nums">
+          <span>Earliest P10 {q10Utc}</span>
+          <span>Latest P90 {q90Utc}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export interface BipolarBzBarProps {
   bz: number;
   compact?: boolean;
@@ -302,7 +687,6 @@ export interface BipolarBzBarProps {
  * is deflected safely North (+nT) or coupled open South (-nT).
  */
 export function BipolarBzBar({ bz, compact = true }: BipolarBzBarProps) {
-  // Left side = +15 nT North (shielded), center = 0, right side = -20 nT South (storm gate)
   const clamped = clamp(bz, -20, 15);
   const posRatio =
     clamped >= 0
@@ -333,12 +717,10 @@ export function BipolarBzBar({ bz, compact = true }: BipolarBzBarProps) {
   return (
     <div className="w-full space-y-1">
       <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-slate-800/95">
-        {/* Zero Center Reference Tick */}
         <span
           aria-hidden="true"
           className="absolute inset-y-0 left-1/2 z-10 w-px -translate-x-1/2 bg-white/40"
         />
-        {/* Active Polarity Fill */}
         <div
           className={`absolute inset-y-0 rounded-full transition-all duration-500 ${barTone}`}
           style={{
@@ -346,7 +728,6 @@ export function BipolarBzBar({ bz, compact = true }: BipolarBzBarProps) {
             width: `${Math.max(2, fillWidthPct)}%`,
           }}
         />
-        {/* Glowing Tip Dot */}
         <span
           aria-hidden="true"
           className={`absolute top-1/2 z-20 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white shadow ${barTone}`}
@@ -419,7 +800,7 @@ export function LinearRangeBar({
         {threshPct != null && (
           <span
             aria-hidden="true"
-            className="absolute inset-y-0 w-px bg-white/55"
+            className="absolute inset-y-0 w-px bg-white/60"
             style={{ left: `${threshPct}%` }}
           />
         )}
