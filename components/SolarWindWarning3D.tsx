@@ -1330,7 +1330,7 @@ export default function SolarWindWarning3D({
     const goalOffset = new THREE.Vector3(0.0, 1.95, 8.8);
 
     const sunLabelAnchor = new THREE.Vector3(-4.6, -1.48, 0);
-    const l1LabelAnchor = new THREE.Vector3(1.55, w < 768 ? 0.72 : -0.78, 0);
+    const l1LabelAnchor = new THREE.Vector3(1.55, w < 768 ? -0.92 : -0.78, 0);
     const earthLabelAnchor = new THREE.Vector3(4.15, -1.05, 0);
     const projVec = new THREE.Vector3();
     const sepVec = new THREE.Vector3();

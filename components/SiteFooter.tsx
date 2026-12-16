@@ -31,18 +31,18 @@ export default function SiteFooter({ compact = false }: SiteFooterProps) {
 
           <nav
             aria-label="Compact footer navigation"
-            className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-400"
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400 md:gap-x-5"
           >
-            <Link href="/" className="transition hover:text-slate-200">
+            <Link href="/" className="hidden transition hover:text-slate-200 md:inline">
               Overview
             </Link>
-            <Link href="/dashboard" className="transition hover:text-slate-200">
+            <Link href="/dashboard" className="hidden transition hover:text-slate-200 md:inline">
               Dashboard
             </Link>
-            <Link href="/science" className="transition hover:text-slate-200">
+            <Link href="/science" className="hidden transition hover:text-slate-200 md:inline">
               Science &amp; 3D Lab
             </Link>
-            <Link href="/about" className="transition hover:text-slate-200">
+            <Link href="/about" className="hidden transition hover:text-slate-200 md:inline">
               About
             </Link>
             <Link href="/privacy" className="transition hover:text-slate-200">

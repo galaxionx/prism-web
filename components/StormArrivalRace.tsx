@@ -26,7 +26,19 @@ interface StormLaneSpec {
 }
 
 const TOTAL_RACE_SEC = 6.4;
+const MOBILE_RACE_SEC = 3.7;
 const L1_PCT = 78;
+const MOBILE_CME_L1_SEC = 2.34; // 0.78 * 3.0s
+
+const MOBILE_STAGE_TIMINGS: Record<
+  StormLaneId,
+  { start: number; end: number; arrivedLabel: string }
+> = {
+  flare: { start: 0.0, end: 0.5, arrivedLabel: "Arrived · 8 min" },
+  sep: { start: 0.0, end: 1.3, arrivedLabel: "Arrived · 30 min" },
+  cme: { start: 0.0, end: 3.0, arrivedLabel: "Arrived · 1 to 3d" },
+  g5: { start: MOBILE_CME_L1_SEC, end: 3.6, arrivedLabel: "Impact · +45 min" },
+};
 
 const STORM_LANES: StormLaneSpec[] = [
   {
@@ -125,8 +137,9 @@ export default function StormArrivalRace({
   const [selectedId, setSelectedId] = useState<StormLaneId>("flare");
   const [isPlaying, setIsPlaying] = useState(false);
   const [hasReplayed, setHasReplayed] = useState(false);
-  // Start resting at completion so all four lanes display clear visual state immediately
+  // Desktop starts resting at completion; Mobile starts idle at 0% ready until played
   const [raceTime, setRaceTime] = useState<number>(TOTAL_RACE_SEC);
+  const [mobileTime, setMobileTime] = useState<number>(0);
   const rafRef = useRef<number>(0);
 
   useEffect(() => {
@@ -135,6 +148,7 @@ export default function StormArrivalRace({
 
     const step = (now: number) => {
       const elapsed = (now - startTs) / 1000;
+      setMobileTime(Math.min(MOBILE_RACE_SEC, elapsed));
       if (elapsed >= TOTAL_RACE_SEC) {
         setRaceTime(TOTAL_RACE_SEC);
         setIsPlaying(false);
@@ -154,11 +168,15 @@ export default function StormArrivalRace({
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     setHasReplayed(true);
     setRaceTime(0);
+    setMobileTime(0);
     setIsPlaying(true);
   };
 
   const cmeProgress = clamp01((raceTime - 0.75) / (5.05 - 0.75));
   const l1Triggered = cmeProgress * 100 >= L1_PCT;
+  const mobileCmePct = clamp01(mobileTime / 3.0) * 100;
+  const mobileL1Triggered = mobileCmePct >= L1_PCT;
+  const mobileActive = isPlaying || hasReplayed;
   const activeLane =
     STORM_LANES.find((l) => l.id === selectedId) ?? STORM_LANES[0];
 
@@ -200,7 +218,14 @@ export default function StormArrivalRace({
               ) : (
                 <Play className="h-3.5 w-3.5 fill-amber-300 text-amber-300" />
               )}
-              <span>
+              <span className="md:hidden">
+                {isPlaying && mobileTime < MOBILE_RACE_SEC
+                  ? "Playing Eruption..."
+                  : hasReplayed
+                    ? "Replay"
+                    : "Play Eruption Timeline"}
+              </span>
+              <span className="hidden md:inline">
                 {isPlaying
                   ? "Playing Eruption..."
                   : hasReplayed
@@ -212,108 +237,216 @@ export default function StormArrivalRace({
         </div>
 
         {/* MOBILE VERTICAL INLINE ARRIVAL TIMELINE (< 768px) */}
-        <div className="relative mt-6 space-y-3 pl-7 md:hidden">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute top-4 bottom-4 left-2.5 w-px bg-gradient-to-b from-amber-400/55 via-orange-400/45 to-rose-400/55"
-          />
-
-          {STORM_LANES.map((lane) => {
+        <div className="mt-6 space-y-3 md:hidden">
+          {STORM_LANES.map((lane, idx) => {
             const expanded = lane.id === selectedId;
-            const rawP = clamp01(
-              (raceTime - lane.tStart) / (lane.tEnd - lane.tStart)
-            );
-            const isLit = rawP > 0.04;
+            const timing = MOBILE_STAGE_TIMINGS[lane.id];
+            const rawP = mobileActive
+              ? clamp01((mobileTime - timing.start) / (timing.end - timing.start))
+              : 0;
+
+            const fillStartPct = lane.id === "g5" ? L1_PCT : 0;
+            const tipPct =
+              lane.id === "g5" ? L1_PCT + rawP * (100 - L1_PCT) : rawP * 100;
+            const fillWidthPct = Math.max(0, tipPct - fillStartPct);
+            const isLit = rawP > 0.02;
+            const hasArrived = rawP >= 0.99;
+
+            const statusText = !mobileActive
+              ? lane.id === "g5"
+                ? "Waiting for L1"
+                : "Ready"
+              : hasArrived
+                ? timing.arrivedLabel
+                : lane.id === "g5" && !mobileL1Triggered
+                  ? "Waiting for L1"
+                  : lane.id === "cme" && mobileL1Triggered
+                    ? "Crossed L1"
+                    : "In Transit";
 
             return (
               <div
                 key={lane.id}
-                className={`ops-panel relative rounded-2xl border transition ${
-                  expanded ? lane.accentBorder : "border-white/10"
-                }`}
+                className="grid grid-cols-[18px_1fr] items-stretch gap-2.5"
               >
-                {/* Glowing Timeline Node Dot */}
-                <span
-                  aria-hidden="true"
-                  style={{
-                    backgroundColor: isLit || expanded ? lane.waveColor : "#334155",
-                    boxShadow: isLit ? lane.glowShadow : "none",
-                  }}
-                  className="absolute top-5 -left-[22px] h-3 w-3 rounded-full border-2 border-[#05070B] transition-all duration-300"
-                />
-
-                <button
-                  type="button"
-                  aria-expanded={expanded}
-                  onClick={() => setSelectedId(lane.id)}
-                  className="w-full cursor-pointer p-3.5 text-left"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex min-w-0 items-baseline gap-2">
-                      <span
-                        className={`font-mono text-xs font-bold tabular-nums ${
-                          expanded ? lane.accentText : "text-slate-500"
-                        }`}
-                      >
-                        {lane.num}
-                      </span>
-                      <span className="truncate text-sm font-semibold text-white">
-                        {lane.title}
-                      </span>
-                    </div>
-
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <span className="font-mono text-[10px] text-slate-400">
-                        {lane.engine}
-                      </span>
-                      <ChevronDown
-                        className={`h-3.5 w-3.5 text-slate-400 transition-transform ${
-                          expanded ? "rotate-180 text-white" : ""
-                        }`}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="mt-1 font-mono text-[11px] text-slate-400">
-                    {lane.timingBadge}
-                  </div>
-
-                  {/* Sequential Wave Progress Bar */}
-                  <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]">
-                    <div
-                      style={{
-                        width: `${Math.round(rawP * 100)}%`,
-                        backgroundColor: lane.waveColor,
-                        boxShadow: isLit ? lane.glowShadow : "none",
-                      }}
-                      className="h-full rounded-full transition-[width] duration-150"
+                {/* Strictly Bounded Node-to-Node Vertical Spine Column */}
+                <div className="relative flex flex-col items-center pt-5">
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      backgroundColor:
+                        isLit || expanded ? lane.waveColor : "#334155",
+                      boxShadow: isLit ? lane.glowShadow : "none",
+                    }}
+                    className="relative z-10 h-3 w-3 shrink-0 rounded-full border-2 border-[#05070B] transition-colors duration-200"
+                  />
+                  {idx < STORM_LANES.length - 1 && (
+                    <span
+                      aria-hidden="true"
+                      className="mt-1 -mb-8 w-px flex-1 bg-gradient-to-b from-white/25 to-white/10"
                     />
-                  </div>
-                </button>
+                  )}
+                </div>
 
-                {expanded && (
-                  <div className="space-y-3 border-t border-white/10 px-3.5 pt-3 pb-3.5">
-                    <p className="text-xs leading-relaxed text-slate-200">
-                      {lane.plainSummary}
-                    </p>
-                    <p className="text-[11px] leading-relaxed text-slate-400">
-                      {lane.everydayEffect}
-                    </p>
-                    <div className="flex items-center justify-between gap-2 pt-0.5">
-                      <span className="font-mono text-[10px] text-slate-400">
-                        {lane.speedSummary}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => onWatchIn3D(lane.id)}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-sky-400/40 bg-sky-500/12 px-3 py-1.5 font-mono text-[11px] font-semibold text-sky-200 transition hover:bg-sky-500/20"
-                      >
-                        <span>Watch in 3D</span>
-                        <ArrowUp className="h-3 w-3" />
-                      </button>
+                {/* Stage Card */}
+                <div
+                  className={`ops-panel min-w-0 rounded-2xl border transition ${
+                    expanded ? lane.accentBorder : "border-white/10"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    aria-expanded={expanded}
+                    onClick={() => setSelectedId(lane.id)}
+                    className="w-full cursor-pointer p-3.5 text-left"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex min-w-0 items-baseline gap-2">
+                        <span
+                          className={`font-mono text-xs font-bold tabular-nums ${
+                            expanded || isLit ? lane.accentText : "text-slate-500"
+                          }`}
+                        >
+                          {lane.num}
+                        </span>
+                        <span className="truncate text-sm font-semibold text-white">
+                          {lane.title}
+                        </span>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <span
+                          className={`rounded border px-1.5 py-0.5 font-mono text-[9.5px] font-semibold transition ${
+                            hasArrived
+                              ? `${lane.activeTrackBg} ${lane.accentBorder} ${lane.accentText}`
+                              : isLit
+                                ? "border-sky-400/45 bg-sky-500/15 text-sky-200"
+                                : "border-white/10 bg-white/[0.03] text-slate-400"
+                          }`}
+                        >
+                          {statusText}
+                        </span>
+                        <ChevronDown
+                          className={`h-3.5 w-3.5 text-slate-400 transition-transform ${
+                            expanded ? "rotate-180 text-white" : ""
+                          }`}
+                        />
+                      </div>
                     </div>
-                  </div>
-                )}
+
+                    <div className="mt-1 flex items-center justify-between font-mono text-[10.5px] text-slate-400">
+                      <span>{lane.timingBadge}</span>
+                      <span className="text-slate-500">{lane.engine}</span>
+                    </div>
+
+                    {/* Spatial Track with Sun (0%), L1 (78%), Earth (100%) Ticks + Leading-Edge Orb */}
+                    <div className="mt-3 space-y-1.5">
+                      <div className="relative h-2 w-full rounded-full bg-white/[0.08]">
+                        {/* Origin Sun Dot */}
+                        <span
+                          aria-hidden="true"
+                          className="absolute top-1/2 left-0 h-2 w-2 -translate-y-1/2 rounded-full bg-amber-300/75"
+                        />
+
+                        {/* L1 Milestone Tick (78%) */}
+                        <span
+                          aria-hidden="true"
+                          style={{ left: `${L1_PCT}%` }}
+                          className={`absolute -top-0.5 -bottom-0.5 w-0.5 -translate-x-1/2 rounded-full transition-colors ${
+                            mobileL1Triggered &&
+                            (lane.id === "cme" || lane.id === "g5")
+                              ? "bg-sky-300 shadow-[0_0_10px_rgba(56,189,248,0.95)]"
+                              : "bg-sky-400/45"
+                          }`}
+                        />
+
+                        {/* Faint Pre-L1 Path For Geomagnetic Coupling */}
+                        {lane.id === "g5" && (
+                          <div
+                            aria-hidden="true"
+                            style={{ width: `${L1_PCT}%` }}
+                            className="absolute inset-y-0 left-0 rounded-l-full border-b border-dashed border-white/15"
+                          />
+                        )}
+
+                        {/* Animated Wave Trace */}
+                        {fillWidthPct > 0 && (
+                          <div
+                            style={{
+                              left: `${fillStartPct}%`,
+                              width: `${fillWidthPct}%`,
+                              backgroundColor: lane.waveColor,
+                              boxShadow: isLit ? lane.glowShadow : "none",
+                            }}
+                            className="absolute inset-y-0 rounded-full"
+                          />
+                        )}
+
+                        {/* Glowing Leading-Edge Pulse Orb */}
+                        {isLit && (
+                          <span
+                            aria-hidden="true"
+                            style={{
+                              left: `${Math.min(100, Math.max(0, tipPct))}%`,
+                              backgroundColor: "#ffffff",
+                              borderColor: lane.waveColor,
+                              boxShadow: lane.glowShadow,
+                            }}
+                            className="absolute top-1/2 z-10 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2"
+                          />
+                        )}
+
+                        {/* Target Earth Tick */}
+                        <span
+                          aria-hidden="true"
+                          className={`absolute top-1/2 right-0 h-2 w-2 -translate-y-1/2 rounded-full transition-colors ${
+                            hasArrived ? "bg-emerald-300" : "bg-emerald-400/50"
+                          }`}
+                        />
+                      </div>
+
+                      <div className="relative flex justify-between font-mono text-[9px] text-slate-500">
+                        <span>Sun</span>
+                        <span
+                          style={{ left: `${L1_PCT}%` }}
+                          className={`absolute -translate-x-1/2 transition-colors ${
+                            mobileL1Triggered &&
+                            (lane.id === "cme" || lane.id === "g5")
+                              ? "font-semibold text-sky-300"
+                              : "text-slate-500"
+                          }`}
+                        >
+                          L1
+                        </span>
+                        <span>Earth</span>
+                      </div>
+                    </div>
+                  </button>
+
+                  {expanded && (
+                    <div className="space-y-3 border-t border-white/10 px-3.5 pt-3 pb-3.5">
+                      <p className="text-xs leading-relaxed text-slate-200">
+                        {lane.plainSummary}
+                      </p>
+                      <p className="text-[11px] leading-relaxed text-slate-400">
+                        {lane.everydayEffect}
+                      </p>
+                      <div className="flex items-center justify-between gap-2 pt-0.5">
+                        <span className="font-mono text-[10px] text-slate-400">
+                          {lane.speedSummary}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onWatchIn3D(lane.id)}
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-sky-400/40 bg-sky-500/12 px-3 py-1.5 font-mono text-[11px] font-semibold text-sky-200 transition hover:bg-sky-500/20"
+                        >
+                          <span>Watch in 3D</span>
+                          <ArrowUp className="h-3 w-3" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             );
           })}

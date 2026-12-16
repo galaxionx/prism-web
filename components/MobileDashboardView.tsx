@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -22,6 +22,12 @@ import {
   Wind,
   X,
 } from "lucide-react";
+import {
+  BipolarBzBar,
+  DialTone,
+  LinearRangeBar,
+  SemiArcDial,
+} from "@/components/MobileTelemetryDials";
 import {
   AlertData,
   CmeEvent,
@@ -287,6 +293,21 @@ export default function MobileDashboardView({
   const [sortMode, setSortMode] = useState<SortMode>("risk");
   const [showAllCmes, setShowAllCmes] = useState(false);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const t = new URLSearchParams(window.location.search).get("tab");
+    if (
+      t === "overview" ||
+      t === "storm" ||
+      t === "flare" ||
+      t === "proton" ||
+      t === "cme"
+    ) {
+      const id = setTimeout(() => setActiveTab(t), 0);
+      return () => clearTimeout(id);
+    }
+  }, []);
+
   const selectEngineTab = (tab: EngineTab) => {
     setActiveTab(tab);
     const tabsEl = document.getElementById("mobile-engine-tabs");
@@ -441,7 +462,42 @@ export default function MobileDashboardView({
 
   const cmePlainPhrase = hasActiveCme
     ? `ETA ${fmtCountdown(cme?.next_arrival_hours)}`
-    : "Corridor clear";
+    : "Corridor Clear";
+
+  const geoDialTone: DialTone =
+    peakKp >= 7 || fusedLevel === "SEVERE"
+      ? "rose"
+      : peakKp >= 6
+        ? "orange"
+        : peakKp >= 5 || fusedLevel === "WATCH"
+          ? "amber"
+          : "emerald";
+
+  const flareDialTone: DialTone =
+    flareProb >= 0.5 || xProb >= 0.15
+      ? "rose"
+      : flareProb >= 0.25
+        ? "amber"
+        : "amber";
+
+  const sepDialTone: DialTone =
+    p10Curr >= 100
+      ? "rose"
+      : p10Curr >= 10 || sepLevel === "WATCH"
+        ? "amber"
+        : "indigo";
+
+  const cmeDialTone: DialTone =
+    cmeLevel === "SEVERE"
+      ? "rose"
+      : cmeLevel === "WARNING" || maxImpactProb >= 0.6
+        ? "orange"
+        : cmeLevel === "WATCH" || maxImpactProb >= 0.35
+          ? "amber"
+          : "emerald";
+
+  const goesLetter = String(xrsBg || "B1.0").trim().charAt(0).toUpperCase();
+  const goesClasses = ["A", "B", "C", "M", "X"] as const;
 
   return (
     <div className="min-h-screen bg-[#02050d] pb-24 text-slate-100">
@@ -638,17 +694,17 @@ export default function MobileDashboardView({
             aria-label="Space weather 4-engine threat matrix"
             className="mt-2.5 grid grid-cols-2 gap-2.5"
           >
-            {/* Tile 1: Geomagnetic Kp v2.1 (Max 2 data points) */}
+            {/* Tile 1: Geomagnetic Kp v2.1 */}
             <button
               type="button"
               onClick={() => selectEngineTab("storm")}
-              className={`ops-panel rounded-2xl p-3 text-left transition ${
+              className={`ops-panel flex flex-col items-center rounded-2xl p-3 text-left transition ${
                 activeTab === "storm"
                   ? "ring-1 ring-emerald-400/55"
                   : "border-white/10"
               }`}
             >
-              <div className="flex items-center justify-between gap-1">
+              <div className="flex w-full items-center justify-between gap-1">
                 <span className="text-[10px] font-semibold tracking-wide text-slate-400 uppercase">
                   Geomagnetic
                 </span>
@@ -660,25 +716,32 @@ export default function MobileDashboardView({
                   {gScale.code}
                 </span>
               </div>
-              <div className="mt-1.5 text-xl font-bold text-white tabular-nums">
-                Kp {peakKp.toFixed(1)}
+              <div className="mt-1.5">
+                <SemiArcDial
+                  value={peakKp}
+                  min={0}
+                  max={9}
+                  threshold={5}
+                  tone={geoDialTone}
+                  size="compact"
+                  centerValue={`Kp ${peakKp.toFixed(1)}`}
+                  centerUnit="Kp Scale"
+                  subBadge={geoPlainPhrase}
+                />
               </div>
-              <p className="mt-0.5 text-[11px] font-medium text-emerald-300/90">
-                {geoPlainPhrase}
-              </p>
             </button>
 
-            {/* Tile 2: Solar Flare v4.0.1 (Max 2 data points) */}
+            {/* Tile 2: Solar Flare v4.0.1 */}
             <button
               type="button"
               onClick={() => selectEngineTab("flare")}
-              className={`ops-panel rounded-2xl p-3 text-left transition ${
+              className={`ops-panel flex flex-col items-center rounded-2xl p-3 text-left transition ${
                 activeTab === "flare"
                   ? "ring-1 ring-amber-400/55"
                   : "border-white/10"
               }`}
             >
-              <div className="flex items-center justify-between gap-1">
+              <div className="flex w-full items-center justify-between gap-1">
                 <span className="text-[10px] font-semibold tracking-wide text-slate-400 uppercase">
                   Solar Flare
                 </span>
@@ -686,25 +749,32 @@ export default function MobileDashboardView({
                   {xrsBg}
                 </span>
               </div>
-              <div className="mt-1.5 text-xl font-bold text-white tabular-nums">
-                {fmtPct(flareProb, 1)}
+              <div className="mt-1.5">
+                <SemiArcDial
+                  value={flareProb * 100}
+                  min={0}
+                  max={100}
+                  threshold={50}
+                  tone={flareDialTone}
+                  size="compact"
+                  centerValue={fmtPct(flareProb, 1)}
+                  centerUnit="M+ 24h"
+                  subBadge={flarePlainPhrase}
+                />
               </div>
-              <p className="mt-0.5 text-[11px] font-medium text-amber-300/90">
-                {flarePlainPhrase}
-              </p>
             </button>
 
-            {/* Tile 3: Radiation SEP v1.2 (Max 2 data points) */}
+            {/* Tile 3: Radiation SEP v1.2 */}
             <button
               type="button"
               onClick={() => selectEngineTab("proton")}
-              className={`ops-panel rounded-2xl p-3 text-left transition ${
+              className={`ops-panel flex flex-col items-center rounded-2xl p-3 text-left transition ${
                 activeTab === "proton"
                   ? "ring-1 ring-indigo-400/55"
                   : "border-white/10"
               }`}
             >
-              <div className="flex items-center justify-between gap-1">
+              <div className="flex w-full items-center justify-between gap-1">
                 <span className="text-[10px] font-semibold tracking-wide text-slate-400 uppercase">
                   Radiation
                 </span>
@@ -716,25 +786,32 @@ export default function MobileDashboardView({
                   {sepCurrScale}
                 </span>
               </div>
-              <div className="mt-1.5 text-xl font-bold text-white tabular-nums">
-                {fmtPfu(p10Curr)} pfu
+              <div className="mt-1.5">
+                <SemiArcDial
+                  value={liveLogPct}
+                  min={0}
+                  max={100}
+                  threshold={40}
+                  tone={sepDialTone}
+                  size="compact"
+                  centerValue={fmtPfu(p10Curr)}
+                  centerUnit="pfu Log"
+                  subBadge={radiationPlainPhrase}
+                />
               </div>
-              <p className="mt-0.5 text-[11px] font-medium text-indigo-300/90">
-                {radiationPlainPhrase}
-              </p>
             </button>
 
-            {/* Tile 4: CME Arrival v1.2 (Max 2 data points) */}
+            {/* Tile 4: CME Arrival v1.2 */}
             <button
               type="button"
               onClick={() => selectEngineTab("cme")}
-              className={`ops-panel rounded-2xl p-3 text-left transition ${
+              className={`ops-panel flex flex-col items-center rounded-2xl p-3 text-left transition ${
                 activeTab === "cme"
                   ? "ring-1 ring-orange-400/55"
                   : "border-white/10"
               }`}
             >
-              <div className="flex items-center justify-between gap-1">
+              <div className="flex w-full items-center justify-between gap-1">
                 <span className="text-[10px] font-semibold tracking-wide text-slate-400 uppercase">
                   CME Arrival
                 </span>
@@ -746,12 +823,19 @@ export default function MobileDashboardView({
                   {inTransit > 0 ? cmeGScale : "Clear"}
                 </span>
               </div>
-              <div className="mt-1.5 text-xl font-bold text-white tabular-nums">
-                {Math.round(maxImpactProb * 100)}%
+              <div className="mt-1.5">
+                <SemiArcDial
+                  value={maxImpactProb * 100}
+                  min={0}
+                  max={100}
+                  threshold={40}
+                  tone={cmeDialTone}
+                  size="compact"
+                  centerValue={`${Math.round(maxImpactProb * 100)}%`}
+                  centerUnit="Earth Odds"
+                  subBadge={cmePlainPhrase}
+                />
               </div>
-              <p className="mt-0.5 text-[11px] font-medium text-orange-300/90">
-                {cmePlainPhrase}
-              </p>
             </button>
           </section>
 
@@ -789,23 +873,38 @@ export default function MobileDashboardView({
               <>
                 <div className="ops-panel rounded-2xl p-3.5">
                   <div className="grid grid-cols-3 divide-x divide-white/10 text-center tabular-nums">
-                    <div className="px-1">
+                    <div className="space-y-1.5 px-2">
                       <div className="flex items-center justify-center gap-1 text-[10px] text-slate-400">
                         <Wind className="h-3 w-3 text-sky-400" />
                         <span>Solar Wind</span>
                       </div>
-                      <div className="mt-1 text-sm font-bold text-white">
+                      <div className="text-sm font-bold text-white">
                         {Math.round(flowSpeed)} km/s
                       </div>
+                      <LinearRangeBar
+                        value={flowSpeed}
+                        min={250}
+                        max={900}
+                        threshold={550}
+                        tone={
+                          flowSpeed >= 650
+                            ? "rose"
+                            : flowSpeed >= 500
+                              ? "amber"
+                              : "sky"
+                        }
+                        leftLabel="Calm"
+                        rightLabel="Storm"
+                      />
                     </div>
 
-                    <div className="px-1">
+                    <div className="space-y-1.5 px-2">
                       <div className="flex items-center justify-center gap-1 text-[10px] text-slate-400">
                         <Compass className="h-3 w-3 text-amber-400" />
                         <span>IMF Bz</span>
                       </div>
                       <div
-                        className={`mt-1 text-sm font-bold ${
+                        className={`text-sm font-bold ${
                           bzGse <= -5
                             ? "text-rose-300"
                             : bzGse < 0
@@ -816,15 +915,20 @@ export default function MobileDashboardView({
                         {bzGse >= 0 ? "+" : ""}
                         {bzGse.toFixed(1)} nT
                       </div>
+                      <BipolarBzBar bz={bzGse} compact />
                     </div>
 
-                    <div className="px-1">
+                    <div className="space-y-1.5 px-2">
                       <div className="flex items-center justify-center gap-1 text-[10px] text-slate-400">
                         <Timer className="h-3 w-3 text-cyan-400" />
                         <span>L1 Lead</span>
                       </div>
-                      <div className="mt-1 text-sm font-bold text-white">
+                      <div className="text-sm font-bold text-white">
                         ~{transitMinutes}m
+                      </div>
+                      <div className="inline-flex items-center justify-center gap-1 text-[9px] font-medium text-cyan-300/85">
+                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-400" />
+                        <span>Warning time</span>
                       </div>
                     </div>
                   </div>
@@ -902,6 +1006,22 @@ export default function MobileDashboardView({
                     <span className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-xs font-bold text-emerald-300 tabular-nums">
                       Peak {peakKp.toFixed(2)}
                     </span>
+                  </div>
+
+                  <div className="mt-3 flex justify-center">
+                    <SemiArcDial
+                      value={peakKp}
+                      min={0}
+                      max={9}
+                      threshold={5}
+                      secondaryThreshold={7}
+                      tone={geoDialTone}
+                      size="hero"
+                      centerValue={peakKp.toFixed(2)}
+                      centerUnit="Peak Kp"
+                      subBadge={`${gScale.code} ${gScale.label}`}
+                      thresholdLabel="G1 at Kp 5"
+                    />
                   </div>
 
                   <div className="mt-3 grid grid-cols-2 gap-2.5">
@@ -1001,30 +1121,72 @@ export default function MobileDashboardView({
                     </span>
                   </div>
 
-                  <div className="mt-3 grid grid-cols-3 gap-2">
-                    <div className="ops-inset rounded-xl p-2.5">
-                      <div className="text-[9px] text-slate-400 uppercase">
+                  <div className="mt-3 grid grid-cols-2 gap-2.5">
+                    <div className="ops-inset flex flex-col items-center rounded-xl p-3">
+                      <span className="self-start text-[9px] font-semibold text-slate-400 uppercase">
                         24h M+ Risk
-                      </div>
-                      <div className="mt-1 text-sm font-bold text-amber-300 tabular-nums">
-                        {fmtPct(flareProb, 1)}
+                      </span>
+                      <div className="mt-1.5">
+                        <SemiArcDial
+                          value={flareProb * 100}
+                          min={0}
+                          max={100}
+                          threshold={50}
+                          tone={flareDialTone}
+                          size="compact"
+                          centerValue={fmtPct(flareProb, 1)}
+                          centerUnit="M+ Gate 50%"
+                          subBadge={flarePlainPhrase}
+                        />
                       </div>
                     </div>
-                    <div className="ops-inset rounded-xl p-2.5">
-                      <div className="text-[9px] text-slate-400 uppercase">
+                    <div className="ops-inset flex flex-col items-center rounded-xl p-3">
+                      <span className="self-start text-[9px] font-semibold text-slate-400 uppercase">
                         24h X-Class
-                      </div>
-                      <div className="mt-1 text-sm font-bold text-rose-300 tabular-nums">
-                        {fmtPct(xProb, 1)}
+                      </span>
+                      <div className="mt-1.5">
+                        <SemiArcDial
+                          value={xProb * 100}
+                          min={0}
+                          max={100}
+                          threshold={15}
+                          tone={xProb >= 0.15 ? "rose" : "orange"}
+                          size="compact"
+                          centerValue={fmtPct(xProb, 1)}
+                          centerUnit="X Gate 15%"
+                          subBadge={xProb >= 0.15 ? "Elevated" : "Contained"}
+                        />
                       </div>
                     </div>
-                    <div className="ops-inset rounded-xl p-2.5">
-                      <div className="text-[9px] text-slate-400 uppercase">
-                        SDO Vision
-                      </div>
-                      <div className="mt-1 text-sm font-bold text-sky-300 tabular-nums">
-                        {fmtPct(cnnProb, 1)}
-                      </div>
+                  </div>
+
+                  <div className="ops-inset mt-2.5 rounded-xl p-3">
+                    <div className="flex items-center justify-between text-[10px]">
+                      <span className="font-semibold text-slate-400 uppercase">
+                        GOES X-Ray Floor
+                      </span>
+                      <span className="text-sky-300 tabular-nums">
+                        SDO Vision {fmtPct(cnnProb, 1)}
+                      </span>
+                    </div>
+                    <div className="mt-2 grid grid-cols-5 gap-1 text-center font-mono text-[10px] font-bold">
+                      {goesClasses.map((cls) => {
+                        const isCurr = goesLetter === cls;
+                        return (
+                          <div
+                            key={cls}
+                            className={`rounded-md py-1 transition ${
+                              isCurr
+                                ? cls === "X" || cls === "M"
+                                  ? "bg-rose-500/25 text-rose-200 ring-1 ring-rose-400/60"
+                                  : "bg-amber-500/25 text-amber-200 ring-1 ring-amber-400/60"
+                                : "bg-slate-900/90 text-slate-500"
+                            }`}
+                          >
+                            {isCurr ? xrsBg : cls}
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
@@ -1048,14 +1210,30 @@ export default function MobileDashboardView({
                   <Radiation className="h-5 w-5 text-indigo-300" />
                 </div>
 
-                <div className="ops-inset mt-3 rounded-xl p-3">
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-xs text-slate-400">
+                <div className="ops-inset mt-3 rounded-xl p-3.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-400">
                       GOES ≥10 MeV Proton Flux
                     </span>
-                    <strong className="text-lg font-bold text-white tabular-nums">
-                      {fmtPfu(p10Curr)} pfu
-                    </strong>
+                    <span className="font-mono text-[10px] text-indigo-300 tabular-nums">
+                      24h Peak {sepPredScale} ({fmtPfu(peakPfu24h)} pfu)
+                    </span>
+                  </div>
+
+                  <div className="mt-2 flex justify-center">
+                    <SemiArcDial
+                      value={liveLogPct}
+                      min={0}
+                      max={100}
+                      threshold={40}
+                      secondaryThreshold={80}
+                      tone={sepDialTone}
+                      size="hero"
+                      centerValue={fmtPfu(p10Curr)}
+                      centerUnit="pfu (Log)"
+                      subBadge={`${sepCurrScale} Live`}
+                      thresholdLabel="S1 at 10 pfu"
+                    />
                   </div>
 
                   {/* 5-decade Log Meter (0.1 -> 10,000 pfu) */}
@@ -1080,33 +1258,59 @@ export default function MobileDashboardView({
                 </div>
 
                 <div className="mt-3 grid grid-cols-2 gap-2.5">
-                  <div className="ops-inset rounded-xl p-3">
-                    <div className="text-[10px] text-slate-400">6h S1+ Odds</div>
-                    <div className="mt-1 text-base font-bold text-white tabular-nums">
-                      {fmtPct(s1Prob6h, 1)}
+                  <div className="ops-inset flex flex-col items-center rounded-xl p-3">
+                    <span className="self-start text-[10px] text-slate-400">
+                      6h S1+ Odds
+                    </span>
+                    <div className="mt-1.5">
+                      <SemiArcDial
+                        value={s1Prob6h * 100}
+                        min={0}
+                        max={100}
+                        threshold={40}
+                        tone={s1Prob6h >= 0.4 ? "rose" : "indigo"}
+                        size="compact"
+                        centerValue={fmtPct(s1Prob6h, 1)}
+                        centerUnit="6h Onset"
+                      />
                     </div>
                   </div>
-                  <div className="ops-inset rounded-xl p-3">
-                    <div className="text-[10px] text-slate-400">24h S1+ Odds</div>
-                    <div className="mt-1 text-base font-bold text-white tabular-nums">
-                      {fmtPct(s1Prob24h, 1)}
+                  <div className="ops-inset flex flex-col items-center rounded-xl p-3">
+                    <span className="self-start text-[10px] text-slate-400">
+                      24h S1+ Odds
+                    </span>
+                    <div className="mt-1.5">
+                      <SemiArcDial
+                        value={s1Prob24h * 100}
+                        min={0}
+                        max={100}
+                        threshold={40}
+                        tone={s1Prob24h >= 0.4 ? "amber" : "indigo"}
+                        size="compact"
+                        centerValue={fmtPct(s1Prob24h, 1)}
+                        centerUnit="24h Risk"
+                      />
                     </div>
                   </div>
-                  <div className="ops-inset rounded-xl p-3">
-                    <div className="text-[10px] text-slate-400">
-                      24h Peak S-Scale
-                    </div>
-                    <div className="mt-1 text-base font-bold text-indigo-300 tabular-nums">
-                      {sepPredScale} ({fmtPfu(peakPfu24h)} pfu)
-                    </div>
+                </div>
+
+                <div className="ops-inset mt-2.5 rounded-xl p-3">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-400">Parker Spiral Link</span>
+                    <strong className="font-semibold text-sky-300 tabular-nums">
+                      {parkerLabel} · {Math.round(westConn * 100)}%
+                    </strong>
                   </div>
-                  <div className="ops-inset rounded-xl p-3">
-                    <div className="text-[10px] text-slate-400">
-                      Parker Spiral Link
-                    </div>
-                    <div className="mt-1 text-base font-bold text-sky-300">
-                      {parkerLabel}
-                    </div>
+                  <div className="mt-2">
+                    <LinearRangeBar
+                      value={westConn * 100}
+                      min={0}
+                      max={100}
+                      threshold={70}
+                      tone="sky"
+                      leftLabel="East"
+                      rightLabel="Direct West"
+                    />
                   </div>
                 </div>
               </div>
@@ -1132,6 +1336,25 @@ export default function MobileDashboardView({
                     >
                       DONKI {String(cme?.donki_feed_status || "OK").toUpperCase()}
                     </span>
+                  </div>
+
+                  <div className="mt-3 flex justify-center">
+                    <SemiArcDial
+                      value={maxImpactProb * 100}
+                      min={0}
+                      max={100}
+                      threshold={40}
+                      tone={cmeDialTone}
+                      size="hero"
+                      centerValue={`${Math.round(maxImpactProb * 100)}%`}
+                      centerUnit="Peak Hit Odds"
+                      subBadge={
+                        hasActiveCme
+                          ? `Next ${fmtCountdown(cme?.next_arrival_hours)}`
+                          : "Corridor Clear"
+                      }
+                      thresholdLabel="Watch at 40%"
+                    />
                   </div>
 
                   <div className="mt-3 grid grid-cols-3 gap-2 text-center">
@@ -1163,6 +1386,39 @@ export default function MobileDashboardView({
                       </strong>
                     </div>
 
+                    <div className="mt-2.5 grid grid-cols-2 gap-3 border-t border-white/10 pt-2.5">
+                      <div>
+                        <div className="mb-1 flex justify-between text-[10px] text-slate-400 tabular-nums">
+                          <span>72h G1+</span>
+                          <span className="font-semibold text-amber-300">
+                            {fmtPct(maxG1Prob, 1)}
+                          </span>
+                        </div>
+                        <LinearRangeBar
+                          value={maxG1Prob * 100}
+                          min={0}
+                          max={100}
+                          threshold={40}
+                          tone="amber"
+                        />
+                      </div>
+                      <div>
+                        <div className="mb-1 flex justify-between text-[10px] text-slate-400 tabular-nums">
+                          <span>72h G2+</span>
+                          <span className="font-semibold text-orange-300">
+                            {fmtPct(maxG2Prob, 1)}
+                          </span>
+                        </div>
+                        <LinearRangeBar
+                          value={maxG2Prob * 100}
+                          min={0}
+                          max={100}
+                          threshold={30}
+                          tone="orange"
+                        />
+                      </div>
+                    </div>
+
                     {hasActiveCme && nextCmeEvent ? (
                       <div className="mt-2.5 border-t border-white/10 pt-2.5 text-xs">
                         <div className="flex items-baseline justify-between">
@@ -1178,9 +1434,8 @@ export default function MobileDashboardView({
                         </div>
                       </div>
                     ) : (
-                      <div className="mt-2.5 border-t border-white/10 pt-2.5 text-[11px] text-slate-400">
-                        No Earth-bound CMEs in flight · 72h G1+ {fmtPct(maxG1Prob, 1)} · G2+{" "}
-                        {fmtPct(maxG2Prob, 1)}
+                      <div className="mt-2 border-t border-white/10 pt-2 text-[11px] text-slate-400">
+                        No Earth-bound CMEs in flight right now.
                       </div>
                     )}
                   </div>
@@ -1272,7 +1527,23 @@ export default function MobileDashboardView({
                               )}
                             </div>
 
-                            <div className="mt-2.5 grid grid-cols-3 items-center gap-2 border-t border-white/10 pt-2 text-[11px] tabular-nums">
+                            <div className="mt-2.5">
+                              <LinearRangeBar
+                                value={imp * 100}
+                                min={0}
+                                max={100}
+                                threshold={40}
+                                tone={
+                                  imp >= 0.6
+                                    ? "rose"
+                                    : imp >= 0.25
+                                      ? "orange"
+                                      : "emerald"
+                                }
+                              />
+                            </div>
+
+                            <div className="mt-2 grid grid-cols-3 items-center gap-2 border-t border-white/10 pt-2 text-[11px] tabular-nums">
                               <div>
                                 <div className="text-[9px] text-slate-500 uppercase">
                                   Hit Odds

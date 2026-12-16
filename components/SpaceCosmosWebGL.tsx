@@ -966,12 +966,13 @@ export default function SpaceCosmosWebGL({
 
       if (curPreset === "heliosphere") {
         if (isMobileBox) {
-          // Center glowing Sun, L1, and Earth cleanly inside the 40svh mobile stage
-          goalTarget.set(sunPos.x + 1.55, 0.05, -0.35);
+          const isPortrait = vwNow < vhNow;
+          // In tall portrait full-bleed hero, lift Sun-L1-Earth into the upper-middle sky
+          goalTarget.set(sunPos.x + 1.55, isPortrait ? -0.58 : 0.05, -0.35);
           goalCameraOffset.set(
             0.0,
-            1.05,
-            (vwNow < vhNow ? 12.6 : 10.8) / zoomMulRef.current
+            isPortrait ? 0.95 : 1.05,
+            (isPortrait ? 13.0 : 10.8) / zoomMulRef.current
           );
         } else {
           goalTarget.set(
@@ -983,8 +984,13 @@ export default function SpaceCosmosWebGL({
         }
       } else if (curPreset === "sun") {
         if (isMobileBox) {
-          goalTarget.set(sunPos.x, sunPos.y, sunPos.z);
-          goalCameraOffset.set(0.0, 0.22, 4.1 / zoomMulRef.current);
+          const isPortrait = vwNow < vhNow;
+          goalTarget.set(sunPos.x, sunPos.y - (isPortrait ? 0.52 : 0), sunPos.z);
+          goalCameraOffset.set(
+            0.0,
+            0.22,
+            (isPortrait ? 4.35 : 4.1) / zoomMulRef.current
+          );
         } else {
           goalTarget.set(
             curZen ? sunPos.x : sunPos.x - 1.0,
@@ -995,8 +1001,13 @@ export default function SpaceCosmosWebGL({
         }
       } else {
         if (isMobileBox) {
-          goalTarget.set(earthPos.x, earthPos.y, earthPos.z);
-          goalCameraOffset.set(-0.1, 0.18, 1.65 / zoomMulRef.current);
+          const isPortrait = vwNow < vhNow;
+          goalTarget.set(earthPos.x, earthPos.y - (isPortrait ? 0.28 : 0), earthPos.z);
+          goalCameraOffset.set(
+            -0.08,
+            0.16,
+            (isPortrait ? 1.75 : 1.65) / zoomMulRef.current
+          );
         } else {
           goalTarget.set(
             curZen ? earthPos.x : earthPos.x - 0.34,

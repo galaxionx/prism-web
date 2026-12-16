@@ -16,7 +16,13 @@ import {
   EyeOff,
 } from "lucide-react";
 import { API_BASE } from "@/lib/siteConfig";
-import { ForecastData, FlareData, TelemetryData } from "@/types";
+import {
+  CmeForecastResponse,
+  FlareData,
+  ForecastData,
+  SepData,
+  TelemetryData,
+} from "@/types";
 import SiteFooter from "@/components/SiteFooter";
 import MobileHomeView from "@/components/MobileHomeView";
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -39,6 +45,12 @@ interface LiveSnapshot {
   bzGse: number | null;
   pDyn: number | null;
   flareProb: number | null;
+  xrsClass: string | null;
+  sepCurrPfu: number | null;
+  sepScale: string | null;
+  cmeImpactProb: number | null;
+  cmeInTransit: number | null;
+  cmeNextHours: number | null;
 }
 
 const NOAA_G_SCALES = [
@@ -68,6 +80,12 @@ export default function LandingPage() {
     bzGse: null,
     pDyn: null,
     flareProb: null,
+    xrsClass: null,
+    sepCurrPfu: null,
+    sepScale: null,
+    cmeImpactProb: null,
+    cmeInTransit: null,
+    cmeNextHours: null,
   });
 
   const [cameraPreset, setCameraPreset] =
@@ -77,13 +95,26 @@ export default function LandingPage() {
 
   useEffect(() => {
     let active = true;
+    const safeFetchJson = async <T,>(url: string): Promise<T | null> => {
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) return null;
+        return (await res.json()) as T;
+      } catch {
+        return null;
+      }
+    };
+
     const loadSnapshot = async () => {
       try {
-        const [telemRes, forecastRes, flareRes] = await Promise.all([
-          fetch(`${API_BASE}/api/telemetry`, { cache: "no-store" }),
-          fetch(`${API_BASE}/api/forecast`, { cache: "no-store" }),
-          fetch(`${API_BASE}/api/flare`, { cache: "no-store" }),
-        ]);
+        const [telemRes, forecastRes, flareRes, sepRes, cmeRes] =
+          await Promise.all([
+            fetch(`${API_BASE}/api/telemetry`, { cache: "no-store" }),
+            fetch(`${API_BASE}/api/forecast`, { cache: "no-store" }),
+            fetch(`${API_BASE}/api/flare`, { cache: "no-store" }),
+            safeFetchJson<SepData>(`${API_BASE}/api/sep`),
+            safeFetchJson<CmeForecastResponse>(`${API_BASE}/api/cme`),
+          ]);
         const [telemJson, forecastJson, flareJson] = await Promise.all([
           telemRes.json(),
           forecastRes.json() as Promise<ForecastData>,
@@ -103,6 +134,12 @@ export default function LandingPage() {
           bzGse: telem?.bz_gse ?? null,
           pDyn: telem?.p_dyn ?? null,
           flareProb: flareJson?.flare_probability ?? null,
+          xrsClass: flareJson?.xrs_background_class ?? null,
+          sepCurrPfu: sepRes?.p10_current_pfu ?? null,
+          sepScale: sepRes?.current_s_scale ?? null,
+          cmeImpactProb: cmeRes?.max_impact_probability ?? null,
+          cmeInTransit: cmeRes?.in_transit_count ?? null,
+          cmeNextHours: cmeRes?.next_arrival_hours ?? null,
         });
       } catch {
         if (!active) return;
