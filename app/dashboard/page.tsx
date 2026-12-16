@@ -56,7 +56,7 @@ export default function DashboardPage() {
   const [tokenInput, setTokenInput] = useState(syncToken);
 
   return (
-    <main className="mx-auto min-h-screen max-w-[1440px] px-4 py-5 font-sans antialiased sm:px-6 lg:px-8">
+    <main className="mx-auto min-h-screen max-w-[1440px] px-4 pt-5 pb-24 font-sans antialiased sm:px-6 md:py-5 lg:px-8">
       <Header
         systemStatus={systemStatus}
         telemetryTime={telemetry?.time}

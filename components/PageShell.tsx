@@ -31,20 +31,20 @@ export default function PageShell({
   const containerClass = maxWidth === "4xl" ? "max-w-4xl" : "max-w-[1320px]";
 
   return (
-    <div className="relative min-h-screen bg-[#02050d] text-slate-100">
+    <div className="relative min-h-screen bg-[#02050d] pb-20 text-slate-100 md:pb-0">
       {/* Ambient top orbital aura matching Landing & Console surfaces */}
       <div className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[420px] overflow-hidden">
         <div className="mx-auto h-full max-w-[1360px] bg-[radial-gradient(ellipse_60%_50%_at_75%_0%,rgba(56,189,248,0.12),transparent_70%),radial-gradient(ellipse_45%_45%_at_18%_10%,rgba(245,158,11,0.08),transparent_65%)]" />
       </div>
 
       <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#02050d]/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+        <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-4 px-4 py-2.5 md:px-8 md:py-3.5">
           <Link href="/" className="flex shrink-0 items-center gap-3 rounded-xl">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/prism-logo.png"
               alt="PRISM Space Weather Monitoring"
-              className="h-10 w-auto object-contain drop-shadow-[0_4px_14px_rgba(245,158,11,0.22)] sm:h-11"
+              className="h-9 w-auto object-contain drop-shadow-[0_4px_14px_rgba(245,158,11,0.22)] md:h-11"
             />
           </Link>
 
@@ -80,10 +80,10 @@ export default function PageShell({
           </Link>
         </div>
 
-        {/* Tablet & mobile horizontally scrollable pill navigation */}
+        {/* Tablet horizontally scrollable pill navigation (mobile uses bottom dock) */}
         <nav
-          aria-label="Mobile section navigation"
-          className="flex items-center gap-1.5 overflow-x-auto border-t border-slate-800/60 px-5 py-2 text-[11px] font-medium lg:hidden"
+          aria-label="Tablet section navigation"
+          className="hidden items-center gap-1.5 overflow-x-auto border-t border-slate-800/60 px-5 py-2 text-[11px] font-medium md:flex lg:hidden"
         >
           {SUBPAGE_NAV_ITEMS.map((item) => {
             const active = activeHref === item.href;

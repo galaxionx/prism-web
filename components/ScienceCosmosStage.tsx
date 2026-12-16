@@ -247,13 +247,13 @@ export default function ScienceCosmosStage({
     <>
       {/* Dedicated Top Navigation Header Matching PRISM Subpages */}
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#05070B]/90 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-4 px-5 py-3 sm:px-8">
+        <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-4 px-4 py-2.5 md:px-8 md:py-3">
           <Link href="/" className="flex shrink-0 items-center gap-3 rounded-xl">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/prism-logo.png"
               alt="PRISM Space Weather Monitoring"
-              className="h-10 w-auto object-contain drop-shadow-[0_4px_14px_rgba(245,158,11,0.22)] sm:h-11"
+              className="h-9 w-auto object-contain drop-shadow-[0_4px_14px_rgba(245,158,11,0.22)] md:h-11"
             />
           </Link>
 
@@ -290,8 +290,8 @@ export default function ScienceCosmosStage({
         </div>
 
         <nav
-          aria-label="Mobile section navigation"
-          className="flex items-center gap-4 overflow-x-auto border-t border-white/10 px-5 py-2 text-[11px] font-medium lg:hidden"
+          aria-label="Tablet section navigation"
+          className="hidden items-center gap-4 overflow-x-auto border-t border-white/10 px-5 py-2 text-[11px] font-medium md:flex lg:hidden"
         >
           {SUBPAGE_NAV_ITEMS.map((item) => {
             const active = item.href === "/science";
@@ -317,7 +317,7 @@ export default function ScienceCosmosStage({
       <section
         id="cosmos-stage"
         ref={viewportRef}
-        className="relative h-[calc(100dvh-68px)] min-h-[650px] w-full overflow-hidden border-b border-white/10 bg-[#05070B]"
+        className="relative h-[calc(100dvh-58px)] min-h-[620px] w-full overflow-hidden border-b border-white/10 bg-[#05070B] md:h-[calc(100dvh-68px)] md:min-h-[650px]"
       >
         {/* Subtle ambient radial observatory backlight */}
         <div
@@ -336,11 +336,11 @@ export default function ScienceCosmosStage({
         </div>
 
         {/* Top Crisp Translucent Glass Dock */}
-        <div className="pointer-events-none absolute inset-x-0 top-4 z-20 mx-auto flex max-w-[1360px] flex-col gap-2.5 px-4 sm:px-8 lg:flex-row lg:items-center lg:justify-between">
+        <div className="pointer-events-none absolute inset-x-0 top-3 z-20 mx-auto flex max-w-[1360px] flex-col gap-2.5 px-3 md:top-4 md:px-8 lg:flex-row lg:items-center lg:justify-between">
           <div
             role="tablist"
             aria-label="3D Space Weather Story Modes"
-            className="pointer-events-auto flex flex-wrap items-center gap-1 rounded-2xl border border-white/10 bg-slate-950/75 p-1.5 backdrop-blur-md shadow-xl"
+            className="no-scrollbar pointer-events-auto flex flex-nowrap snap-x snap-mandatory items-center gap-1 overflow-x-auto rounded-2xl border border-white/10 bg-slate-950/75 p-1.5 backdrop-blur-md shadow-xl md:flex-wrap md:overflow-visible"
           >
             {STORY_MODES.map((m) => {
               const active = m.id === storyMode;
@@ -351,7 +351,7 @@ export default function ScienceCosmosStage({
                   role="tab"
                   aria-selected={active}
                   onClick={() => applyStoryMode(m.id)}
-                  className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-medium transition sm:px-3.5 sm:text-sm ${
+                  className={`inline-flex shrink-0 snap-start cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition md:px-3.5 md:text-sm ${
                     active
                       ? m.activeDockClass
                       : "border-transparent text-slate-300 hover:bg-white/[0.05] hover:text-white"
@@ -386,26 +386,26 @@ export default function ScienceCosmosStage({
         </div>
 
         {/* Bottom Restored Dark-Glass Caption Card + Right-Aligned Controls */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-5 z-20 mx-auto max-w-[1360px] px-4 sm:px-8">
-          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+        <div className="pointer-events-none absolute inset-x-0 bottom-20 z-20 mx-auto max-w-[1360px] px-3 md:bottom-5 md:px-8">
+          <div className="flex flex-col justify-between gap-2.5 md:gap-4 lg:flex-row lg:items-end">
             {/* Readable Bottom-Left Dark-Glass Card */}
-            <div className="pointer-events-auto w-full max-w-2xl rounded-2xl border border-white/10 bg-slate-950/75 px-5 py-4 backdrop-blur-md shadow-2xl">
+            <div className="pointer-events-auto w-full max-w-2xl rounded-2xl border border-white/10 bg-slate-950/80 px-3.5 py-2.5 backdrop-blur-md shadow-2xl md:bg-slate-950/75 md:px-5 md:py-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.16em] text-amber-300 uppercase">
+                <div className="flex items-center gap-2 font-mono text-[10px] font-semibold tracking-[0.16em] text-amber-300 uppercase md:text-[11px]">
                   <span className={`h-1.5 w-1.5 rounded-full ${activePreset.dotColorClass}`} />
                   <span>{activePreset.chapterTag}</span>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-slate-400">
+                <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] text-slate-400 md:text-[11px]">
                   <span>{activePreset.transit}</span>
                   <span className="text-slate-600">·</span>
                   <span className="text-sky-300">{activePreset.engine}</span>
                 </div>
               </div>
 
-              <h2 className="mt-1.5 text-sm font-semibold text-white sm:text-base">
+              <h2 className="mt-1 text-xs font-semibold text-white md:mt-1.5 md:text-base">
                 {activePreset.headline}
               </h2>
-              <p className="mt-1 text-xs leading-relaxed text-slate-300 sm:text-sm">
+              <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-slate-300 md:mt-1 md:line-clamp-none md:text-sm md:leading-relaxed">
                 {activePreset.explanation}
               </p>
 
@@ -503,12 +503,12 @@ export default function ScienceCosmosStage({
             </div>
 
             {/* Cleanly Aligned Right Buttons */}
-            <div className="pointer-events-auto flex flex-wrap items-center gap-2.5 lg:shrink-0">
+            <div className="pointer-events-auto flex flex-wrap items-center gap-2 md:gap-2.5 lg:shrink-0">
               <button
                 type="button"
                 aria-expanded={controlsExpanded}
                 onClick={() => setControlsExpanded((v) => !v)}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-slate-950/75 px-4 py-2.5 text-xs font-medium text-slate-100 backdrop-blur-md transition hover:border-sky-400/50 hover:text-white"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-slate-950/75 px-3 py-2 text-[11px] font-medium text-slate-100 backdrop-blur-md transition hover:border-sky-400/50 hover:text-white md:px-4 md:py-2.5 md:text-xs"
               >
                 <span>Interactive Controls</span>
                 {controlsExpanded ? (
@@ -520,7 +520,7 @@ export default function ScienceCosmosStage({
 
               <a
                 href="#storm-race"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-500/15 px-4 py-2.5 text-xs font-semibold text-amber-200 backdrop-blur-md transition hover:bg-amber-500/25 hover:text-white"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-[11px] font-semibold text-amber-200 backdrop-blur-md transition hover:bg-amber-500/25 hover:text-white md:px-4 md:py-2.5 md:text-xs"
               >
                 <span>Explore Guide</span>
                 <ChevronDown className="h-3.5 w-3.5" />

@@ -100,7 +100,7 @@ export default function CookieConsentBanner() {
   return (
     <aside
       aria-label="Cookie and storage preferences"
-      className="fixed right-4 bottom-4 left-4 z-50 mx-auto max-w-2xl rounded-2xl border border-slate-700/80 bg-slate-950/95 p-4 text-xs text-slate-200 shadow-2xl backdrop-blur-xl sm:left-auto sm:p-5"
+      className="fixed right-4 bottom-20 left-4 z-50 mx-auto max-w-2xl rounded-2xl border border-slate-700/80 bg-slate-950/95 p-4 text-xs text-slate-200 shadow-2xl backdrop-blur-xl sm:left-auto sm:p-5 md:bottom-4"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2.5">

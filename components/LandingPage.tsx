@@ -120,7 +120,7 @@ export default function LandingPage() {
   const activeGCode = getActiveGCode(snapshot.kpPeak);
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-[#02050d]">
+    <div className="relative min-h-screen overflow-x-hidden bg-[#02050d] pb-20 md:pb-0">
       {/* FULL-SCREEN 3D REALISTIC COSMOS HERO */}
       <section className="relative h-[100dvh] min-h-[700px] w-full overflow-hidden">
         {/* Interactive 3D WebGL Sun, L1 Sentinel & NASA Textured Earth */}
@@ -146,7 +146,7 @@ export default function LandingPage() {
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-32 bg-gradient-to-t from-[#02050d] to-transparent" />
 
         {/* Floating Glass Top Navigation */}
-        <header className="pointer-events-none relative z-20 mx-auto flex max-w-[1360px] items-center justify-between px-5 py-5 sm:px-8">
+        <header className="pointer-events-none relative z-20 mx-auto flex max-w-[1360px] items-center justify-between px-4 py-3.5 md:px-8 md:py-5">
           <Link
             href="/"
             className="pointer-events-auto flex items-center gap-3 rounded-xl"
@@ -155,7 +155,7 @@ export default function LandingPage() {
             <img
               src="/prism-logo.png"
               alt="PRISM Predictive Risk & Intelligence for Space Monitoring"
-              className="h-12 w-auto object-contain drop-shadow-[0_6px_22px_rgba(245,158,11,0.3)] sm:h-14"
+              className="h-9 w-auto object-contain drop-shadow-[0_6px_22px_rgba(245,158,11,0.3)] md:h-14"
             />
           </Link>
 
@@ -185,11 +185,11 @@ export default function LandingPage() {
 
         {/* Floating Left Hero Typography */}
         <div
-          className={`pointer-events-none relative z-20 mx-auto flex h-[calc(100%-156px)] max-w-[1360px] items-center px-5 sm:px-8 transition-all duration-500 ${
+          className={`pointer-events-none relative z-20 mx-auto mt-2 flex h-[calc(100%-210px)] max-w-[1360px] items-start px-4 transition-all duration-500 md:mt-0 md:h-[calc(100%-156px)] md:items-center md:px-8 ${
             zenMode ? "translate-y-4 opacity-0" : "translate-y-0 opacity-100"
           }`}
         >
-          <div className="max-w-xl space-y-5">
+          <div className="max-w-xl space-y-3.5 md:space-y-5">
             <div className="pointer-events-auto inline-flex items-center gap-2.5 rounded-full border border-slate-700/70 bg-slate-950/75 px-3.5 py-1.5 text-[11px] font-medium text-slate-200 backdrop-blur-md">
               <span
                 className={`h-2 w-2 rounded-full ${
@@ -205,23 +205,23 @@ export default function LandingPage() {
               </span>
             </div>
 
-            <h1 className="text-4xl leading-[1.08] font-bold tracking-tight text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)] sm:text-5xl lg:text-6xl">
+            <h1 className="text-3xl leading-[1.08] font-bold tracking-tight text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)] md:text-5xl lg:text-6xl">
               Predictive Risk &amp; Intelligence for{" "}
               <span className="bg-gradient-to-r from-amber-300 via-orange-400 to-sky-300 bg-clip-text text-transparent">
                 Space Monitoring
               </span>
             </h1>
 
-            <p className="max-w-lg text-sm leading-relaxed text-slate-200/90 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] sm:text-base">
+            <p className="max-w-lg text-xs leading-relaxed text-slate-200/90 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] md:text-base">
               Real-time geomagnetic storm forecasting via Temporal Convolutional
               Networks and multi-spectral SDO solar flare vision, fused across
               the Sun to L1 to Earth corridor.
             </p>
 
-            <div className="pointer-events-auto flex flex-wrap items-center gap-3 pt-1">
+            <div className="pointer-events-auto flex flex-wrap items-center gap-2.5 pt-1 md:gap-3">
               <Link
                 href="/dashboard"
-                className="inline-flex items-center gap-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-6 py-3 text-sm font-semibold text-slate-950 shadow-[0_14px_34px_-10px_rgba(245,158,11,0.65)] transition hover:brightness-110"
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2.5 text-xs font-semibold text-slate-950 shadow-[0_14px_34px_-10px_rgba(245,158,11,0.65)] transition hover:brightness-110 md:gap-2.5 md:px-6 md:py-3 md:text-sm"
               >
                 <span>Open Live Dashboard</span>
                 <ArrowRight className="h-4 w-4" />
@@ -229,7 +229,7 @@ export default function LandingPage() {
 
               <a
                 href="#architecture"
-                className="ops-inset inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-medium text-slate-200 backdrop-blur-md transition hover:border-slate-600 hover:text-white"
+                className="ops-inset inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-medium text-slate-200 backdrop-blur-md transition hover:border-slate-600 hover:text-white md:px-5 md:py-3 md:text-sm"
               >
                 <span>Explore Architecture</span>
                 <ChevronRight className="h-4 w-4 text-slate-400" />
@@ -276,8 +276,8 @@ export default function LandingPage() {
         </div>
 
         {/* Bottom Interactive Camera Preset & Scroll Dock */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-5 z-20 mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-3 px-5 sm:px-8">
-          <div className="ops-inset pointer-events-auto flex flex-wrap items-center gap-1 rounded-xl p-1 backdrop-blur-md">
+        <div className="pointer-events-none absolute inset-x-0 bottom-20 z-20 mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-3 px-4 md:bottom-5 md:px-8">
+          <div className="ops-inset no-scrollbar pointer-events-auto flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-xl p-1 backdrop-blur-md md:flex-wrap md:overflow-visible">
             {(
               [
                 { id: "heliosphere", label: "Heliosphere", Icon: Orbit },
@@ -291,7 +291,7 @@ export default function LandingPage() {
                   key={id}
                   type="button"
                   onClick={() => setCameraPreset(id)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-medium transition ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition md:px-3 ${
                     active
                       ? "bg-amber-500/20 text-amber-200 ring-1 ring-amber-400/50"
                       : "text-slate-300 hover:bg-slate-900/70 hover:text-white"
@@ -303,12 +303,12 @@ export default function LandingPage() {
               );
             })}
 
-            <div className="mx-1 h-4 w-px bg-slate-800" />
+            <div className="mx-1 h-4 w-px shrink-0 bg-slate-800" />
 
             <button
               type="button"
               onClick={() => setZenMode((v) => !v)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-medium transition ${
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition md:px-3 ${
                 zenMode
                   ? "bg-sky-500/20 text-sky-200 ring-1 ring-sky-400/45"
                   : "text-slate-300 hover:bg-slate-900/70 hover:text-white"

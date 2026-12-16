@@ -1,25 +1,35 @@
 import type { MetadataRoute } from "next";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from "@/lib/siteConfig";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: SITE_TITLE,
-    short_name: SITE_NAME,
-    description: SITE_DESCRIPTION,
-    start_url: "/",
+    name: "PRISM Space Weather Observatory",
+    short_name: "PRISM",
+    description:
+      "Real-time AI space weather forecasting across Geomagnetic, Flare, Radiation, and CME arrivals.",
+    start_url: "/dashboard",
+    scope: "/",
     display: "standalone",
-    background_color: "#02050d",
-    theme_color: "#02050d",
+    orientation: "portrait-primary",
+    background_color: "#05070B",
+    theme_color: "#05070B",
     icons: [
       {
-        src: "/prism-logo.png",
-        sizes: "512x512",
+        src: "/icons/icon-192.png",
+        sizes: "192x192",
         type: "image/png",
+        purpose: "any",
       },
       {
-        src: "/favicon.ico",
-        sizes: "any",
-        type: "image/x-icon",
+        src: "/icons/icon-512.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "any",
+      },
+      {
+        src: "/icons/icon-512.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "maskable",
       },
     ],
   };

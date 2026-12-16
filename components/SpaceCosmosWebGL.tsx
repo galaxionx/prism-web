@@ -7,7 +7,8 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
+import { Lock, Orbit, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
+import { useIsMobileOrCoarse } from "@/hooks/useIsMobile";
 
 export type CosmosCameraPreset = "heliosphere" | "sun" | "earth";
 
@@ -430,14 +431,29 @@ export default function SpaceCosmosWebGL({
   onChangePreset,
 }: SpaceCosmosWebGLProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const controlsRef = useRef<OrbitControls | null>(null);
+  const canvasElRef = useRef<HTMLCanvasElement | null>(null);
   const metricsRef = useRef({ kp, flowSpeed, bz, pDyn, flareProb, preset, zenMode });
   const zoomMulRef = useRef(1);
   const resetTriggerRef = useRef(0);
+  const touchOrbitRef = useRef(false);
   const [interacted, setInteracted] = useState(false);
+  const [touchOrbitEnabled, setTouchOrbitEnabled] = useState(false);
+  const isMobileOrCoarse = useIsMobileOrCoarse();
 
   useEffect(() => {
     metricsRef.current = { kp, flowSpeed, bz, pDyn, flareProb, preset, zenMode };
   }, [kp, flowSpeed, bz, pDyn, flareProb, preset, zenMode]);
+
+  useEffect(() => {
+    touchOrbitRef.current = touchOrbitEnabled;
+    const controls = controlsRef.current;
+    const canvasEl = canvasElRef.current;
+    if (!controls || !canvasEl) return;
+    const locked = isMobileOrCoarse && !touchOrbitEnabled;
+    controls.enabled = !locked;
+    canvasEl.style.touchAction = locked ? "pan-y" : "none";
+  }, [isMobileOrCoarse, touchOrbitEnabled]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -445,49 +461,68 @@ export default function SpaceCosmosWebGL({
 
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
+    const initialMobile =
+      width < 768 ||
+      window.matchMedia("(max-width: 767px)").matches ||
+      window.matchMedia("(pointer: coarse)").matches;
+    const useBloom = !initialMobile;
 
     const scene = new THREE.Scene();
 
-    const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 200);
+    const camera = new THREE.PerspectiveCamera(
+      width < height ? 52 : 40,
+      width / height,
+      0.1,
+      200
+    );
     camera.position.set(-0.85, 1.05, 9.2);
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: !initialMobile || (window.devicePixelRatio || 1) < 2,
       alpha: true,
       powerPreference: "high-performance",
     });
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio || 1, initialMobile ? 1.5 : 2)
+    );
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.02;
+    renderer.toneMappingExposure = initialMobile ? 1.08 : 1.02;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
+    canvasElRef.current = renderer.domElement;
 
     const controls = new OrbitControls(camera, renderer.domElement);
+    controlsRef.current = controls;
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
     controls.enableZoom = false; // Keep vertical page scroll smooth
     controls.enablePan = false;
     controls.target.set(-0.85, 0.05, -0.4);
+    const lockTouchNow = initialMobile && !touchOrbitRef.current;
+    controls.enabled = !lockTouchNow;
+    renderer.domElement.style.touchAction = lockTouchNow ? "pan-y" : "none";
 
     const onControlStart = () => setInteracted(true);
     controls.addEventListener("start", onControlStart);
 
-    // Post-processing with selective bloom on HDR Sun & stars
-    const composer = new EffectComposer(renderer);
-    const renderPass = new RenderPass(scene, camera);
-    composer.addPass(renderPass);
+    // Post-processing with selective bloom on desktop HDR Sun & stars (bypassed on mobile for 60fps)
+    const composer = useBloom ? new EffectComposer(renderer) : null;
+    if (composer) {
+      const renderPass = new RenderPass(scene, camera);
+      composer.addPass(renderPass);
 
-    const bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(width, height),
-      0.58,
-      0.65,
-      0.94
-    );
-    composer.addPass(bloomPass);
+      const bloomPass = new UnrealBloomPass(
+        new THREE.Vector2(width, height),
+        0.58,
+        0.65,
+        0.94
+      );
+      composer.addPass(bloomPass);
 
-    const outputPass = new OutputPass();
-    composer.addPass(outputPass);
+      const outputPass = new OutputPass();
+      composer.addPass(outputPass);
+    }
 
     // Textures
     const loader = new THREE.TextureLoader();
@@ -509,8 +544,8 @@ export default function SpaceCosmosWebGL({
     const glowSpriteTex = createGlowSpriteTexture();
     const particleTex = createCircleSpriteTexture();
 
-    // 1. Deep Space Starfield
-    const starCount = 1200;
+    // 1. Deep Space Starfield (~45% fewer ambient particles on mobile)
+    const starCount = initialMobile ? 660 : 1200;
     const starPos = new Float32Array(starCount * 3);
     const starCol = new Float32Array(starCount * 3);
     for (let i = 0; i < starCount; i++) {
@@ -753,7 +788,7 @@ export default function SpaceCosmosWebGL({
     scene.add(linkLine);
 
     // 7. Solar Wind Particle Stream across wide Sun-Earth corridor
-    const windCount = 150;
+    const windCount = initialMobile ? 82 : 150;
     const windProgress = Float32Array.from({ length: windCount }, () => Math.random());
     const windSpread = Array.from({ length: windCount }, () => ({
       lat: (Math.random() - 0.5) * 1.15,
@@ -779,10 +814,17 @@ export default function SpaceCosmosWebGL({
     const onResize = () => {
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
+      const nextFov = w < h ? 52 : 40;
+      if (camera.fov !== nextFov) {
+        camera.fov = nextFov;
+      }
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio || 1, w < 768 ? 1.5 : 2)
+      );
       renderer.setSize(w, h);
-      composer.setSize(w, h);
+      composer?.setSize(w, h);
     };
     const resizeObs = new ResizeObserver(onResize);
     resizeObs.observe(container);
@@ -833,7 +875,8 @@ export default function SpaceCosmosWebGL({
       sunMat.uniforms.uFlareProb.value = curFlare;
       coronaMat.uniforms.uTime.value = elapsed;
       coronaMat.uniforms.uFlareProb.value = curFlare;
-      haloSpriteMat.opacity = 0.65 + curFlare * 0.35;
+      haloSpriteMat.opacity =
+        (initialMobile ? 0.82 : 0.65) + curFlare * 0.35;
 
       earthSurfaceMat.uniforms.uCloudOffset.value = cloudOffset;
       earthCloudsMat.uniforms.uCloudOffset.value = cloudOffset;
@@ -893,27 +936,50 @@ export default function SpaceCosmosWebGL({
         isGliding = true;
       }
 
+      const vwNow = container.clientWidth || window.innerWidth;
+      const vhNow = container.clientHeight || window.innerHeight;
+      const isPortraitNow = vwNow < vhNow;
+
       if (curPreset === "heliosphere") {
-        goalTarget.set(
-          curZen ? sunPos.x + 1.55 : -0.85,
-          0.05,
-          -0.4
-        );
-        goalCameraOffset.set(0.0, 1.0, (curZen ? 8.2 : 9.6) / zoomMulRef.current);
+        if (isPortraitNow) {
+          goalTarget.set(curZen ? sunPos.x + 1.55 : sunPos.x + 1.45, -0.35, -0.35);
+          goalCameraOffset.set(
+            0.12,
+            1.35,
+            (curZen ? 11.4 : 12.8) / zoomMulRef.current
+          );
+        } else {
+          goalTarget.set(
+            curZen ? sunPos.x + 1.55 : -0.85,
+            0.05,
+            -0.4
+          );
+          goalCameraOffset.set(0.0, 1.0, (curZen ? 8.2 : 9.6) / zoomMulRef.current);
+        }
       } else if (curPreset === "sun") {
-        goalTarget.set(
-          curZen ? sunPos.x : sunPos.x - 1.0,
-          sunPos.y,
-          sunPos.z
-        );
-        goalCameraOffset.set(0.0, 0.22, 3.65 / zoomMulRef.current);
+        if (isPortraitNow) {
+          goalTarget.set(sunPos.x, sunPos.y - 0.15, sunPos.z);
+          goalCameraOffset.set(0.0, 0.25, 4.4 / zoomMulRef.current);
+        } else {
+          goalTarget.set(
+            curZen ? sunPos.x : sunPos.x - 1.0,
+            sunPos.y,
+            sunPos.z
+          );
+          goalCameraOffset.set(0.0, 0.22, 3.65 / zoomMulRef.current);
+        }
       } else {
-        goalTarget.set(
-          curZen ? earthPos.x : earthPos.x - 0.34,
-          earthPos.y,
-          earthPos.z
-        );
-        goalCameraOffset.set(-0.14, 0.16, 1.28 / zoomMulRef.current);
+        if (isPortraitNow) {
+          goalTarget.set(earthPos.x, earthPos.y - 0.12, earthPos.z);
+          goalCameraOffset.set(-0.1, 0.22, 1.85 / zoomMulRef.current);
+        } else {
+          goalTarget.set(
+            curZen ? earthPos.x : earthPos.x - 0.34,
+            earthPos.y,
+            earthPos.z
+          );
+          goalCameraOffset.set(-0.14, 0.16, 1.28 / zoomMulRef.current);
+        }
       }
 
       if (isGliding) {
@@ -937,7 +1003,11 @@ export default function SpaceCosmosWebGL({
       }
 
       controls.update();
-      composer.render();
+      if (composer) {
+        composer.render();
+      } else {
+        renderer.render(scene, camera);
+      }
       animId = requestAnimationFrame(animate);
     };
 
@@ -948,7 +1018,9 @@ export default function SpaceCosmosWebGL({
       resizeObs.disconnect();
       controls.removeEventListener("start", onControlStart);
       controls.dispose();
-      composer.dispose();
+      controlsRef.current = null;
+      canvasElRef.current = null;
+      composer?.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
@@ -977,14 +1049,43 @@ export default function SpaceCosmosWebGL({
     setInteracted(true);
   };
 
+  const touchLocked = isMobileOrCoarse && !touchOrbitEnabled;
+
   return (
     <div className="relative h-full w-full select-none">
       <div
         ref={containerRef}
-        className="h-full w-full cursor-grab active:cursor-grabbing"
+        style={{ touchAction: touchLocked ? "pan-y" : "none" }}
+        className={`h-full w-full ${
+          touchLocked ? "" : "cursor-grab active:cursor-grabbing"
+        }`}
       />
 
-      <div className="absolute right-6 bottom-20 z-30 flex items-center gap-1.5">
+      <div className="absolute right-4 bottom-36 z-30 flex items-center gap-1.5 md:right-6 md:bottom-20">
+        {isMobileOrCoarse && (
+          <button
+            type="button"
+            aria-pressed={touchOrbitEnabled}
+            onClick={() => setTouchOrbitEnabled((v) => !v)}
+            className={`ops-inset inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition md:hidden ${
+              touchOrbitEnabled
+                ? "border-amber-400/55 bg-amber-500/20 text-amber-100"
+                : "text-slate-200 hover:text-white"
+            }`}
+          >
+            {touchOrbitEnabled ? (
+              <>
+                <Lock className="h-3.5 w-3.5 text-amber-300" />
+                <span>Lock Scroll</span>
+              </>
+            ) : (
+              <>
+                <Orbit className="h-3.5 w-3.5 text-sky-300" />
+                <span>Orbit 3D</span>
+              </>
+            )}
+          </button>
+        )}
         <button
           type="button"
           onClick={() => adjustZoom(1.22)}

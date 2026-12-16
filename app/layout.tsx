@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import CookieConsentBanner from "@/components/CookieConsentBanner";
+import MobileBottomNav from "@/components/MobileBottomNav";
+import PwaRegistrar from "@/components/PwaRegistrar";
 import {
   SITE_DESCRIPTION,
   SITE_NAME,
@@ -11,7 +13,8 @@ import "./globals.css";
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#02050d",
+  viewportFit: "cover",
+  themeColor: "#05070B",
 };
 
 export const metadata: Metadata = {
@@ -74,9 +77,17 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "any" },
-      { url: "/prism-logo.png", type: "image/png" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
-    apple: [{ url: "/prism-logo.png" }],
+    apple: [
+      { url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "PRISM",
   },
   manifest: "/manifest.webmanifest",
 };
@@ -119,7 +130,9 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }}
         />
         {children}
+        <MobileBottomNav />
         <CookieConsentBanner />
+        <PwaRegistrar />
       </body>
     </html>
   );

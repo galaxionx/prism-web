@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 
 export default function SciencePage() {
   return (
-    <div className="bg-[#05070B]">
+    <div className="bg-[#05070B] pb-20 md:pb-0">
       <ScienceShowcaseClient />
       <SiteFooter />
     </div>
