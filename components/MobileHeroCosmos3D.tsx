@@ -227,11 +227,12 @@ const DOME_FRAG = `
   void main() {
     vec3 N = normalize(vNormalWorld);
     vec3 V = normalize(cameraPosition - vWorldPos);
-    // Soft Fresnel glow + seamless fade to 0.0 toward the lower rim (vUv.y = 0)
-    float rim = pow(1.0 - abs(dot(N, V)), 2.2);
-    float bottomFade = smoothstep(0.0, 0.62, vUv.y);
-    float alpha = (0.12 + rim * 0.88) * bottomFade * uOpacity;
-    gl_FragColor = vec4(uColor * (0.85 + rim * 0.65), alpha);
+    // Whisper-thin sapphire-cyan bow-shock crescent with soft Fresnel limb fade
+    float fresnel = pow(1.0 - abs(dot(N, V)), 3.1);
+    float bottomFade = smoothstep(0.0, 0.72, vUv.y);
+    float crest = smoothstep(0.28, 0.95, vUv.y);
+    float alpha = (0.04 + fresnel * 0.96) * bottomFade * (0.45 + 0.55 * crest) * uOpacity;
+    gl_FragColor = vec4(uColor * (0.78 + fresnel * 0.72), alpha);
   }
 `;
 
@@ -462,10 +463,12 @@ export default function MobileHeroCosmos3D({
     scene.add(stars);
     disposables.push(starGeo, starMat);
 
-    // 2. Monumental Curved Solar Limb Arching Across Top Third
-    const sunRadius = 5.35;
+    // 2. Distant Curved Solar Limb (top ~12-16% sweeping amber arc above deep-space gulf)
+    const sunRadius = 5.6;
+    const sunCenterY = 9.25;
+    const sunCenterZ = -2.5;
     const sunGroup = new THREE.Group();
-    sunGroup.position.set(0, 8.2, -2.0);
+    sunGroup.position.set(0, sunCenterY, sunCenterZ);
     scene.add(sunGroup);
 
     const sunGeo = new THREE.SphereGeometry(sunRadius, 72, 56);
@@ -482,7 +485,7 @@ export default function MobileHeroCosmos3D({
     sunGroup.add(sunMesh);
     disposables.push(sunGeo, sunMat);
 
-    const coronaGeo = new THREE.SphereGeometry(sunRadius * 1.085, 64, 48);
+    const coronaGeo = new THREE.SphereGeometry(sunRadius * 1.08, 64, 48);
     const coronaMat = new THREE.ShaderMaterial({
       vertexShader: SUN_VERT,
       fragmentShader: CORONA_FRAG,
@@ -495,17 +498,17 @@ export default function MobileHeroCosmos3D({
     sunGroup.add(new THREE.Mesh(coronaGeo, coronaMat));
     disposables.push(coronaGeo, coronaMat);
 
-    // Warm downward solar limb glow halo (kept focused so deep space stays pitch-black)
+    // Focused golden atmospheric halo hugging the distant limb (keeps gulf pitch-black)
     const sunHaloMat = new THREE.SpriteMaterial({
       map: glowSpriteTex,
       transparent: true,
-      opacity: 0.5,
+      opacity: 0.42,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
     const sunHalo = new THREE.Sprite(sunHaloMat);
-    sunHalo.position.set(0, 3.08, -2.7);
-    sunHalo.scale.set(11.8, 4.3, 1);
+    sunHalo.position.set(0, 3.85, -3.1);
+    sunHalo.scale.set(10.5, 3.6, 1);
     scene.add(sunHalo);
     disposables.push(sunHaloMat);
 
@@ -523,24 +526,24 @@ export default function MobileHeroCosmos3D({
         const ang = Math.PI * (1 - t); // pi -> 0
         const x = centerX + Math.cos(ang) * halfSpanX;
         const baseLimbY =
-          8.2 - Math.sqrt(Math.max(0.1, sunRadius * sunRadius - x * x));
+          sunCenterY - Math.sqrt(Math.max(0.1, sunRadius * sunRadius - x * x));
         const archOut = Math.sin(ang) * archDepth;
         pts.push(
           new THREE.Vector3(
             x,
-            baseLimbY + 0.08 - archOut,
-            -2.0 + zOff + Math.sin(ang) * 0.22
+            baseLimbY + 0.06 - archOut,
+            sunCenterZ + zOff + Math.sin(ang) * 0.18
           )
         );
       }
       const curve = new THREE.CatmullRomCurve3(pts);
-      const geo = new THREE.TubeGeometry(curve, 44, 0.022, 8, false);
+      const geo = new THREE.TubeGeometry(curve, 44, 0.018, 8, false);
       const mat = new THREE.ShaderMaterial({
         vertexShader: LOOP_VERT,
         fragmentShader: LOOP_FRAG,
         uniforms: {
           uColor: { value: new THREE.Color(0xfb923c) },
-          uOpacity: { value: 0.65 },
+          uOpacity: { value: 0.58 },
         },
         transparent: true,
         depthWrite: false,
@@ -551,13 +554,14 @@ export default function MobileHeroCosmos3D({
       scene.add(mesh);
       return mat;
     };
-    const promMat1 = createProminenceArc(-1.45, 0.62, 0.52, 0.35);
-    const promMat2 = createProminenceArc(1.5, 0.56, 0.44, 0.15);
+    const promMat1 = createProminenceArc(-1.55, 0.58, 0.42, 0.25);
+    const promMat2 = createProminenceArc(1.48, 0.52, 0.36, 0.12);
 
-    // 3. Prominent Foreground 3D Earth (Top-Down Sun Illumination)
-    const earthRadius = 1.38;
+    // 3. Jewel-Like 3D Earth (~28% viewport width) Creating Dramatic Deep-Space Separation
+    const earthRadius = 0.76;
+    const earthCenterY = -0.68;
     const earthGroup = new THREE.Group();
-    earthGroup.position.set(0, -0.22, 0.8);
+    earthGroup.position.set(0, earthCenterY, 0.0);
     scene.add(earthGroup);
 
     const sunDir = new THREE.Vector3(0.12, 0.96, 0.25).normalize();
@@ -578,7 +582,7 @@ export default function MobileHeroCosmos3D({
     earthGroup.add(earthMesh);
     disposables.push(earthGeo, earthMat);
 
-    const cloudGeo = new THREE.SphereGeometry(earthRadius * 1.016, 48, 36);
+    const cloudGeo = new THREE.SphereGeometry(earthRadius * 1.018, 48, 36);
     const cloudMat = new THREE.ShaderMaterial({
       vertexShader: EARTH_VERT,
       fragmentShader: CLOUDS_FRAG,
@@ -593,25 +597,32 @@ export default function MobileHeroCosmos3D({
     earthGroup.add(cloudMesh);
     disposables.push(cloudGeo, cloudMat);
 
-    // Delicate atmospheric blue outer halo sprite around Earth
+    // Proportional atmospheric blue halo around Earth
     const earthGlowTex = createRadialGlowTexture(
-      "rgba(56, 189, 248, 0.48)",
-      "rgba(37, 99, 235, 0.16)"
+      "rgba(56, 189, 248, 0.45)",
+      "rgba(37, 99, 235, 0.14)"
     );
     const earthGlowMat = new THREE.SpriteMaterial({
       map: earthGlowTex,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.65,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
     const earthGlow = new THREE.Sprite(earthGlowMat);
-    earthGlow.scale.set(4.15, 4.15, 1);
+    earthGlow.scale.set(earthRadius * 3.1, earthRadius * 3.1, 1);
     earthGroup.add(earthGlow);
     disposables.push(earthGlowTex, earthGlowMat);
 
     // Delicate Shimmering Polar Aurora Curtain Ribbon hugging the north polar cap
-    const auroraGeo = new THREE.CylinderGeometry(0.57, 0.47, 0.26, 48, 1, true);
+    const auroraGeo = new THREE.CylinderGeometry(
+      earthRadius * 0.41,
+      earthRadius * 0.34,
+      earthRadius * 0.19,
+      48,
+      1,
+      true
+    );
     const auroraMat = new THREE.ShaderMaterial({
       vertexShader: AURORA_VERT,
       fragmentShader: AURORA_FRAG,
@@ -627,65 +638,71 @@ export default function MobileHeroCosmos3D({
       blending: THREE.AdditiveBlending,
     });
     const auroraRing = new THREE.Mesh(auroraGeo, auroraMat);
-    auroraRing.position.set(0.06, earthRadius * 0.91, 0.14);
+    auroraRing.position.set(
+      earthRadius * 0.04,
+      earthRadius * 0.91,
+      earthRadius * 0.1
+    );
     auroraRing.rotation.z = -0.06;
     earthGroup.add(auroraRing);
     disposables.push(auroraGeo, auroraMat);
 
-    // 4. Translucent Curved 3D Magnetopause Bow-Shield Arcing ABOVE Earth (+Y toward Sun)
+    // 4. Whisper-Thin Sapphire-Cyan Bow-Shock Crescent & Subtle Flux Wisps (no stiff ribs)
     const shieldGroup = new THREE.Group();
     earthGroup.add(shieldGroup);
 
-    const createBowArc = (
-      rotY: number,
-      widthScale: number,
+    const createBowLine = (
+      xScale: number,
+      peakY: number,
+      dropFactor: number,
+      zShift: number,
       opacity: number
     ) => {
       const pts: THREE.Vector3[] = [];
-      for (let i = -18; i <= 18; i++) {
-        const t = i / 18; // -1 to +1
-        const x = t * earthRadius * widthScale;
-        const y = earthRadius * 1.48 - t * t * 2.55;
-        pts.push(new THREE.Vector3(x, y, 0));
+      const steps = 40;
+      for (let i = 0; i <= steps; i++) {
+        const t = (i / steps) * 2 - 1; // -1..1
+        const x = t * earthRadius * xScale;
+        const y = earthRadius * peakY - t * t * earthRadius * dropFactor;
+        const z = zShift - t * t * earthRadius * 0.25;
+        pts.push(new THREE.Vector3(x, y, z));
       }
       const curve = new THREE.CatmullRomCurve3(pts);
-      const geo = new THREE.TubeGeometry(curve, 36, 0.014, 6, false);
-      const mat = new THREE.MeshBasicMaterial({
-        color: 0x38bdf8,
+      const geo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(48));
+      const mat = new THREE.LineBasicMaterial({
+        color: 0x67e8f9,
         transparent: true,
         opacity,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
       });
       disposables.push(geo, mat);
-      const m = new THREE.Mesh(geo, mat);
-      m.rotation.y = rotY;
-      shieldGroup.add(m);
+      shieldGroup.add(new THREE.Line(geo, mat));
       return mat;
     };
 
     const shieldMats = [
-      createBowArc(0, 1.56, 0.52),
-      createBowArc(Math.PI * 0.28, 1.52, 0.3),
-      createBowArc(-Math.PI * 0.28, 1.52, 0.3),
+      createBowLine(1.52, 1.54, 1.48, 0.06, 0.22),
+      createBowLine(1.36, 1.38, 1.62, -0.08, 0.12),
+      createBowLine(1.74, 1.62, 1.58, -0.14, 0.09),
     ];
 
-    // Soft-Fade Upper Magnetopause Dome Shell (zero hard horizontal bottom edge)
+    // Whisper-thin translucent bow-shock dome shell with smooth Fresnel fade
     const domeGeo = new THREE.SphereGeometry(
-      earthRadius * 1.48,
-      48,
-      24,
+      earthRadius * 1.56,
+      56,
+      28,
       0,
       Math.PI * 2,
       0,
-      Math.PI * 0.56
+      Math.PI * 0.52
     );
     const domeMat = new THREE.ShaderMaterial({
       vertexShader: DOME_VERT,
       fragmentShader: DOME_FRAG,
       uniforms: {
         uColor: { value: new THREE.Color(0x38bdf8) },
-        uOpacity: { value: 0.28 },
+        uOpacity: { value: 0.24 },
       },
       side: THREE.DoubleSide,
       transparent: true,
@@ -696,25 +713,25 @@ export default function MobileHeroCosmos3D({
     shieldGroup.add(shieldDome);
     disposables.push(domeGeo, domeMat);
 
-    // 5. Three Ultra-Subtle Curved Magnetic Flux Ribbons (Sun Limb -> Around Shield)
+    // 5. Three Faint Curved Solar Magnetic Flux Wisps Across the Starry Gulf
     const ribbonDefs = [
-      { sx: -1.15, cx: -2.05, ex: -2.65, z: -0.2 },
-      { sx: 0.05, cx: 0.15, ex: 0.45, z: 0.15 },
-      { sx: 1.25, cx: 2.1, ex: 2.7, z: -0.15 },
+      { sx: -1.1, cx: -1.75, ex: -2.35, z: -0.25 },
+      { sx: 0.04, cx: 0.14, ex: 0.36, z: 0.08 },
+      { sx: 1.15, cx: 1.82, ex: 2.38, z: -0.2 },
     ];
     const ribbonMats: THREE.LineBasicMaterial[] = [];
     for (const def of ribbonDefs) {
       const curve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(def.sx, 3.05, -1.55),
-        new THREE.Vector3(def.sx * 1.15, 2.15, -0.35),
-        new THREE.Vector3(def.cx, 0.85, 0.55 + def.z),
-        new THREE.Vector3(def.ex, -1.65, 0.25 + def.z),
+        new THREE.Vector3(def.sx, 3.85, -2.05),
+        new THREE.Vector3(def.sx * 1.08, 2.35, -0.65),
+        new THREE.Vector3(def.cx, 0.55, 0.25 + def.z),
+        new THREE.Vector3(def.ex, -2.15, 0.15 + def.z),
       ]);
-      const geo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(36));
+      const geo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(40));
       const mat = new THREE.LineBasicMaterial({
-        color: 0xfbbf24,
+        color: 0xfde68a,
         transparent: true,
-        opacity: 0.16,
+        opacity: 0.09,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
       });
@@ -723,8 +740,8 @@ export default function MobileHeroCosmos3D({
       ribbonMats.push(mat);
     }
 
-    // 6. Vertical Downward Solar Wind Particle Stream (~190 crisp glowing particles)
-    const windCount = 190;
+    // 6. Fine Luminous Solar Wind Dust Particles Streaming Across Deep Space
+    const windCount = 210;
     const windX0 = new Float32Array(windCount);
     const windZ0 = new Float32Array(windCount);
     const windPhase = new Float32Array(windCount);
@@ -732,8 +749,8 @@ export default function MobileHeroCosmos3D({
     const windPos = new Float32Array(windCount * 3);
 
     for (let i = 0; i < windCount; i++) {
-      windX0[i] = (Math.random() - 0.5) * 4.9;
-      windZ0[i] = (Math.random() - 0.5) * 2.4 - 0.15;
+      windX0[i] = (Math.random() - 0.5) * 4.8;
+      windZ0[i] = (Math.random() - 0.5) * 2.2 - 0.35;
       windPhase[i] = Math.random();
       windMul[i] = 0.72 + Math.random() * 0.65;
     }
@@ -741,11 +758,11 @@ export default function MobileHeroCosmos3D({
     const windGeo = new THREE.BufferGeometry();
     windGeo.setAttribute("position", new THREE.BufferAttribute(windPos, 3));
     const windMat = new THREE.PointsMaterial({
-      size: 0.085,
+      size: 0.056,
       map: dotTex,
-      color: 0xfde68a,
+      color: 0xfef3c7,
       transparent: true,
-      opacity: 0.78,
+      opacity: 0.74,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
@@ -833,23 +850,23 @@ export default function MobileHeroCosmos3D({
       auroraRing.scale.setScalar(1 + stormNorm * 0.16);
 
       // Update Vertical Downward Solar Wind Particles Deflecting Around Magnetopause
-      const windRate = Math.max(0.14, Math.min(0.5, (curSpeed || 390) / 1450));
+      const windRate = Math.max(0.14, Math.min(0.48, (curSpeed || 390) / 1450));
       const posAttr = windGeo.getAttribute("position") as THREE.BufferAttribute;
       for (let i = 0; i < windCount; i++) {
         let p = windPhase[i] + dt * windRate * windMul[i];
         if (p > 1) p -= 1;
         windPhase[i] = p;
 
-        // Flow from Sun southern limb (+3.15) downward past Earth (-3.35)
-        const y = 3.15 - p * 6.5;
+        // Flow gracefully from distant solar limb (+3.95) across the starry gulf (-3.4)
+        const y = 3.95 - p * 7.35;
         let x = windX0[i];
         const z = windZ0[i];
 
-        // Deflect smoothly around Earth's upper bow-shield (y centered around 0.1, rx ~ 2.05)
-        const dy = y - 0.15;
-        const radial = Math.sqrt(x * x + dy * dy * 0.72);
-        if (radial < 2.15 && y < 2.1 && y > -1.8) {
-          const push = (2.15 - radial) * 0.58;
+        // Deflect subtly around Earth's delicate bow-shock (centered at earthCenterY = -0.68)
+        const dy = y - (earthCenterY + 0.18);
+        const radial = Math.sqrt(x * x + dy * dy * 0.8);
+        if (radial < 1.38 && y < 0.75 && y > -1.9) {
+          const push = (1.38 - radial) * 0.52;
           const sign = x >= 0 ? 1 : -1;
           x += sign * push;
         }
@@ -859,7 +876,7 @@ export default function MobileHeroCosmos3D({
       posAttr.needsUpdate = true;
 
       for (const rm of ribbonMats) {
-        rm.opacity = 0.12 + 0.06 * Math.sin(elapsed * 1.8) + stormNorm * 0.12;
+        rm.opacity = 0.07 + 0.035 * Math.sin(elapsed * 1.8) + stormNorm * 0.08;
       }
 
       // Smooth Camera Presets
@@ -869,11 +886,11 @@ export default function MobileHeroCosmos3D({
       }
 
       if (curPreset === "solar") {
-        goalTarget.set(0, 2.95, -1.6);
-        goalPos.set(0.3, 2.1, 4.35);
+        goalTarget.set(0, 3.85, -2.2);
+        goalPos.set(0.2, 2.95, 3.65);
       } else if (curPreset === "earth") {
-        goalTarget.set(0, 0.08, 0.8);
-        goalPos.set(0.55, 0.88, 4.55);
+        goalTarget.set(0, -0.62, 0.0);
+        goalPos.set(0.32, -0.05, 3.15);
       } else {
         goalTarget.set(0, 0.15, 0);
         goalPos.set(0, 0.15, 9.8);

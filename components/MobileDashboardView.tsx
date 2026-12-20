@@ -188,6 +188,13 @@ function getEventStatusBadge(ev: CmeEvent): {
       isOffAxis: prob < 0.1,
     };
   }
+  if (raw === "ARRIVED" || (hrs < -0.5 && hrs >= -6)) {
+    return {
+      label: "ARRIVED",
+      cls: "border-slate-700 bg-slate-800/80 text-slate-400",
+      isOffAxis: prob < 0.1,
+    };
+  }
   if (prob >= 0.4 && hrs >= -2) {
     return {
       label: "IN TRANSIT",
@@ -347,29 +354,61 @@ export default function MobileDashboardView({
   const protonDensity = telemetry?.proton_density;
   const transitMinutes = Math.round(1_500_000 / Math.max(250, flowSpeed) / 60);
 
-  const cmeLevel = String(cme?.alert_level || "LOW").toUpperCase();
+  const rawCmeLevel = String(cme?.alert_level || "LOW").toUpperCase();
   const active7d = Math.max(0, Math.round(safeNum(cme?.active_cme_count_7d, 0)));
   const earthDirected = Math.max(
     0,
     Math.round(safeNum(cme?.earth_directed_count, 0))
   );
   const inTransit = Math.max(0, Math.round(safeNum(cme?.in_transit_count, 0)));
-  const maxImpactProb = clamp(safeNum(cme?.max_impact_probability, 0), 0, 1);
   const maxG1Prob = clamp(safeNum(cme?.max_g1_prob_72h, 0), 0, 1);
   const maxG2Prob = clamp(safeNum(cme?.max_g2_prob_72h, 0), 0, 1);
   const maxKp72h = clamp(safeNum(cme?.max_predicted_kp_72h, 0), 0, 9);
   const cmeGScale = String(cme?.max_predicted_g_scale || "G0");
-  const cmeSeverityLabel =
-    inTransit === 0 || earthDirected === 0 || maxKp72h <= 0
-      ? "Quiet (<G1)"
-      : maxKp72h.toFixed(2);
-  const hasActiveCme =
-    Boolean(cme?.next_arrival_utc) && (earthDirected > 0 || inTransit > 0);
 
   const cmeEvents = useMemo(
     () => (Array.isArray(cme?.events) ? cme.events : []),
     [cme]
   );
+
+  // Active corridor stats strictly exclude PASSED/ARRIVED historical rows
+  const activeUpcomingCmes = useMemo(
+    () =>
+      cmeEvents.filter((ev) => {
+        const raw = String(ev.status || "").toUpperCase();
+        const hrs = safeNum(ev.hours_to_arrival, -999);
+        if (raw === "PASSED" || raw === "ARRIVED") return false;
+        if (hrs <= 0) return false;
+        return true;
+      }),
+    [cmeEvents]
+  );
+  const activeEarthBoundCmes = useMemo(
+    () =>
+      activeUpcomingCmes.filter((ev) => {
+        const raw = String(ev.status || "").toUpperCase();
+        const imp = clamp(safeNum(ev.impact_probability, 0), 0, 1);
+        return raw === "IN_TRANSIT" || raw === "EARTH_DIRECTED" || imp >= 0.25;
+      }),
+    [activeUpcomingCmes]
+  );
+  const hasActiveCme =
+    inTransit > 0 &&
+    Boolean(cme?.next_arrival_utc || activeEarthBoundCmes.length > 0);
+  const activeImpactProb = hasActiveCme
+    ? Math.max(
+        clamp(safeNum(cme?.max_impact_probability, 0), 0, 1),
+        ...activeUpcomingCmes.map((ev) =>
+          clamp(safeNum(ev.impact_probability, 0), 0, 1)
+        )
+      )
+    : 0;
+  const activeG1Prob = hasActiveCme ? maxG1Prob : 0;
+  const activeG2Prob = hasActiveCme ? maxG2Prob : 0;
+  // Never escalate CME posture to WATCH from a passed historical CME when corridor is clear
+  const cmeLevel = hasActiveCme ? rawCmeLevel : "LOW";
+  const cmeSeverityLabel =
+    !hasActiveCme || maxKp72h <= 0 ? "Quiet (<G1)" : maxKp72h.toFixed(2);
 
   const sortedCmes = useMemo(() => {
     const copy = [...cmeEvents];
@@ -466,14 +505,23 @@ export default function MobileDashboardView({
           ? "amber"
           : "emerald";
 
-  const cmeDialTone: DialTone =
-    cmeLevel === "SEVERE"
+  const cmeDialTone: DialTone = !hasActiveCme
+    ? "emerald"
+    : cmeLevel === "SEVERE"
       ? "rose"
-      : cmeLevel === "WARNING" || maxImpactProb >= 0.6
+      : cmeLevel === "WARNING" || activeImpactProb >= 0.6
         ? "orange"
-        : cmeLevel === "WATCH" || maxImpactProb >= 0.35
+        : cmeLevel === "WATCH" || activeImpactProb >= 0.35
           ? "amber"
           : "emerald";
+
+  // Suppress stale backend CME Watch toast when corridor is clear (0 in flight)
+  const effectiveToast =
+    visibleToast &&
+    !hasActiveCme &&
+    /cme/i.test(`${visibleToast.title} ${visibleToast.message}`)
+      ? null
+      : visibleToast;
 
   return (
     <div className="min-h-screen bg-[#02050d] pb-24 text-slate-100">
@@ -591,43 +639,6 @@ export default function MobileDashboardView({
           </div>
         )}
 
-        {visibleToast && (
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-500/12 px-3 py-2 text-[11px] text-amber-100">
-            <span className="flex items-center gap-1.5">
-              <Bell className="h-3.5 w-3.5 shrink-0" />
-              <strong>{visibleToast.title}</strong>
-            </span>
-            <button
-              type="button"
-              onClick={onDismissToast}
-              aria-label="Dismiss alert"
-              className="p-0.5"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        )}
-
-        {scenarioMode !== "live" && (
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-sky-500/35 bg-sky-500/10 px-3 py-2 text-[11px] text-sky-100">
-            <span className="flex items-center gap-1.5 truncate">
-              <Sparkles className="h-3.5 w-3.5 shrink-0 text-sky-300" />
-              <span className="truncate font-semibold uppercase">
-                {scenarioMode === "severe"
-                  ? "Severe G4 · R3 · S3 · CME"
-                  : "Watch G2 · R1 · S1 · CME"}
-              </span>
-            </span>
-            <button
-              type="button"
-              onClick={() => onChangeScenarioMode("live")}
-              className="shrink-0 rounded-md border border-sky-400/40 bg-sky-500/20 px-2 py-0.5 text-[10px] font-semibold text-white"
-            >
-              Return Live
-            </button>
-          </div>
-        )}
-
         {error && (
           <div className="flex items-center gap-2 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-200">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-rose-400" />
@@ -636,7 +647,7 @@ export default function MobileDashboardView({
         )}
       </div>
 
-      {/* 2. Calm Plain-English Verdict Banner + Simplified 2x2 Engine Matrix */}
+      {/* 2. Unified Plain-English Verdict Banner + Simplified 2x2 Engine Matrix */}
       {loading ? (
         <div className="mt-3 space-y-2.5">
           <div className="ops-panel h-16 animate-pulse rounded-2xl" />
@@ -655,6 +666,44 @@ export default function MobileDashboardView({
             aria-label="Current space weather verdict"
             className={`mt-3 rounded-2xl border px-3.5 py-3 ${globalVerdict.cardCls}`}
           >
+            {(effectiveToast || scenarioMode !== "live") && (
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2 text-[10px]">
+                {effectiveToast ? (
+                  <span className="inline-flex min-w-0 flex-1 items-center gap-1.5 text-amber-100">
+                    <Bell className="h-3 w-3 shrink-0 text-amber-300" />
+                    <strong className="truncate">{effectiveToast.title}</strong>
+                    <button
+                      type="button"
+                      onClick={onDismissToast}
+                      aria-label="Dismiss alert"
+                      className="shrink-0 p-0.5 text-amber-200/80 hover:text-white"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 font-semibold tracking-wide text-sky-200 uppercase">
+                    <Sparkles className="h-3 w-3 shrink-0 text-sky-300" />
+                    <span>
+                      {scenarioMode === "severe"
+                        ? "Severe Sim · G4 · R3 · S3 · CME"
+                        : "Watch Sim · G2 · R1 · S1 · CME"}
+                    </span>
+                  </span>
+                )}
+
+                {scenarioMode !== "live" && (
+                  <button
+                    type="button"
+                    onClick={() => onChangeScenarioMode("live")}
+                    className="shrink-0 rounded-md border border-sky-400/40 bg-sky-500/20 px-2 py-0.5 text-[10px] font-semibold text-white"
+                  >
+                    Return Live
+                  </button>
+                )}
+              </div>
+            )}
+
             <div className="flex items-center gap-2">
               <span className={`h-2 w-2 shrink-0 rounded-full ${globalVerdict.dotCls}`} />
               <h1 className={`text-sm font-bold ${globalVerdict.titleCls}`}>
@@ -819,12 +868,12 @@ export default function MobileDashboardView({
                     cmeLevel
                   )}`}
                 >
-                  {inTransit > 0 ? cmeGScale : "Clear"}
+                  {hasActiveCme ? cmeGScale : "Clear"}
                 </span>
               </div>
               <div className="mt-1">
                 <SemiArcDial
-                  value={maxImpactProb * 100}
+                  value={activeImpactProb * 100}
                   min={0}
                   max={100}
                   threshold={40}
@@ -833,7 +882,7 @@ export default function MobileDashboardView({
                   gateLabel="40%"
                   tone={cmeDialTone}
                   size="compact"
-                  centerValue={`${Math.round(maxImpactProb * 100)}%`}
+                  centerValue={`${Math.round(activeImpactProb * 100)}%`}
                   centerUnit="Earth Odds"
                   subBadge={cmePlainPhrase}
                 />
@@ -887,7 +936,6 @@ export default function MobileDashboardView({
                         value={flowSpeed}
                         min={250}
                         max={900}
-                        threshold={550}
                         tone={
                           flowSpeed >= 650
                             ? "rose"
@@ -1282,7 +1330,7 @@ export default function MobileDashboardView({
                   {/* Sun -> L1 -> Earth Corridor Status Bar (replaces duplicate dial) */}
                   <CmeCorridorBar
                     active={hasActiveCme}
-                    impactProb={maxImpactProb}
+                    impactProb={activeImpactProb}
                     etaCountdown={fmtCountdown(cme?.next_arrival_hours)}
                     etaUtc={fmtUtcCompact(cme?.next_arrival_utc)}
                     q10Utc={fmtUtcCompact(cme?.next_arrival_q10_utc)}
@@ -1330,24 +1378,24 @@ export default function MobileDashboardView({
                           <span>72h G1+</span>
                           <span
                             className={`font-semibold ${
-                              maxG1Prob >= 0.4
+                              activeG1Prob >= 0.4
                                 ? "text-rose-300"
-                                : maxG1Prob >= 0.15
+                                : activeG1Prob >= 0.15
                                   ? "text-amber-300"
                                   : "text-emerald-300"
                             }`}
                           >
-                            {fmtPct(maxG1Prob, 1)}
+                            {fmtPct(activeG1Prob, 1)}
                           </span>
                         </div>
                         <LinearRangeBar
-                          value={maxG1Prob * 100}
+                          value={activeG1Prob * 100}
                           min={0}
                           max={100}
                           tone={
-                            maxG1Prob >= 0.4
+                            activeG1Prob >= 0.4
                               ? "rose"
-                              : maxG1Prob >= 0.15
+                              : activeG1Prob >= 0.15
                                 ? "amber"
                                 : "emerald"
                           }
@@ -1358,24 +1406,24 @@ export default function MobileDashboardView({
                           <span>72h G2+</span>
                           <span
                             className={`font-semibold ${
-                              maxG2Prob >= 0.4
+                              activeG2Prob >= 0.4
                                 ? "text-rose-300"
-                                : maxG2Prob >= 0.15
+                                : activeG2Prob >= 0.15
                                   ? "text-amber-300"
                                   : "text-emerald-300"
                             }`}
                           >
-                            {fmtPct(maxG2Prob, 1)}
+                            {fmtPct(activeG2Prob, 1)}
                           </span>
                         </div>
                         <LinearRangeBar
-                          value={maxG2Prob * 100}
+                          value={activeG2Prob * 100}
                           min={0}
                           max={100}
                           tone={
-                            maxG2Prob >= 0.4
+                            activeG2Prob >= 0.4
                               ? "rose"
-                              : maxG2Prob >= 0.15
+                              : activeG2Prob >= 0.15
                                 ? "amber"
                                 : "emerald"
                           }

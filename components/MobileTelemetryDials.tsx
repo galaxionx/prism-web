@@ -137,9 +137,9 @@ export function SemiArcDial({
   const safeSpan = Math.max(1e-6, max - min);
   const valNorm = clamp((value - min) / safeSpan, 0, 1);
 
-  // Exact geometry: viewBox 0 -2 144 106, cx=72, cy=68, r=48, 230° sweep (-205° to +25° in SVG)
+  // Exact geometry: viewBox 0 -4 144 112, cx=72, cy=68, r=48, 230° sweep (-205° to +25° in SVG)
   const vbW = 144;
-  const vbH = 106;
+  const vbH = 112;
   const cx = 72;
   const cy = 68;
   const r = 48;
@@ -274,11 +274,11 @@ export function SemiArcDial({
             </text>
           )}
 
-          {/* Endpoint Micro-Labels */}
+          {/* Endpoint Micro-Labels (offset outward/downward to clear low-value dot & arc tip) */}
           {minLabel && (
             <text
-              x={minPos.x.toFixed(1)}
-              y={(minPos.y + 11.5).toFixed(1)}
+              x={(minPos.x - 4).toFixed(1)}
+              y={(minPos.y + 16).toFixed(1)}
               textAnchor="middle"
               fill="#64748b"
               fontSize="8.5"
@@ -289,8 +289,8 @@ export function SemiArcDial({
           )}
           {maxLabel && (
             <text
-              x={maxPos.x.toFixed(1)}
-              y={(maxPos.y + 11.5).toFixed(1)}
+              x={(maxPos.x + 4).toFixed(1)}
+              y={(maxPos.y + 16).toFixed(1)}
               textAnchor="middle"
               fill="#64748b"
               fontSize="8.5"
