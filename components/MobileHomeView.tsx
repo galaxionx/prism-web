@@ -7,20 +7,12 @@ import {
   ArrowRight,
   ChevronRight,
   Compass,
-  Eye,
-  EyeOff,
-  Globe,
-  Lock,
-  Orbit,
   Radio,
-  Sparkles,
   Sun,
   Wind,
 } from "lucide-react";
 import type { CosmosCameraPreset } from "@/components/SpaceCosmosWebGL";
-import MobileHeroCosmos3D, {
-  MobileHeroPreset,
-} from "@/components/MobileHeroCosmos3D";
+import MobileHeroCosmos3D from "@/components/MobileHeroCosmos3D";
 import SiteFooter from "@/components/SiteFooter";
 import { GoesClassLadder } from "@/components/MobileTelemetryDials";
 import { API_BASE } from "@/lib/siteConfig";
@@ -134,30 +126,11 @@ function getEarthBrief(
 export default function MobileHomeView({
   snapshot,
   activeGCode,
-  cameraPreset,
-  onChangePreset,
-  zenMode,
-  onToggleZen,
   mountWebGL,
 }: MobileHomeViewProps) {
-  const [touchOrbitEnabled, setTouchOrbitEnabled] = useState(false);
   const [sdoError, setSdoError] = useState(false);
 
-  const heroPreset: MobileHeroPreset =
-    cameraPreset === "sun"
-      ? "sun"
-      : cameraPreset === "earth"
-        ? "aurora"
-        : "earth";
-
-  const handleSelectHeroPreset = (next: MobileHeroPreset) => {
-    onChangePreset(
-      next === "sun" ? "sun" : next === "aurora" ? "earth" : "heliosphere"
-    );
-  };
-
   const gPill = getGScalePill(activeGCode);
-  const sLvl = Number(String(snapshot.sepScale || "S0").replace(/[^0-9]/g, "")) || 0;
 
   const windSpeed = snapshot.flowSpeed ?? 390;
   const windStatus =
@@ -171,7 +144,6 @@ export default function MobileHomeView({
   const activeCmeImpactProb =
     cmeInTransit > 0 ? (snapshot.cmeImpactProb ?? 0) : 0;
   const cmeActive = cmeInTransit > 0 && snapshot.cmeNextHours != null;
-  const cmeWindowOpen = cmeActive && snapshot.cmeNextHours! <= 0;
   const cmeTracked = snapshot.cmeTrackedCount ?? 0;
 
   const earthBrief = getEarthBrief(
@@ -181,54 +153,24 @@ export default function MobileHomeView({
     snapshot.sepScale
   );
 
-  // Restrained live cover verdict for Screen 1
-  const kpVal = snapshot.kpPeak ?? 0;
-  const liveCover =
-    kpVal >= 6 || flarePct >= 55 || activeCmeImpactProb >= 0.7 || sLvl >= 3
-      ? {
-          title: "Storm Active",
-          sub: "Strong geomagnetic activity · Mid-latitude auroras likely.",
-          dot: "bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.9)]",
-        }
-      : kpVal >= 4.5 || flarePct >= 25 || sLvl >= 1
-        ? {
-            title: "Storm Watch",
-            sub: "Elevated solar activity · Brighter Arctic auroras possible.",
-            dot: "bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]",
-          }
-        : cmeWindowOpen
-          ? {
-              title: "Glancing Window",
-              sub: "Weak solar arrival window open · Minor high-latitude sky glow.",
-              dot: "bg-cyan-300 shadow-[0_0_8px_rgba(103,232,249,0.9)]",
-            }
-          : {
-              title: "All Clear",
-              sub: "Quiet magnetosphere · Normal GPS, radio, and skies.",
-              dot: "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]",
-            };
-
   return (
     <div className="min-h-screen overflow-x-clip bg-[#05070B] pb-20 text-slate-100">
-      {/* SCREEN 1 — ICONIC ORBITAL SUNRISE EARTH & APPLE-WEATHER LIVE COVER */}
+      {/* SCREEN 1 — UNIFIED FORESHORTENED 3D EARTH & DISTANT SUN + MONOCHROME HOOK */}
       <section className="relative flex h-[calc(100svh-64px)] min-h-[600px] max-h-[860px] w-full flex-col justify-between overflow-hidden bg-[#05070B] px-4 pt-0 pb-3">
-        {/* Seamless Full-Bleed Portrait WebGL Orbital Stage */}
-        <div className="absolute inset-x-0 top-0 z-0 h-[76svh] min-h-[470px] max-h-[690px] w-full overflow-hidden">
+        {/* Seamless Full-Bleed Foreshortened WebGL Scene */}
+        <div className="absolute inset-x-0 top-0 z-0 h-[72svh] min-h-[450px] max-h-[670px] w-full overflow-hidden">
           {mountWebGL && (
             <MobileHeroCosmos3D
-              kp={snapshot.kpPeak ?? 1.5}
+              kp={snapshot.kpPeak ?? 1.0}
               flowSpeed={windSpeed}
-              bz={snapshot.bzGse ?? 0.0}
-              flareProb={snapshot.flareProb ?? 0.08}
-              preset={heroPreset}
-              touchOrbitEnabled={touchOrbitEnabled}
+              flareProb={snapshot.flareProb ?? 0.05}
             />
           )}
 
           {/* Soft Top Scrim Behind PRISM Header */}
           <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#05070B]/70 via-[#05070B]/25 to-transparent" />
-          {/* Deep Obsidian Bottom Fade */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-52 bg-gradient-to-t from-[#05070B] via-[#05070B]/88 to-transparent" />
+          {/* Smooth Obsidian Bottom Fade */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[#05070B] via-[#05070B]/80 to-transparent" />
         </div>
 
         {/* Top Slot — Minimal Transparent Header */}
@@ -256,107 +198,42 @@ export default function MobileHomeView({
           </div>
         </header>
 
-        {/* Middle Open Space — Unobstructed 3D Globe + Minimal Mode Switcher */}
-        <div className="pointer-events-none relative z-20 flex flex-1 flex-col justify-end pb-4">
-          <div className="pointer-events-auto flex items-center justify-between gap-2">
-            <div className="inline-flex items-center gap-0.5 rounded-full border border-white/10 bg-black/40 p-0.5 backdrop-blur-xl">
-              {(
-                [
-                  { id: "earth", label: "Earth", Icon: Globe },
-                  { id: "aurora", label: "Aurora", Icon: Sparkles },
-                  { id: "sun", label: "Sun", Icon: Sun },
-                ] as const
-              ).map(({ id, label, Icon }) => {
-                const active = heroPreset === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => handleSelectHeroPreset(id)}
-                    className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[10.5px] font-medium whitespace-nowrap transition ${
-                      active
-                        ? "bg-white/14 text-white ring-1 ring-white/25"
-                        : "text-slate-300/80 hover:text-white"
-                    }`}
-                  >
-                    <Icon className="h-3 w-3 shrink-0" />
-                    <span>{label}</span>
-                  </button>
-                );
-              })}
-            </div>
+        {/* Unobstructed Breathing Space Over Foreground Earth & Distant Sun */}
+        <div className="pointer-events-none relative z-10 flex-1" />
 
-            <div className="flex shrink-0 items-center gap-1.5">
-              <button
-                type="button"
-                aria-label={touchOrbitEnabled ? "Lock 3D orbit" : "Enable 3D orbit"}
-                title={touchOrbitEnabled ? "Lock scroll" : "Orbit 3D"}
-                aria-pressed={touchOrbitEnabled}
-                onClick={() => setTouchOrbitEnabled((v) => !v)}
-                className={`inline-flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-xl transition ${
-                  touchOrbitEnabled
-                    ? "border-amber-300/50 bg-amber-400/20 text-amber-200"
-                    : "border-white/10 bg-black/40 text-slate-200"
-                }`}
-              >
-                {touchOrbitEnabled ? (
-                  <Lock className="h-3.5 w-3.5" />
-                ) : (
-                  <Orbit className="h-3.5 w-3.5" />
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={onToggleZen}
-                aria-label={zenMode ? "Show status overlay" : "Hide status overlay"}
-                title={zenMode ? "Show overlay" : "Unobstructed sky"}
-                className={`inline-flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-xl transition ${
-                  zenMode
-                    ? "border-sky-400/45 bg-sky-500/20 text-sky-200"
-                    : "border-white/10 bg-black/40 text-slate-300"
-                }`}
-              >
-                {zenMode ? (
-                  <Eye className="h-3.5 w-3.5" />
-                ) : (
-                  <EyeOff className="h-3.5 w-3.5" />
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Bottom Anchor — Restrained Apple-Weather Live Verdict + Smoked-Glass Telemetry Bar */}
-        <div
-          className={`relative z-20 shrink-0 space-y-3.5 transition-opacity duration-300 ${
-            zenMode ? "pointer-events-none opacity-0" : "opacity-100"
-          }`}
-        >
+        {/* Bottom Anchor — Strong Monochrome Hook, Editorial Pill CTA & Smoked-Glass Bar */}
+        <div className="relative z-20 shrink-0">
           <div>
-            <p className="inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[0.2em] text-slate-400 uppercase">
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  snapshot.online ? `${liveCover.dot} animate-pulse` : "bg-amber-400"
-                }`}
-              />
-              <span>PRISM Observatory · {snapshot.online ? "Live" : "Standby"}</span>
+            <p className="font-mono text-[10px] tracking-[0.2em] text-slate-400 uppercase">
+              PRISM · Real-Time Space Weather
             </p>
 
-            <h1 className="mt-1.5 text-[36px] leading-[1.02] font-medium tracking-[-0.03em] text-white">
-              {liveCover.title}
+            <h1 className="mt-1.5 text-[34px] leading-[1.06] font-semibold tracking-[-0.03em]">
+              <span className="block text-white">Predict Solar Storms</span>
+              <span className="block text-slate-300/80">
+                Before They Hit Earth.
+              </span>
             </h1>
 
-            <p className="mt-1.5 text-[13px] leading-snug text-slate-300/85">
-              {liveCover.sub}
+            <p className="mt-2 text-[13.5px] leading-snug text-slate-400">
+              Live AI forecasts for flares, radiation, and CME arrivals from NASA
+              and NOAA telemetry.
             </p>
           </div>
 
-          {/* Single Floating Smoked-Glass Telemetry Bar (Links Cleanly to Console) */}
           <Link
             href="/dashboard"
-            className="flex items-center rounded-2xl border border-white/10 bg-white/[0.045] px-4 py-3.5 backdrop-blur-2xl transition hover:border-white/22 hover:bg-white/[0.075]"
-            aria-label="Open live PRISM Console"
+            className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-white text-[14px] font-semibold text-[#05070B] shadow-[0_8px_30px_rgba(255,255,255,0.12)] transition active:scale-[0.99]"
+          >
+            <span>Open Live Console</span>
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+
+          {/* Sleek Smoked-Glass Live Telemetry Bar (Tappable Link to Console) */}
+          <Link
+            href="/dashboard"
+            aria-label="Open live telemetry console"
+            className="mt-3 flex items-center rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 backdrop-blur-2xl transition hover:border-white/20 hover:bg-white/[0.07]"
           >
             <div className="grid flex-1 grid-cols-3 divide-x divide-white/10 tabular-nums">
               <div className="pr-3">
@@ -405,7 +282,7 @@ export default function MobileHomeView({
 
           <a
             href="#today-in-space"
-            className="flex items-center justify-center gap-1 pt-0.5 text-[10.5px] font-medium text-slate-400/90 transition hover:text-slate-200"
+            className="mt-2.5 flex items-center justify-center gap-1 text-[10.5px] font-medium text-slate-400/90 transition hover:text-slate-200"
           >
             <span>Scroll for SDO Solar Briefing</span>
             <ArrowDown className="h-3 w-3" />
