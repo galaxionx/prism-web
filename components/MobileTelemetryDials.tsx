@@ -218,7 +218,7 @@ export function SemiArcDial({
               y1={n.pOut.y.toFixed(2)}
               x2={n.pIn.x.toFixed(2)}
               y2={n.pIn.y.toFixed(2)}
-              stroke="rgba(148, 163, 184, 0.24)"
+              stroke="rgba(255, 255, 255, 0.14)"
               strokeWidth="1.15"
               strokeLinecap="round"
             />
@@ -228,7 +228,7 @@ export function SemiArcDial({
           <path
             d={bgArc}
             fill="none"
-            stroke="rgba(148, 163, 184, 0.14)"
+            stroke="rgba(255, 255, 255, 0.09)"
             strokeWidth={strokeW}
             strokeLinecap="round"
           />
@@ -388,7 +388,7 @@ export function GoesClassLadder({
             key={cls}
             className={`rounded-md transition ${
               compact ? "py-1 text-[9.5px]" : "py-1.5 text-[10.5px]"
-            } ${isCurr ? activeTone : "bg-slate-900/90 text-slate-500"}`}
+            } ${isCurr ? activeTone : "bg-[#111318] text-slate-500"}`}
           >
             {isCurr ? clean : cls}
           </div>
@@ -432,7 +432,7 @@ export function ProtonLogMeter({
   return (
     <div className="w-full">
       <div
-        className={`relative w-full rounded-full bg-slate-800/95 ${
+        className={`relative w-full rounded-full bg-[#1B1F27] ${
           compact ? "h-2" : "h-2.5"
         }`}
       >
@@ -463,7 +463,7 @@ export function ProtonLogMeter({
           <span
             aria-hidden="true"
             style={{ left: `${peakPct}%` }}
-            className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-indigo-200 bg-slate-950"
+            className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-indigo-200 bg-[#0B0D11]"
           />
         )}
 
@@ -557,7 +557,7 @@ export function ConformalKpMeter({
         </div>
       </div>
 
-      <div className="relative mt-2.5 h-2 w-full rounded-full bg-slate-800/95">
+      <div className="relative mt-2.5 h-2 w-full rounded-full bg-[#1B1F27]">
         {/* G1 (5) and G3 (7) Threshold Ticks */}
         <span
           aria-hidden="true"
@@ -720,7 +720,7 @@ export function CmeCorridorBar({
 
       {/* Sun -> L1 -> Earth visual track */}
       <div className="mt-3 space-y-1.5">
-        <div className="relative h-2 w-full rounded-full bg-slate-800/95">
+        <div className="relative h-2 w-full rounded-full bg-[#1B1F27]">
           <span
             aria-hidden="true"
             className="absolute top-1/2 left-0 h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.75)]"
@@ -813,7 +813,7 @@ export function BipolarBzBar({ bz, compact = true }: BipolarBzBarProps) {
         <span className="font-mono text-[8px] font-semibold text-emerald-400/80">
           N
         </span>
-        <div className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-slate-800/95">
+        <div className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-[#1B1F27]">
           <span
             aria-hidden="true"
             className="absolute inset-y-0 left-1/2 z-10 w-px -translate-x-1/2 bg-white/45"
@@ -896,7 +896,7 @@ export function LinearRangeBar({
 
   return (
     <div className="w-full space-y-1">
-      <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-slate-800/95">
+      <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-[#1B1F27]">
         <div
           className={`h-full rounded-full transition-all duration-500 ${fillBg[tone]}`}
           style={{ width: `${pct}%` }}

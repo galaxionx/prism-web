@@ -87,8 +87,8 @@ function KpTooltip({
   if (!pt) return null;
 
   return (
-    <div className="min-w-[220px] rounded-xl border border-slate-700/80 bg-slate-950/95 px-3.5 py-2.5 text-xs text-slate-100 shadow-2xl backdrop-blur-md">
-      <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-1.5 text-[10px] text-slate-400 tabular-nums">
+    <div className="min-w-[220px] rounded-xl border border-white/[0.12] bg-[#0B0D11] px-3.5 py-2.5 text-xs text-slate-100 shadow-2xl backdrop-blur-md">
+      <div className="flex items-center justify-between gap-3 border-b border-white/[0.07] pb-1.5 text-[10px] text-slate-400 tabular-nums">
         <span>{pt.localFullLabel}</span>
         <span>{pt.utcLabel}</span>
       </div>
@@ -390,7 +390,7 @@ export default function KpComparisonChart({
             >
               <CartesianGrid
                 strokeDasharray="3 3"
-                stroke="rgba(148, 163, 184, 0.08)"
+                stroke="rgba(255, 255, 255, 0.07)"
                 vertical={false}
               />
               <XAxis
@@ -400,7 +400,7 @@ export default function KpComparisonChart({
                 domain={[domainMin, domainMax]}
                 tickFormatter={formatAxisTick}
                 tick={{ fill: "#64748b", fontSize: 10 }}
-                axisLine={{ stroke: "rgba(148, 163, 184, 0.15)" }}
+                axisLine={{ stroke: "rgba(255, 255, 255, 0.12)" }}
                 tickLine={false}
                 minTickGap={42}
               />

@@ -122,7 +122,7 @@ export default function Header({
     : "Pending";
 
   return (
-    <header className="flex flex-col gap-3 border-b border-slate-800/80 pb-4 xl:flex-row xl:items-center xl:justify-between">
+    <header className="flex flex-col gap-3 border-b border-white/[0.08] pb-4 xl:flex-row xl:items-center xl:justify-between">
       {/* Brand Identity with Official PRISM Logo */}
       <div className="flex items-center gap-3.5">
         <Link
@@ -138,7 +138,7 @@ export default function Header({
           />
         </Link>
 
-        <div className="hidden h-7 w-px bg-slate-800 sm:block" />
+        <div className="hidden h-7 w-px bg-white/[0.08] sm:block" />
 
         <div className="flex flex-wrap items-center gap-2">
           <span
@@ -149,7 +149,7 @@ export default function Header({
           </span>
           <Link
             href="/"
-            className="inline-flex items-center gap-1 rounded-full border border-slate-800 bg-slate-950/70 px-2.5 py-0.5 text-[10px] font-medium text-slate-400 transition hover:border-slate-700 hover:text-slate-200"
+            className="inline-flex items-center gap-1 rounded-full border border-white/[0.08] bg-[#111318] px-2.5 py-0.5 text-[10px] font-medium text-slate-400 transition hover:border-white/[0.14] hover:text-slate-200"
           >
             <ArrowLeft className="h-2.5 w-2.5" />
             Overview
@@ -172,7 +172,7 @@ export default function Header({
                 onClick={() => onChangeScenarioMode(opt.id)}
                 className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
                   active
-                    ? "bg-slate-800 text-white shadow-sm ring-1 ring-slate-600/80"
+                    ? "bg-white/[0.08] text-white shadow-sm ring-1 ring-white/[0.14]"
                     : "text-slate-400 hover:text-slate-200"
                 }`}
               >
@@ -189,7 +189,7 @@ export default function Header({
             <span>L1</span>
             <strong className="font-semibold text-slate-200">{obsLabel}</strong>
           </div>
-          <div className="h-4 w-px bg-slate-800" />
+          <div className="h-4 w-px bg-white/[0.08]" />
           <div className="flex items-center gap-1.5 px-3 py-1.5 text-slate-200">
             <Clock className="h-3.5 w-3.5 text-emerald-400" />
             <span>{now ? formatUtcClock(now) : "Syncing UTC"}</span>
@@ -214,13 +214,13 @@ export default function Header({
           <button
             type="button"
             onClick={cycleCadence}
-            className="rounded-md px-1.5 py-1 text-[10px] font-semibold text-sky-300 tabular-nums transition hover:bg-slate-800"
+            className="rounded-md px-1.5 py-1 text-[10px] font-semibold text-sky-300 tabular-nums transition hover:bg-white/[0.08]"
             title="Click to cycle auto-refresh interval (15s, 30s, 60s)"
           >
             {pollIntervalSec}s
           </button>
 
-          <div className="mx-1 h-4 w-px bg-slate-800" />
+          <div className="mx-1 h-4 w-px bg-white/[0.08]" />
 
           {onToggleAlerts && (
             <button

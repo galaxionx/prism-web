@@ -130,8 +130,8 @@ function CustomTelemetryTooltip({
   if (!pt) return null;
 
   return (
-    <div className="min-w-[190px] rounded-xl border border-slate-700/80 bg-slate-950/95 px-3.5 py-2.5 text-xs text-slate-100 shadow-2xl backdrop-blur-md">
-      <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-1.5 text-[10px] text-slate-400 tabular-nums">
+    <div className="min-w-[190px] rounded-xl border border-white/[0.12] bg-[#0B0D11] px-3.5 py-2.5 text-xs text-slate-100 shadow-2xl backdrop-blur-md">
+      <div className="flex items-center justify-between gap-3 border-b border-white/[0.07] pb-1.5 text-[10px] text-slate-400 tabular-nums">
         <span>{pt.localTimeLabel}</span>
         <span>{pt.utcLabel}</span>
       </div>
@@ -249,7 +249,7 @@ export default function TelemetryChart({
             <h3 className="text-xs font-semibold tracking-wider text-slate-200 uppercase">
               Solar Wind Telemetry
             </h3>
-            <span className="rounded border border-slate-800 bg-slate-950/80 px-2 py-0.5 text-[10px] font-medium text-slate-400">
+            <span className="rounded border border-white/[0.08] bg-[#111318] px-2 py-0.5 text-[10px] font-medium text-slate-400">
               {chartMode === "dual"
                 ? "Bz & Wind Coupling"
                 : `${cfg.label} (${cfg.unit})`}
@@ -295,7 +295,7 @@ export default function TelemetryChart({
                 onClick={() => setWindowHrs(hrs)}
                 className={`rounded-md px-2 py-1 text-[10px] font-semibold transition ${
                   windowHrs === hrs
-                    ? "bg-slate-800 text-white ring-1 ring-slate-600/80"
+                    ? "bg-white/[0.08] text-white ring-1 ring-white/[0.14]"
                     : "text-slate-500 hover:text-slate-300"
                 }`}
               >
@@ -315,7 +315,7 @@ export default function TelemetryChart({
                     onClick={() => onSelectMetric(key)}
                     className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
                       active
-                        ? "bg-slate-800 text-white ring-1 ring-slate-600/80"
+                        ? "bg-white/[0.08] text-white ring-1 ring-white/[0.14]"
                         : "text-slate-400 hover:text-slate-200"
                     }`}
                   >
@@ -369,7 +369,7 @@ export default function TelemetryChart({
               </defs>
               <CartesianGrid
                 strokeDasharray="3 3"
-                stroke="rgba(148, 163, 184, 0.08)"
+                stroke="rgba(255, 255, 255, 0.07)"
                 vertical={false}
               />
               <XAxis
@@ -379,7 +379,7 @@ export default function TelemetryChart({
                 domain={["dataMin", "dataMax"]}
                 tickFormatter={(v) => formatTimeTick(Number(v))}
                 tick={{ fill: "#64748b", fontSize: 10 }}
-                axisLine={{ stroke: "rgba(148, 163, 184, 0.15)" }}
+                axisLine={{ stroke: "rgba(255, 255, 255, 0.12)" }}
                 tickLine={false}
                 minTickGap={34}
               />
@@ -471,14 +471,14 @@ export default function TelemetryChart({
               </defs>
               <CartesianGrid
                 strokeDasharray="3 3"
-                stroke="rgba(148, 163, 184, 0.08)"
+                stroke="rgba(255, 255, 255, 0.07)"
                 vertical={false}
               />
               <XAxis
                 dataKey="ts"
                 tickFormatter={(v) => formatTimeTick(Number(v))}
                 tick={{ fill: "#64748b", fontSize: 10 }}
-                axisLine={{ stroke: "rgba(148, 163, 184, 0.15)" }}
+                axisLine={{ stroke: "rgba(255, 255, 255, 0.12)" }}
                 tickLine={false}
                 minTickGap={34}
               />
@@ -578,7 +578,7 @@ export default function TelemetryChart({
               </defs>
               <CartesianGrid
                 strokeDasharray="3 3"
-                stroke="rgba(148, 163, 184, 0.08)"
+                stroke="rgba(255, 255, 255, 0.07)"
                 vertical={false}
               />
               <XAxis
@@ -588,7 +588,7 @@ export default function TelemetryChart({
                 domain={["dataMin", "dataMax"]}
                 tickFormatter={(v) => formatTimeTick(Number(v))}
                 tick={{ fill: "#64748b", fontSize: 10 }}
-                axisLine={{ stroke: "rgba(148, 163, 184, 0.15)" }}
+                axisLine={{ stroke: "rgba(255, 255, 255, 0.12)" }}
                 tickLine={false}
                 minTickGap={34}
               />

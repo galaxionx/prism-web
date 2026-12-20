@@ -80,7 +80,7 @@ function InteractiveSparkline({
       onMouseLeave={() => setHoverIdx(null)}
     >
       {isHovering && active && (
-        <div className="pointer-events-none absolute -top-7 right-0 z-10 whitespace-nowrap rounded-md border border-slate-700/90 bg-slate-950/95 px-2 py-0.5 text-[9px] font-semibold text-slate-100 shadow-lg tabular-nums">
+        <div className="pointer-events-none absolute -top-7 right-0 z-10 whitespace-nowrap rounded-md border border-white/[0.12] bg-[#111318] px-2 py-0.5 text-[9px] font-semibold text-slate-100 shadow-lg tabular-nums">
           {active.value.toFixed(decimals)} {unit} at {active.timeIso.slice(11, 16)}Z
         </div>
       )}
@@ -331,13 +331,13 @@ export default function TelemetryGrid({
               />
             </div>
 
-            <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-800/70 pt-2">
+            <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-white/[0.07] pt-2">
               <span className={`text-[10px] font-semibold ${card.tone}`}>
                 {card.status}
               </span>
               {delta != null && (
                 <span
-                  className={`inline-flex items-center gap-0.5 rounded bg-slate-950/80 px-1.5 py-0.5 text-[10px] font-medium tabular-nums ${
+                  className={`inline-flex items-center gap-0.5 rounded bg-[#111318] px-1.5 py-0.5 text-[10px] font-medium tabular-nums ${
                     delta >= 0 ? "text-sky-300" : "text-rose-300"
                   }`}
                 >

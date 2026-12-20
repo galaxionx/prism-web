@@ -299,7 +299,7 @@ export default function MobileHeroCosmos3D({
     disposables.push(starGeo, starMat);
 
     // 2. Distant Volumetric Upper-Left Sun (true perspective at z = -6.5, zero wire loops)
-    const sunPos = new THREE.Vector3(-1.95, 3.85, -6.5);
+    const sunPos = new THREE.Vector3(-1.95, 3.35, -6.5);
     const sunGroup = new THREE.Group();
     sunGroup.position.copy(sunPos);
     scene.add(sunGroup);
@@ -349,7 +349,7 @@ export default function MobileHeroCosmos3D({
     disposables.push(coreGlowMat, innerCoronaMat, outerBloomMat);
 
     // 3. Center-Right Foreground Photorealistic 3D Earth (shader-only aurora, zero protruding mesh)
-    const earthPos = new THREE.Vector3(0.32, 0.44, 0.0);
+    const earthPos = new THREE.Vector3(0.32, -0.02, 0.0);
     const earthRadius = 1.62;
     const sunDir = sunPos.clone().sub(earthPos).normalize();
 
@@ -417,7 +417,7 @@ export default function MobileHeroCosmos3D({
     const motePos = new Float32Array(moteCount * 3);
 
     for (let i = 0; i < moteCount; i++) {
-      // Spread softly across the diagonal corridor between (-1.95, 3.85, -6.5) and lower-right foreground
+      // Spread softly across the diagonal corridor between (-1.95, 3.35, -6.5) and lower-right foreground
       moteOriginX[i] = (Math.random() - 0.5) * 3.8;
       moteOriginY[i] = (Math.random() - 0.5) * 3.6;
       moteOriginZ[i] = (Math.random() - 0.5) * 3.4;
@@ -494,9 +494,9 @@ export default function MobileHeroCosmos3D({
         if (p > 1) p -= 1;
         motePhase[i] = p;
 
-        // Path runs from (-1.95, 3.85, -6.5) through foreground (+2.1, -2.5, +1.8)
+        // Path runs from (-1.95, 3.35, -6.5) through foreground (+2.1, -3.0, +1.8)
         const px = -1.95 + p * 4.2 + moteOriginX[i] * (0.2 + 0.8 * p);
-        const py = 3.85 - p * 6.5 + moteOriginY[i] * (0.15 + 0.85 * p);
+        const py = 3.35 - p * 6.5 + moteOriginY[i] * (0.15 + 0.85 * p);
         const pz = -6.5 + p * 8.4 + moteOriginZ[i] * 0.45;
         posAttr.setXYZ(i, px, py, pz);
       }

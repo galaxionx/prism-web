@@ -185,7 +185,7 @@ export default function SolarObservatory({
                 className={`rounded-lg px-2 py-1.5 text-center transition ${
                   active
                     ? "bg-sky-500/20 text-sky-200 ring-1 ring-sky-400/40"
-                    : "text-slate-400 hover:bg-slate-900/70 hover:text-slate-200"
+                    : "text-slate-400 hover:bg-white/[0.06] hover:text-slate-200"
                 }`}
               >
                 <div className="text-[11px] font-semibold">{layer.label}</div>
@@ -198,7 +198,7 @@ export default function SolarObservatory({
         {/* 3D Beveled Solar Disk Viewport */}
         <div
           onClick={() => !imgError[activeLayer] && setExpanded(true)}
-          className="group relative mt-3.5 aspect-square w-full cursor-zoom-in overflow-hidden rounded-2xl border border-slate-800/90 bg-black shadow-[inset_0_0_40px_rgba(0,0,0,0.9),0_12px_28px_-14px_rgba(251,191,36,0.2)]"
+          className="group relative mt-3.5 aspect-square w-full cursor-zoom-in overflow-hidden rounded-2xl border border-white/[0.08] bg-black shadow-[inset_0_0_40px_rgba(0,0,0,0.9),0_12px_28px_-14px_rgba(251,191,36,0.2)]"
         >
           {!imgError[activeLayer] ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -303,7 +303,7 @@ export default function SolarObservatory({
         </p>
 
         {/* Magnetic Diagnostics */}
-        <div className="mt-auto space-y-2.5 border-t border-slate-800/80 pt-3.5">
+        <div className="mt-auto space-y-2.5 border-t border-white/[0.07] pt-3.5">
           <div className="flex items-center justify-between text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
             <span className="inline-flex items-center gap-1.5">
               <Magnet className="h-3.5 w-3.5 text-sky-400" />
@@ -383,7 +383,7 @@ export default function SolarObservatory({
               <button
                 type="button"
                 onClick={() => setExpanded(false)}
-                className="rounded-lg border border-slate-700 bg-slate-900 p-1.5 text-slate-300 hover:text-white"
+                className="rounded-lg border border-white/[0.12] bg-[#111318] p-1.5 text-slate-300 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -426,7 +426,7 @@ export default function SolarObservatory({
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[10px] font-semibold transition ${
                     splitCompare
                       ? "border-sky-400/50 bg-sky-500/20 text-sky-200"
-                      : "border-slate-800 bg-slate-950/80 text-slate-400 hover:text-slate-200"
+                      : "border-white/[0.08] bg-[#111318] text-slate-400 hover:text-slate-200"
                   }`}
                 >
                   <Columns2 className="h-3.5 w-3.5" />
@@ -443,7 +443,7 @@ export default function SolarObservatory({
                     className={`rounded-md border px-2 py-1 text-[10px] font-semibold transition ${
                       filterMode === f.id
                         ? "border-amber-400/50 bg-amber-500/15 text-amber-200"
-                        : "border-slate-800 bg-slate-950/80 text-slate-400 hover:text-slate-200"
+                        : "border-white/[0.08] bg-[#111318] text-slate-400 hover:text-slate-200"
                     }`}
                   >
                     {f.label}
@@ -471,7 +471,7 @@ export default function SolarObservatory({
                                 onClick={() => setCompareLayer(opt.id)}
                                 className={`rounded px-2 py-0.5 text-[10px] font-medium ${
                                   compareLayer === opt.id
-                                    ? "bg-slate-800 text-white"
+                                    ? "bg-white/[0.08] text-white"
                                     : "text-slate-400 hover:text-slate-200"
                                 }`}
                               >
@@ -483,7 +483,7 @@ export default function SolarObservatory({
                           <span className="text-sky-300">{meta.label}</span>
                         )}
                       </div>
-                      <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-slate-800 bg-black">
+                      <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-white/[0.08] bg-black">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={`${API_BASE}/api/sdo/${layerId}?v=${imgVersion}`}
@@ -497,7 +497,7 @@ export default function SolarObservatory({
                 })}
               </div>
             ) : (
-              <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-slate-800 bg-black">
+              <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-white/[0.08] bg-black">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={imgUrl}

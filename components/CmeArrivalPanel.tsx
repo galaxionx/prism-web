@@ -106,7 +106,7 @@ function getDonkiBadge(status: string) {
   }
   return {
     label: "DONKI STANDBY",
-    cls: "border-slate-700/80 bg-slate-900/90 text-slate-400",
+    cls: "border-white/[0.10] bg-[#111318] text-slate-400",
   };
 }
 
@@ -147,7 +147,7 @@ function getEventStatusPill(ev: CmeEvent): { label: string; cls: string } {
   if (st === "PASSED" || (imp >= 0.2 && (st === "ARRIVED" || hta <= 0))) {
     return {
       label: "PASSED",
-      cls: "border-slate-600/60 bg-slate-800/70 text-slate-300",
+      cls: "border-white/[0.12] bg-white/[0.06] text-slate-300",
     };
   }
   if (st === "IMMINENT" || (imp >= 0.6 && hta > 0 && hta <= 24)) {
@@ -165,7 +165,7 @@ function getEventStatusPill(ev: CmeEvent): { label: string; cls: string } {
   if (hta <= 0 && imp >= 0.1) {
     return {
       label: "PASSED",
-      cls: "border-slate-700/70 bg-slate-900/80 text-slate-400",
+      cls: "border-white/[0.09] bg-[#111318] text-slate-400",
     };
   }
   if (imp >= 0.1) {
@@ -318,7 +318,7 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
       />
 
       {/* HEADER ROW */}
-      <div className="relative flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/75 pb-3.5">
+      <div className="relative flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] pb-3.5">
         <div className="flex flex-wrap items-center gap-2">
           <div className={`rounded-lg border p-1.5 ${theme.badge}`}>
             <CmeShockIcon className="h-4 w-4" />
@@ -326,7 +326,7 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
           <h2 className="text-sm font-bold tracking-wide text-white sm:text-base">
             CME Arrival Engine
           </h2>
-          <span className="rounded border border-slate-700/80 bg-slate-900/90 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-300">
+          <span className="rounded border border-white/[0.10] bg-[#111318] px-1.5 py-0.5 text-[10px] font-semibold text-cyan-300">
             CME v1.2
           </span>
         </div>
@@ -335,7 +335,7 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
           <span className={`rounded-md border px-2 py-0.5 ${donkiBadge.cls}`}>
             {donkiBadge.label}
           </span>
-          <span className="rounded-md border border-slate-700/80 bg-slate-900/90 px-2 py-0.5 text-slate-300">
+          <span className="rounded-md border border-white/[0.10] bg-[#111318] px-2 py-0.5 text-slate-300">
             ElEvo-DBM + ML
           </span>
         </div>
@@ -344,7 +344,7 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
       {/* 3-ZONE EXECUTIVE BODY */}
       <div className="relative mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-stretch">
         {/* ZONE 1: POSTURE + EARTH-IMPACT ODDS + 7D ACTIVITY */}
-        <div className="flex flex-col justify-between gap-3 rounded-xl border border-slate-800/70 bg-slate-950/45 p-3.5 lg:col-span-4">
+        <div className="flex flex-col justify-between gap-3 rounded-xl border border-white/[0.07] bg-[#111318] p-3.5 lg:col-span-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -476,7 +476,7 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
               </div>
 
               {/* P10-P90 arrival uncertainty corridor bar */}
-              <div className="mt-3 rounded-lg border border-slate-800/80 bg-slate-950/65 px-3 py-2.5">
+              <div className="mt-3 rounded-lg border border-white/[0.07] bg-[#111318] px-3 py-2.5">
                 <div className="flex items-center justify-between text-[10px] text-slate-400 tabular-nums">
                   <span>
                     P10 Early:{" "}
@@ -492,7 +492,7 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
                   </span>
                 </div>
 
-                <div className="relative mt-2.5 h-2 w-full rounded-full bg-slate-800">
+                <div className="relative mt-2.5 h-2 w-full rounded-full bg-[#1B1F27]">
                   <div
                     className={`absolute top-0 bottom-0 left-[10%] right-[10%] rounded-full opacity-45 ${theme.bar}`}
                   />
@@ -545,7 +545,7 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
               </div>
 
               {closestOffAxis ? (
-                <div className="rounded-lg border border-slate-800/80 bg-slate-950/65 px-3 py-2.5">
+                <div className="rounded-lg border border-white/[0.07] bg-[#111318] px-3 py-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-400">
                     <span>Closest Tracked Off-Axis CME</span>
                     <span
@@ -574,7 +574,7 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
                   </p>
                 </div>
               ) : (
-                <div className="rounded-lg border border-slate-800/80 bg-slate-950/65 px-3 py-2.5 text-[11px] text-slate-400">
+                <div className="rounded-lg border border-white/[0.07] bg-[#111318] px-3 py-2.5 text-[11px] text-slate-400">
                   No coronagraph CME events queued in the active 7-day DONKI telemetry buffer.
                 </div>
               )}
@@ -611,7 +611,7 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
                 <span className="text-slate-400">72h G1+ (Kp &ge; 5)</span>
                 <strong className="text-slate-100">{fmtPct(maxG1Prob, 1)}</strong>
               </div>
-              <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+              <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#1B1F27]">
                 <div
                   className="h-full rounded-full bg-amber-400 transition-all duration-700"
                   style={{ width: `${clamp(maxG1Prob * 100, 1.5, 100)}%` }}
@@ -624,7 +624,7 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
                 <span className="text-slate-400">72h G2+ (Kp &ge; 6)</span>
                 <strong className="text-slate-100">{fmtPct(maxG2Prob, 1)}</strong>
               </div>
-              <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+              <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#1B1F27]">
                 <div
                   className="h-full rounded-full bg-rose-400 transition-all duration-700"
                   style={{ width: `${clamp(maxG2Prob * 100, 1.5, 100)}%` }}
@@ -637,18 +637,18 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
 
       {/* EXPANDABLE RECENT CME WATCHLIST */}
       {events.length > 0 && (
-        <div className="relative mt-4 border-t border-slate-800/75 pt-3.5">
+        <div className="relative mt-4 border-t border-white/[0.07] pt-3.5">
           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-semibold text-slate-300">
               <span>Recent CME Watchlist</span>
-              <span className="rounded bg-slate-900 px-1.5 py-0.5 text-[10px] text-slate-400 tabular-nums">
+              <span className="rounded bg-[#111318] px-1.5 py-0.5 text-[10px] text-slate-400 tabular-nums">
                 Showing {visibleEvents.length} of {events.length}
               </span>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <div
-                className="inline-flex rounded-lg border border-slate-800 bg-slate-950/90 p-0.5 text-[10px] font-semibold"
+                className="inline-flex rounded-lg border border-white/[0.08] bg-[#111318] p-0.5 text-[10px] font-semibold"
                 role="group"
                 aria-label="CME watchlist sort order"
               >
@@ -657,7 +657,7 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
                   onClick={() => setSortMode("risk")}
                   className={`rounded-md px-2 py-1 transition ${
                     sortMode === "risk"
-                      ? "bg-slate-800 text-white shadow-sm"
+                      ? "bg-white/[0.08] text-white shadow-sm"
                       : "text-slate-400 hover:text-slate-200"
                   }`}
                 >
@@ -668,7 +668,7 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
                   onClick={() => setSortMode("recent")}
                   className={`rounded-md px-2 py-1 transition ${
                     sortMode === "recent"
-                      ? "bg-slate-800 text-white shadow-sm"
+                      ? "bg-white/[0.08] text-white shadow-sm"
                       : "text-slate-400 hover:text-slate-200"
                   }`}
                 >
@@ -680,7 +680,7 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
                 <button
                   type="button"
                   onClick={() => setShowAllEvents((v) => !v)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:border-slate-600 hover:text-white"
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/[0.10] bg-[#111318] px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:border-white/[0.18] hover:text-white"
                 >
                   {showAllEvents ? (
                     <>
@@ -698,10 +698,10 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-slate-800/80 bg-slate-950/55">
+          <div className="overflow-x-auto rounded-xl border border-white/[0.07] bg-[#111318]">
             <table className="w-full min-w-[700px] border-collapse text-left text-[11px] tabular-nums">
               <thead>
-                <tr className="border-b border-slate-800/80 text-[10px] tracking-wider text-slate-400 uppercase">
+                <tr className="border-b border-white/[0.07] text-[10px] tracking-wider text-slate-400 uppercase">
                   <th className="px-2.5 py-2 font-semibold">Launch UTC</th>
                   <th className="px-2.5 py-2 font-semibold">Speed</th>
                   <th className="px-2.5 py-2 font-semibold">Half-Angle</th>
@@ -712,7 +712,7 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
                   <th className="px-2.5 py-2 text-right font-semibold">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60 text-slate-200">
+              <tbody className="divide-y divide-white/[0.06] text-slate-200">
                 {visibleEvents.map((ev) => {
                   const pill = getEventStatusPill(ev);
                   const impProb = clamp(safeNum(ev.impact_probability, 0), 0, 1);
@@ -731,7 +731,7 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
                   return (
                     <tr
                       key={ev.cme_id}
-                      className="transition hover:bg-slate-900/55"
+                      className="transition hover:bg-white/[0.04]"
                     >
                       <td className="px-2.5 py-2 font-medium text-white">
                         <div title={ev.cme_id}>{fmtUtcCompact(ev.start_time)}</div>
@@ -794,7 +794,7 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
                                   ? "Window Open"
                                   : fmtCountdown(ev.hours_to_arrival)}
                               </span>
-                              <span className="rounded bg-slate-800 px-1 py-0.5 text-[9px] font-semibold text-cyan-300">
+                              <span className="rounded bg-white/[0.08] px-1 py-0.5 text-[9px] font-semibold text-cyan-300">
                                 {tierLabel}
                               </span>
                             </div>
@@ -854,7 +854,7 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
       )}
 
       {/* SUBTLE FOOTER STRIP */}
-      <div className="relative mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/70 pt-2.5 text-[10px] text-slate-500">
+      <div className="relative mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-2.5 text-[10px] text-slate-500">
         <span>Impact Gate 25% · Conformal P10–P90 Windows</span>
         <span
           title={

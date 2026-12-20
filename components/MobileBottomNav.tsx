@@ -49,7 +49,7 @@ export default function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile primary navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#05070B]/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-[#050608]/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
     >
       <div className="mx-auto flex max-w-md items-stretch justify-around px-2">
         {NAV_TABS.map(({ href, label, Icon, exact }) => {

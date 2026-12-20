@@ -314,7 +314,7 @@ export default function Magnetosphere3D({
 
   return (
     <div className="ops-panel ops-panel-3d relative flex h-full min-h-[250px] flex-col overflow-hidden rounded-2xl p-4">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(56,189,248,0.12),transparent_68%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.03),transparent_68%)]" />
 
       <div className="relative z-10 flex items-center justify-between">
         <div>
@@ -339,7 +339,7 @@ export default function Magnetosphere3D({
                 cameraRef.current.pitch = 0.28;
                 setHasRotated(false);
               }}
-              className="rounded-md border border-slate-700/80 bg-slate-950/80 p-1 text-slate-400 transition hover:text-white"
+              className="rounded-md border border-white/[0.12] bg-[#111318] p-1 text-slate-400 transition hover:text-white"
               title="Reset 3D camera"
             >
               <RotateCcw className="h-3 w-3" />
@@ -353,7 +353,7 @@ export default function Magnetosphere3D({
               className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-medium transition md:hidden ${
                 touchOrbitEnabled
                   ? "border-amber-400/55 bg-amber-500/20 text-amber-100"
-                  : "border-slate-800 bg-slate-950/80 text-slate-300"
+                  : "border-white/[0.08] bg-[#111318] text-slate-300"
               }`}
             >
               {touchOrbitEnabled ? (
@@ -369,7 +369,7 @@ export default function Magnetosphere3D({
               )}
             </button>
           )}
-          <span className="hidden rounded-md border border-slate-800 bg-slate-950/75 px-2 py-0.5 text-[9px] font-medium tracking-wider text-slate-400 md:inline-block">
+          <span className="hidden rounded-md border border-white/[0.08] bg-[#111318] px-2 py-0.5 text-[9px] font-medium tracking-wider text-slate-400 md:inline-block">
             DRAG TO ORBIT
           </span>
         </div>
@@ -409,7 +409,7 @@ export default function Magnetosphere3D({
         }`}
       />
 
-      <div className="relative z-10 mt-1 flex items-center justify-between border-t border-slate-800/70 pt-2 text-[10px] text-slate-400 tabular-nums">
+      <div className="relative z-10 mt-1 flex items-center justify-between border-t border-white/[0.07] pt-2 text-[10px] text-slate-400 tabular-nums">
         <span>Sunward Stream {Math.round(flowSpeed || 0)} km/s</span>
         <span>Auroral Oval Kp {kp.toFixed(1)}</span>
       </div>

@@ -213,7 +213,7 @@ function getEventStatusBadge(ev: CmeEvent): {
   if (raw === "PASSED" || (prob >= 0.2 && (raw === "ARRIVED" || hrs <= 0))) {
     return {
       label: "PASSED",
-      cls: "border-slate-700 bg-slate-800/80 text-slate-400",
+      cls: "border-white/[0.12] bg-white/[0.06] text-slate-400",
       isOffAxis: prob < 0.1,
     };
   }
@@ -234,7 +234,7 @@ function getEventStatusBadge(ev: CmeEvent): {
   if (hrs <= 0 && prob >= 0.1) {
     return {
       label: "PASSED",
-      cls: "border-slate-700 bg-slate-800/80 text-slate-400",
+      cls: "border-white/[0.12] bg-white/[0.06] text-slate-400",
       isOffAxis: false,
     };
   }
@@ -247,7 +247,7 @@ function getEventStatusBadge(ev: CmeEvent): {
   }
   return {
     label: "OFF-AXIS",
-    cls: "border-slate-700/80 bg-slate-900 text-slate-400",
+    cls: "border-white/[0.10] bg-[#111318] text-slate-400",
     isOffAxis: true,
   };
 }
@@ -613,9 +613,9 @@ export default function MobileDashboardView({
       : visibleToast;
 
   return (
-    <div className="min-h-screen bg-[#02050d] pb-24 text-slate-100">
+    <div className="min-h-screen bg-[#050608] pb-24 text-slate-100">
       {/* 1. Slim Single-Row Mobile Console Header (52px) */}
-      <header className="sticky top-0 z-30 -mx-4 flex h-[52px] items-center justify-between gap-2 border-b border-white/10 bg-[#05070B]/92 px-3.5 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 -mx-4 flex h-[52px] items-center justify-between gap-2 border-b border-white/[0.08] bg-[#050608]/92 px-3.5 backdrop-blur-xl">
         <div className="flex min-w-0 items-center gap-2">
           <Link href="/" className="flex shrink-0 items-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -625,7 +625,7 @@ export default function MobileDashboardView({
               className="h-7 w-auto object-contain"
             />
           </Link>
-          <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-slate-950/80 px-2 py-0.5 text-[10px] font-medium text-slate-300">
+          <span className="inline-flex items-center gap-1 rounded-full border border-white/[0.08] bg-[#111318] px-2 py-0.5 text-[10px] font-medium text-slate-300">
             <span className={`h-1.5 w-1.5 rounded-full ${statusDot}`} />
             <span>{statusText}</span>
           </span>
@@ -646,7 +646,7 @@ export default function MobileDashboardView({
                   onClick={() => onChangeScenarioMode(opt.id)}
                   className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-semibold transition ${
                     active
-                      ? "bg-slate-800 text-white ring-1 ring-slate-600/80"
+                      ? "bg-white/[0.08] text-white ring-1 ring-white/[0.14]"
                       : "text-slate-400 hover:text-slate-200"
                   }`}
                 >
@@ -715,7 +715,7 @@ export default function MobileDashboardView({
                   onChange={(e) => onChangeSyncToken(e.target.value)}
                   placeholder="Operator sync token"
                   aria-label="Operator sync token"
-                  className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] text-white focus:border-amber-400 focus:outline-none"
+                  className="min-w-0 flex-1 rounded-lg border border-white/[0.12] bg-[#111318] px-2.5 py-1 text-[11px] text-white focus:border-amber-400 focus:outline-none"
                 />
                 <button
                   type="submit"
@@ -999,7 +999,7 @@ export default function MobileDashboardView({
                   onClick={() => setActiveTab(t.id)}
                   className={`rounded-lg py-2 text-[11px] font-semibold transition ${
                     active
-                      ? "bg-slate-800 text-white ring-1 ring-white/15 shadow-sm"
+                      ? "bg-white/[0.08] text-white ring-1 ring-white/[0.14] shadow-sm"
                       : "text-slate-400 hover:text-slate-200"
                   }`}
                 >
@@ -1442,7 +1442,7 @@ export default function MobileDashboardView({
 
                         {/* P10 -> Est. ETA -> P90 Arrival Window Track */}
                         <div className="mt-3 space-y-1.5">
-                          <div className="relative h-2 w-full rounded-full bg-slate-800/95">
+                          <div className="relative h-2 w-full rounded-full bg-[#1B1F27]">
                             <div
                               style={{ width: `${windowNowPct}%` }}
                               className={`h-full rounded-full transition-all duration-500 ${
@@ -1521,7 +1521,7 @@ export default function MobileDashboardView({
 
                         {/* Sun -> L1 -> Earth Spatial Track */}
                         <div className="mt-3 space-y-1.5">
-                          <div className="relative h-2 w-full rounded-full bg-slate-800/95">
+                          <div className="relative h-2 w-full rounded-full bg-[#1B1F27]">
                             <span
                               aria-hidden="true"
                               className="absolute top-1/2 left-0 h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.75)]"
@@ -1705,7 +1705,7 @@ export default function MobileDashboardView({
                           onClick={() => setSortMode("risk")}
                           className={`rounded-md px-2 py-1 ${
                             sortMode === "risk"
-                              ? "bg-slate-800 text-white"
+                              ? "bg-white/[0.08] text-white ring-1 ring-white/[0.14]"
                               : "text-slate-400"
                           }`}
                         >
@@ -1716,7 +1716,7 @@ export default function MobileDashboardView({
                           onClick={() => setSortMode("recent")}
                           className={`rounded-md px-2 py-1 ${
                             sortMode === "recent"
-                              ? "bg-slate-800 text-white"
+                              ? "bg-white/[0.08] text-white ring-1 ring-white/[0.14]"
                               : "text-slate-400"
                           }`}
                         >
@@ -1852,7 +1852,7 @@ export default function MobileDashboardView({
                       <button
                         type="button"
                         onClick={() => setShowAllCmes((v) => !v)}
-                        className="mt-3 flex w-full items-center justify-center gap-1 rounded-xl border border-white/10 bg-slate-950/70 py-2 text-[11px] font-semibold text-slate-300"
+                        className="mt-3 flex w-full items-center justify-center gap-1 rounded-xl border border-white/[0.08] bg-[#111318] py-2 text-[11px] font-semibold text-slate-300"
                       >
                         {showAllCmes ? (
                           <>

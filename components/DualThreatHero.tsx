@@ -273,7 +273,7 @@ export default function DualThreatHero({
               <span className="text-[11px] font-semibold tracking-wide text-slate-300">
                 Geomagnetic Engine
               </span>
-              <span className="rounded border border-slate-700/80 bg-slate-900/90 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300">
+              <span className="rounded border border-white/[0.10] bg-[#111318] px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300">
                 Kp v2.1
               </span>
             </div>
@@ -338,7 +338,7 @@ export default function DualThreatHero({
                     P10–90 {item.q10.toFixed(2)}–{item.q90.toFixed(2)}
                   </p>
                 )}
-                <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-slate-800">
+                <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-[#1B1F27]">
                   <div
                     className={`h-full rounded-full transition-all duration-700 ${geoTheme.bar}`}
                     style={{ width: `${fillPct}%` }}
@@ -349,7 +349,7 @@ export default function DualThreatHero({
           })}
         </div>
 
-        <div className="relative mt-4 flex items-center justify-between border-t border-slate-800/70 pt-2.5 text-[10px] text-slate-500">
+        <div className="relative mt-4 flex items-center justify-between border-t border-white/[0.07] pt-2.5 text-[10px] text-slate-500">
           <span>Storm Gate Kp 5.0 · Conformal P10–90</span>
           <span className="inline-flex items-center gap-1 text-slate-400 tabular-nums">
             {kpTrend > 0.2 ? (
@@ -397,7 +397,7 @@ export default function DualThreatHero({
               <span className="text-[11px] font-semibold tracking-wide text-slate-300">
                 Solar Flare Engine
               </span>
-              <span className="rounded border border-slate-700/80 bg-slate-900/90 px-1.5 py-0.5 text-[9px] font-semibold text-amber-300">
+              <span className="rounded border border-white/[0.10] bg-[#111318] px-1.5 py-0.5 text-[9px] font-semibold text-amber-300">
                 Flare v4.0.1
               </span>
             </div>
@@ -432,7 +432,7 @@ export default function DualThreatHero({
             <p className="mt-1 text-base font-bold text-slate-100 tabular-nums">
               {(xProb * 100).toFixed(2)}%
             </p>
-            <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-slate-800">
+            <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-[#1B1F27]">
               <div
                 className="h-full rounded-full bg-rose-400 transition-all duration-700"
                 style={{ width: `${Math.min(100, (xProb / 0.25) * 100)}%` }}
@@ -464,7 +464,7 @@ export default function DualThreatHero({
           </div>
         </div>
 
-        <div className="relative mt-4 flex items-center justify-between border-t border-slate-800/70 pt-2.5 text-[10px] text-slate-500">
+        <div className="relative mt-4 flex items-center justify-between border-t border-white/[0.07] pt-2.5 text-[10px] text-slate-500">
           <span>M+ Gate {(highTh * 100).toFixed(0)}% · X Gate 15%</span>
           <span>GOES Feed {flare?.goes_feed_status || "OK"}</span>
         </div>
@@ -487,7 +487,7 @@ export default function DualThreatHero({
                 <span className="text-[11px] font-semibold tracking-wide text-slate-300">
                   Radiation Storm Engine
                 </span>
-                <span className="rounded border border-slate-700/80 bg-slate-900/90 px-1.5 py-0.5 text-[9px] font-semibold text-indigo-300">
+                <span className="rounded border border-white/[0.10] bg-[#111318] px-1.5 py-0.5 text-[9px] font-semibold text-indigo-300">
                   SEP v1.2
                 </span>
               </div>
@@ -544,7 +544,7 @@ export default function DualThreatHero({
 
             {/* 5-decade log bar (0.1 .. 10,000 pfu) */}
             <div className="relative mt-3 pt-1">
-              <div className="relative h-2.5 w-full rounded-full bg-slate-800/95 ring-1 ring-slate-700/50">
+              <div className="relative h-2.5 w-full rounded-full bg-[#1B1F27] ring-1 ring-white/[0.09]">
                 {/* S1/S2/S3 internal threshold ticks (40%, 60%, 80%) */}
                 {[40, 60, 80].map((pct) => (
                   <span
@@ -623,7 +623,7 @@ export default function DualThreatHero({
                 </p>
               </div>
               <div>
-                <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-slate-800">
+                <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-[#1B1F27]">
                   <div
                     className="h-full rounded-full bg-sky-400 transition-all duration-700"
                     style={{ width: `${Math.min(100, s1Prob6h * 100)}%` }}
@@ -650,7 +650,7 @@ export default function DualThreatHero({
                 </div>
               </div>
               <div>
-                <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-slate-800">
+                <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-[#1B1F27]">
                   <div
                     className={`h-full rounded-full transition-all duration-700 ${sepTheme.bar}`}
                     style={{ width: `${Math.min(100, Math.max(4, westDisplay * 100))}%` }}

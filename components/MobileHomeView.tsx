@@ -257,20 +257,20 @@ export default function MobileHomeView({
         {/* Bottom Anchor — Monochrome Editorial Hook, Solar-Amber Pill CTA & Semantic Live Bar */}
         <div className="relative z-20 shrink-0">
           <div>
-            <p className="font-mono text-[10px] tracking-[0.2em] text-amber-300/80 uppercase">
-              PRISM · Real-Time Space Weather
+            <p className="font-mono text-[10px] tracking-[0.24em] text-amber-300/85 uppercase">
+              PRISM
             </p>
 
             <h1 className="mt-1.5 text-[34px] leading-[1.06] font-semibold tracking-[-0.03em]">
-              <span className="block text-white">Predict Solar Storms</span>
+              <span className="block text-white">Every Solar Event,</span>
               <span className="block text-slate-300/85">
-                Before They Hit Earth.
+                Forecasted Live.
               </span>
             </h1>
 
             <p className="mt-2 text-[13.5px] leading-snug text-slate-400">
-              Live AI forecasts for flares, radiation, and CME arrivals from NASA
-              and NOAA telemetry.
+              Live AI monitoring for flares, solar wind, radiation, CMEs, and
+              geomagnetic activity from NASA and NOAA.
             </p>
           </div>
 

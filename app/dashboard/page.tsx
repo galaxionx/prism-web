@@ -16,6 +16,7 @@ import KpComparisonChart from "@/components/KpComparisonChart";
 import FlareEventsDrawer from "@/components/FlareEventsDrawer";
 import MobileDashboardView from "@/components/MobileDashboardView";
 import SiteFooter from "@/components/SiteFooter";
+import "./dashboard-carbon.css";
 
 export default function DashboardPage() {
   const {
@@ -57,7 +58,7 @@ export default function DashboardPage() {
   const [tokenInput, setTokenInput] = useState(syncToken);
 
   return (
-    <main className="mx-auto min-h-screen max-w-[1440px] px-4 pt-0 pb-0 font-sans antialiased sm:px-6 md:py-5 lg:px-8">
+    <main className="dashboard-carbon mx-auto min-h-screen max-w-[1440px] bg-[#050608] px-4 pt-0 pb-0 font-sans antialiased sm:px-6 md:py-5 lg:px-8">
       {/* Dedicated Pocket Mission Console strictly on < 768px */}
       <div className="md:hidden">
         <MobileDashboardView
@@ -121,7 +122,7 @@ export default function DashboardPage() {
             </strong>{" "}
             <span className="text-sky-300">{syncProgress.current_step}</span>
           </span>
-          <div className="h-1.5 w-36 overflow-hidden rounded-full bg-slate-900">
+          <div className="h-1.5 w-36 overflow-hidden rounded-full bg-[#1B1F27]">
             <div
               className="h-full rounded-full bg-sky-400 transition-all duration-300"
               style={{
@@ -163,7 +164,7 @@ export default function DashboardPage() {
                   placeholder="Operator sync token"
                   autoComplete="off"
                   aria-label="Operator sync token"
-                  className="rounded-lg border border-slate-700 bg-slate-950/90 px-2.5 py-1 text-[11px] text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
+                  className="rounded-lg border border-white/[0.12] bg-[#111318] px-2.5 py-1 text-[11px] text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
                 />
                 <button
                   type="submit"
