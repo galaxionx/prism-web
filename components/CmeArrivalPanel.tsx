@@ -110,12 +110,41 @@ function getDonkiBadge(status: string) {
   };
 }
 
+function isEventWindowOpen(ev: CmeEvent): boolean {
+  const st = String(ev.status || "").toUpperCase();
+  if (st === "WINDOW OPEN" || ev.arrival_window_open === true) return true;
+  if (st === "PASSED" || st === "OFF_TARGET" || st === "OFF-AXIS") return false;
+  const imp = safeNum(ev.impact_probability, 0);
+  if (imp < 0.2) return false;
+  const hta = safeNum(ev.hours_to_arrival, -999);
+  const tailHrs = Math.max(0, safeNum(ev.eta_q90_hrs, 0) - safeNum(ev.eta_used_hrs, 0));
+  return hta <= 0 && hta + tailHrs >= 0;
+}
+
+function isEventActive(ev: CmeEvent): boolean {
+  const st = String(ev.status || "").toUpperCase();
+  if (st === "WINDOW OPEN" || st === "IN TRANSIT" || st === "IN_TRANSIT" || st === "IMMINENT") {
+    return true;
+  }
+  if (ev.in_transit === true || ev.arrival_window_open === true) return true;
+  if (st === "PASSED" || st === "OFF_TARGET" || st === "OFF-AXIS") return false;
+  const imp = safeNum(ev.impact_probability, 0);
+  const hta = safeNum(ev.hours_to_arrival, -999);
+  return imp >= 0.2 && (hta > 0 || isEventWindowOpen(ev));
+}
+
 function getEventStatusPill(ev: CmeEvent): { label: string; cls: string } {
   const st = String(ev.status || "").toUpperCase();
   const imp = safeNum(ev.impact_probability, 0);
   const hta = safeNum(ev.hours_to_arrival, 0);
 
-  if (st === "ARRIVED" || (hta <= 0 && imp >= 0.25)) {
+  if (isEventWindowOpen(ev)) {
+    return {
+      label: "WINDOW OPEN",
+      cls: "border-cyan-400/50 bg-cyan-500/15 text-cyan-200",
+    };
+  }
+  if (st === "PASSED" || (imp >= 0.2 && (st === "ARRIVED" || hta <= 0))) {
     return {
       label: "PASSED",
       cls: "border-slate-600/60 bg-slate-800/70 text-slate-300",
@@ -127,7 +156,7 @@ function getEventStatusPill(ev: CmeEvent): { label: string; cls: string } {
       cls: "border-rose-500/45 bg-rose-500/15 text-rose-300",
     };
   }
-  if (st === "IN_TRANSIT" || imp >= 0.25) {
+  if (st === "IN TRANSIT" || st === "IN_TRANSIT" || (imp >= 0.2 && hta > 0)) {
     return {
       label: "IN TRANSIT",
       cls: "border-amber-500/45 bg-amber-500/15 text-amber-300",
@@ -171,34 +200,50 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
   const [showAllEvents, setShowAllEvents] = useState(false);
   const [sortMode, setSortMode] = useState<SortMode>("risk");
 
-  const alertLevel = String(cme?.alert_level || "LOW").toUpperCase();
-  const theme = getCmeTheme(alertLevel);
-  const donkiBadge = getDonkiBadge(String(cme?.donki_feed_status || "UNKNOWN"));
-
   const events = useMemo(
     () => (Array.isArray(cme?.events) ? cme.events : []),
     [cme]
   );
+  const activeEvents = useMemo(() => events.filter(isEventActive), [events]);
+
   const active7d = Math.max(0, Math.round(safeNum(cme?.active_cme_count_7d, 0)));
   const earthDirectedCount = Math.max(0, Math.round(safeNum(cme?.earth_directed_count, 0)));
-  const inTransitCount = Math.max(0, Math.round(safeNum(cme?.in_transit_count, 0)));
+  const inTransitCount =
+    activeEvents.length > 0
+      ? Math.max(Math.round(safeNum(cme?.in_transit_count, 0)), activeEvents.length)
+      : Math.max(0, Math.round(safeNum(cme?.in_transit_count, 0)));
 
-  const maxImpactProb = clamp(safeNum(cme?.max_impact_probability, 0), 0, 1);
-  const maxG1Prob = clamp(safeNum(cme?.max_g1_prob_72h, 0), 0, 1);
-  const maxG2Prob = clamp(safeNum(cme?.max_g2_prob_72h, 0), 0, 1);
-  const maxKp72h = clamp(safeNum(cme?.max_predicted_kp_72h, 0), 0, 9);
-  const gScale = String(cme?.max_predicted_g_scale || "G0");
+  const hasActiveCorridor = activeEvents.length > 0 || (inTransitCount > 0 && Boolean(cme?.next_arrival_utc));
+  const alertLevel = hasActiveCorridor
+    ? String(cme?.alert_level || "LOW").toUpperCase()
+    : "LOW";
+  const theme = getCmeTheme(alertLevel);
+
+  const activeImpactProb =
+    cme?.active_max_impact_probability != null
+      ? clamp(safeNum(cme.active_max_impact_probability, 0), 0, 1)
+      : activeEvents.length > 0
+        ? Math.max(...activeEvents.map((e) => clamp(safeNum(e.impact_probability, 0), 0, 1)))
+        : 0;
+
+  const maxG1Prob = hasActiveCorridor ? clamp(safeNum(cme?.max_g1_prob_72h, 0), 0, 1) : 0;
+  const maxG2Prob = hasActiveCorridor ? clamp(safeNum(cme?.max_g2_prob_72h, 0), 0, 1) : 0;
+  const maxKp72h = hasActiveCorridor ? clamp(safeNum(cme?.max_predicted_kp_72h, 0), 0, 9) : 0;
+  const gScale = hasActiveCorridor ? String(cme?.max_predicted_g_scale || "G0") : "G0";
 
   const nextEvent =
     (cme?.next_arrival_cme_id
-      ? events.find((e) => e.cme_id === cme.next_arrival_cme_id)
+      ? activeEvents.find((e) => e.cme_id === cme.next_arrival_cme_id)
       : null) ||
-    events.find((e) => safeNum(e.impact_probability, 0) >= 0.25 && safeNum(e.hours_to_arrival, -99) > -2) ||
+    [...activeEvents].sort(
+      (a, b) => safeNum(a.hours_to_arrival, 0) - safeNum(b.hours_to_arrival, 0)
+    )[0] ||
     null;
 
+  const nextIsWindowOpen = nextEvent ? isEventWindowOpen(nextEvent) : false;
+
   const hasEarthDirectedArrival =
-    Boolean(cme?.next_arrival_utc) &&
-    (earthDirectedCount > 0 || inTransitCount > 0);
+    Boolean(nextEvent || cme?.next_arrival_utc) && hasActiveCorridor;
 
   const sortedEvents = useMemo(() => {
     const copy = [...events];
@@ -209,15 +254,15 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
       return copy;
     }
     copy.sort((a, b) => {
+      const aAct = isEventActive(a) ? 1 : 0;
+      const bAct = isEventActive(b) ? 1 : 0;
+      if (bAct !== aAct) {
+        return bAct - aAct;
+      }
       const aImp = clamp(safeNum(a.impact_probability, 0), 0, 1);
       const bImp = clamp(safeNum(b.impact_probability, 0), 0, 1);
       if (Math.abs(bImp - aImp) > 1e-6) {
         return bImp - aImp;
-      }
-      const aInT = aImp >= 0.25 && safeNum(a.hours_to_arrival, -99) > -2 ? 1 : 0;
-      const bInT = bImp >= 0.25 && safeNum(b.hours_to_arrival, -99) > -2 ? 1 : 0;
-      if (bInT !== aInT) {
-        return bInT - aInT;
       }
       return new Date(b.start_time).getTime() - new Date(a.start_time).getTime();
     });
@@ -244,8 +289,10 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
 
   const visibleEvents = showAllEvents ? sortedEvents : sortedEvents.slice(0, 4);
 
+  const donkiBadge = getDonkiBadge(String(cme?.donki_feed_status || "UNKNOWN"));
+
   const kpSeverityLabel =
-    inTransitCount === 0 || earthDirectedCount === 0 || maxKp72h <= 0
+    !hasActiveCorridor || maxKp72h <= 0
       ? "Quiet (<G1)"
       : maxKp72h.toFixed(2);
 
@@ -253,9 +300,13 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
     maxKp72h >= 7.5 && gScale === "G3" ? "G3/G4" : gScale;
 
   const zone1StatusPill =
-    alertLevel === "LOW" && earthDirectedCount > 0
-      ? "Glancing Watch"
-      : theme.statusPill;
+    cme?.advisory_label && hasActiveCorridor
+      ? cme.advisory_label
+      : !hasActiveCorridor
+        ? "Corridor Clear"
+        : alertLevel === "LOW"
+          ? "Glancing Window"
+          : theme.statusPill;
 
   const showNextOvertakeBadge =
     Boolean(nextEvent?.will_overtake) && safeNum(nextEvent?.impact_probability, 0) >= 0.15;
@@ -314,13 +365,13 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
             </div>
 
             <ArcGauge
-              ratio={maxImpactProb}
-              valueText={fmtPct(maxImpactProb, 1)}
-              subText="PEAK IMPACT"
+              ratio={activeImpactProb}
+              valueText={fmtPct(activeImpactProb, 1)}
+              subText="ACTIVE IMPACT"
               strokeColor={theme.stroke}
               markerRatio={0.3}
               ticks={10}
-              activePulse={alertLevel !== "LOW" || maxImpactProb >= 0.3}
+              activePulse={alertLevel !== "LOW" || activeImpactProb >= 0.4}
             />
           </div>
 
@@ -368,19 +419,42 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
                 <div>
                   <div className="flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
                     <Timer className="h-3.5 w-3.5 text-cyan-400" />
-                    <span>Next Shock Arrival Corridor</span>
+                    <span>
+                      {nextIsWindowOpen
+                        ? "Arrival Window Open"
+                        : "Next Shock Arrival Corridor"}
+                    </span>
                   </div>
                   <div className="mt-1 flex flex-wrap items-baseline gap-2.5">
-                    <span className="text-2xl font-bold tracking-tight text-white tabular-nums">
-                      {fmtCountdown(cme?.next_arrival_hours)}
+                    <span
+                      className={`text-2xl font-bold tracking-tight tabular-nums ${
+                        nextIsWindowOpen ? "text-cyan-200" : "text-white"
+                      }`}
+                    >
+                      {nextIsWindowOpen
+                        ? "Window Open"
+                        : fmtCountdown(
+                            nextEvent?.hours_to_arrival ?? cme?.next_arrival_hours
+                          )}
                     </span>
                     <span className="text-xs font-medium text-sky-200 tabular-nums">
-                      {fmtUtcCompact(cme?.next_arrival_utc)}
+                      {nextIsWindowOpen
+                        ? `Ends ${fmtUtcCompact(
+                            nextEvent?.arrival_q90_utc ?? cme?.next_arrival_q90_utc
+                          )}`
+                        : fmtUtcCompact(
+                            nextEvent?.predicted_arrival_utc ?? cme?.next_arrival_utc
+                          )}
                     </span>
                   </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold">
+                  {nextIsWindowOpen && (
+                    <span className="rounded-md border border-cyan-400/50 bg-cyan-500/15 px-2 py-0.5 text-cyan-200">
+                      WINDOW OPEN
+                    </span>
+                  )}
                   <span
                     className={`rounded-md border px-2 py-0.5 ${
                       nextEvent?.eta_mode === "tier2_enlil_consensus"
@@ -525,7 +599,7 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
               </span>
             </div>
             <p className="mt-0.5 text-[10px] text-slate-500">
-              {inTransitCount > 0 && earthDirectedCount > 0 && maxKp72h > 0
+              {hasActiveCorridor && maxKp72h > 0
                 ? "Expected impact peak Kp (Tier-2 calibrated)"
                 : "Peak Kp forecast inactive while corridor clear"}
             </p>
@@ -709,15 +783,25 @@ export default function CmeArrivalPanel({ cme }: CmeArrivalPanelProps) {
                         ) : (
                           <>
                             <div className="flex items-center gap-1.5">
-                              <span className="font-semibold text-white">
-                                {fmtCountdown(ev.hours_to_arrival)}
+                              <span
+                                className={`font-semibold ${
+                                  pill.label === "WINDOW OPEN"
+                                    ? "text-cyan-200"
+                                    : "text-white"
+                                }`}
+                              >
+                                {pill.label === "WINDOW OPEN"
+                                  ? "Window Open"
+                                  : fmtCountdown(ev.hours_to_arrival)}
                               </span>
                               <span className="rounded bg-slate-800 px-1 py-0.5 text-[9px] font-semibold text-cyan-300">
                                 {tierLabel}
                               </span>
                             </div>
                             <div className="text-[10px] text-slate-400">
-                              {fmtUtcCompact(ev.predicted_arrival_utc)} (&plusmn;{halfWidth}h)
+                              {pill.label === "WINDOW OPEN"
+                                ? `Ends ${fmtUtcCompact(ev.arrival_q90_utc)}`
+                                : `${fmtUtcCompact(ev.predicted_arrival_utc)} (±${halfWidth}h)`}
                             </div>
                           </>
                         )}

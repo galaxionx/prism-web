@@ -96,6 +96,9 @@ export interface CmeEvent {
   cme_type: string;
   is_halo: boolean;
   impact_probability: number;
+  earth_directed?: boolean;
+  in_transit?: boolean;
+  arrival_window_open?: boolean;
   eta_mode: "tier2_enlil_consensus" | "tier1_zero_enlil" | string;
   eta_tier1_hrs: number;
   eta_tier2_hrs: number | null;
@@ -156,7 +159,10 @@ export interface CmeForecastResponse {
   active_cme_count_7d: number;
   earth_directed_count: number;
   in_transit_count: number;
+  arrival_window_open_count?: number;
+  active_max_impact_probability?: number;
   max_impact_probability: number;
+  max_impact_probability_7d?: number;
   max_g1_prob_72h: number;
   max_g2_prob_72h: number;
   max_predicted_kp_72h: number;
@@ -167,6 +173,7 @@ export interface CmeForecastResponse {
   next_arrival_q90_utc: string | null;
   next_arrival_cme_id: string | null;
   alert_level: "LOW" | "WATCH" | "WARNING" | "SEVERE" | string;
+  advisory_label?: string;
   holdout_metrics?: CmeHoldoutMetrics;
   events: CmeEvent[];
 }

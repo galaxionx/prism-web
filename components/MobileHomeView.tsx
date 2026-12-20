@@ -603,11 +603,17 @@ export default function MobileHomeView({
               </div>
               <div
                 className={`mt-1.5 text-sm font-semibold ${
-                  cmeActive ? "text-amber-300" : "text-emerald-300"
+                  cmeActive
+                    ? snapshot.cmeNextHours! <= 0
+                      ? "text-cyan-200"
+                      : "text-amber-300"
+                    : "text-emerald-300"
                 }`}
               >
                 {cmeActive
-                  ? `T-${snapshot.cmeNextHours!.toFixed(1)}h`
+                  ? snapshot.cmeNextHours! <= 0
+                    ? "Window Open"
+                    : `T-${snapshot.cmeNextHours!.toFixed(1)}h`
                   : "Clear"}
               </div>
               <div className="mt-0.5 text-[10px] text-slate-500">

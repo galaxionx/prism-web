@@ -172,6 +172,29 @@ function fmtCountdown(hrs: number | null | undefined): string {
   return r >= -6 ? "Arrived" : "Passed";
 }
 
+function isMobileEventWindowOpen(ev: CmeEvent): boolean {
+  const raw = String(ev.status || "").toUpperCase();
+  if (raw === "WINDOW OPEN" || ev.arrival_window_open === true) return true;
+  if (raw === "PASSED" || raw === "OFF_TARGET" || raw === "OFF-AXIS") return false;
+  const imp = clamp(safeNum(ev.impact_probability, 0), 0, 1);
+  if (imp < 0.2) return false;
+  const hrs = safeNum(ev.hours_to_arrival, -999);
+  const tailHrs = Math.max(0, safeNum(ev.eta_q90_hrs, 0) - safeNum(ev.eta_used_hrs, 0));
+  return hrs <= 0 && hrs + tailHrs >= 0;
+}
+
+function isMobileEventActive(ev: CmeEvent): boolean {
+  const raw = String(ev.status || "").toUpperCase();
+  if (raw === "WINDOW OPEN" || raw === "IN TRANSIT" || raw === "IN_TRANSIT" || raw === "IMMINENT") {
+    return true;
+  }
+  if (ev.in_transit === true || ev.arrival_window_open === true) return true;
+  if (raw === "PASSED" || raw === "OFF_TARGET" || raw === "OFF-AXIS") return false;
+  const imp = clamp(safeNum(ev.impact_probability, 0), 0, 1);
+  const hrs = safeNum(ev.hours_to_arrival, -999);
+  return imp >= 0.2 && (hrs > 0 || isMobileEventWindowOpen(ev));
+}
+
 function getEventStatusBadge(ev: CmeEvent): {
   label: string;
   cls: string;
@@ -181,31 +204,38 @@ function getEventStatusBadge(ev: CmeEvent): {
   const hrs = safeNum(ev.hours_to_arrival, 0);
   const raw = String(ev.status || "").toUpperCase();
 
-  if (raw === "PASSED" || hrs < -6) {
+  if (isMobileEventWindowOpen(ev)) {
+    return {
+      label: "WINDOW OPEN",
+      cls: "border-cyan-400/50 bg-cyan-500/15 text-cyan-200",
+      isOffAxis: false,
+    };
+  }
+  if (raw === "PASSED" || (prob >= 0.2 && (raw === "ARRIVED" || hrs <= 0))) {
     return {
       label: "PASSED",
       cls: "border-slate-700 bg-slate-800/80 text-slate-400",
       isOffAxis: prob < 0.1,
     };
   }
-  if (raw === "ARRIVED" || (hrs < -0.5 && hrs >= -6)) {
-    return {
-      label: "ARRIVED",
-      cls: "border-slate-700 bg-slate-800/80 text-slate-400",
-      isOffAxis: prob < 0.1,
-    };
-  }
-  if (prob >= 0.4 && hrs >= -2) {
+  if (prob >= 0.4 && hrs > 0) {
     return {
       label: "IN TRANSIT",
       cls: "border-rose-500/45 bg-rose-500/15 text-rose-300",
       isOffAxis: false,
     };
   }
-  if (prob >= 0.25) {
+  if (raw === "IN TRANSIT" || raw === "IN_TRANSIT" || (prob >= 0.2 && hrs > 0)) {
     return {
-      label: "EARTH-BOUND",
+      label: "IN TRANSIT",
       cls: "border-orange-500/45 bg-orange-500/15 text-orange-300",
+      isOffAxis: false,
+    };
+  }
+  if (hrs <= 0 && prob >= 0.1) {
+    return {
+      label: "PASSED",
+      cls: "border-slate-700 bg-slate-800/80 text-slate-400",
       isOffAxis: false,
     };
   }
@@ -360,7 +390,6 @@ export default function MobileDashboardView({
     0,
     Math.round(safeNum(cme?.earth_directed_count, 0))
   );
-  const inTransit = Math.max(0, Math.round(safeNum(cme?.in_transit_count, 0)));
   const maxG1Prob = clamp(safeNum(cme?.max_g1_prob_72h, 0), 0, 1);
   const maxG2Prob = clamp(safeNum(cme?.max_g2_prob_72h, 0), 0, 1);
   const maxKp72h = clamp(safeNum(cme?.max_predicted_kp_72h, 0), 0, 9);
@@ -371,42 +400,44 @@ export default function MobileDashboardView({
     [cme]
   );
 
-  // Active corridor stats strictly exclude PASSED/ARRIVED historical rows
-  const activeUpcomingCmes = useMemo(
-    () =>
-      cmeEvents.filter((ev) => {
-        const raw = String(ev.status || "").toUpperCase();
-        const hrs = safeNum(ev.hours_to_arrival, -999);
-        if (raw === "PASSED" || raw === "ARRIVED") return false;
-        if (hrs <= 0) return false;
-        return true;
-      }),
+  // Active corridor events strictly include IN TRANSIT and P10-P90 WINDOW OPEN events
+  const activeCorridorCmes = useMemo(
+    () => cmeEvents.filter(isMobileEventActive),
     [cmeEvents]
   );
-  const activeEarthBoundCmes = useMemo(
-    () =>
-      activeUpcomingCmes.filter((ev) => {
-        const raw = String(ev.status || "").toUpperCase();
-        const imp = clamp(safeNum(ev.impact_probability, 0), 0, 1);
-        return raw === "IN_TRANSIT" || raw === "EARTH_DIRECTED" || imp >= 0.25;
-      }),
-    [activeUpcomingCmes]
-  );
+  const inTransit =
+    activeCorridorCmes.length > 0
+      ? Math.max(Math.round(safeNum(cme?.in_transit_count, 0)), activeCorridorCmes.length)
+      : Math.max(0, Math.round(safeNum(cme?.in_transit_count, 0)));
   const hasActiveCme =
-    inTransit > 0 &&
-    Boolean(cme?.next_arrival_utc || activeEarthBoundCmes.length > 0);
-  const activeImpactProb = hasActiveCme
-    ? Math.max(
-        clamp(safeNum(cme?.max_impact_probability, 0), 0, 1),
-        ...activeUpcomingCmes.map((ev) =>
-          clamp(safeNum(ev.impact_probability, 0), 0, 1)
-        )
-      )
-    : 0;
+    activeCorridorCmes.length > 0 || (inTransit > 0 && Boolean(cme?.next_arrival_utc));
+  const activeImpactProb =
+    cme?.active_max_impact_probability != null
+      ? clamp(safeNum(cme.active_max_impact_probability, 0), 0, 1)
+      : activeCorridorCmes.length > 0
+        ? Math.max(
+            ...activeCorridorCmes.map((ev) =>
+              clamp(safeNum(ev.impact_probability, 0), 0, 1)
+            )
+          )
+        : 0;
   const activeG1Prob = hasActiveCme ? maxG1Prob : 0;
   const activeG2Prob = hasActiveCme ? maxG2Prob : 0;
-  // Never escalate CME posture to WATCH from a passed historical CME when corridor is clear
+  const nextActiveCme =
+    (cme?.next_arrival_cme_id
+      ? activeCorridorCmes.find((e) => e.cme_id === cme.next_arrival_cme_id)
+      : null) ||
+    [...activeCorridorCmes].sort(
+      (a, b) => safeNum(a.hours_to_arrival, 0) - safeNum(b.hours_to_arrival, 0)
+    )[0] ||
+    null;
+  const nextIsWindowOpen = nextActiveCme ? isMobileEventWindowOpen(nextActiveCme) : false;
+
+  // Never escalate CME posture to WATCH from a passed historical CME or weak G0 glancing window
   const cmeLevel = hasActiveCme ? rawCmeLevel : "LOW";
+  const cmeAdvisory = hasActiveCme
+    ? cme?.advisory_label || (cmeLevel === "LOW" ? "Glancing Window" : cmeLevel === "SEVERE" ? "Severe Impact" : "Storm Watch")
+    : "Corridor Clear";
   const cmeSeverityLabel =
     !hasActiveCme || maxKp72h <= 0 ? "Quiet (<G1)" : maxKp72h.toFixed(2);
 
@@ -420,12 +451,12 @@ export default function MobileDashboardView({
       return copy;
     }
     copy.sort((a, b) => {
+      const aAct = isMobileEventActive(a) ? 1 : 0;
+      const bAct = isMobileEventActive(b) ? 1 : 0;
+      if (bAct !== aAct) return bAct - aAct;
       const aImp = clamp(safeNum(a.impact_probability, 0), 0, 1);
       const bImp = clamp(safeNum(b.impact_probability, 0), 0, 1);
       if (Math.abs(bImp - aImp) > 1e-6) return bImp - aImp;
-      const aIn = aImp >= 0.25 && safeNum(a.hours_to_arrival, -99) > -2 ? 1 : 0;
-      const bIn = bImp >= 0.25 && safeNum(b.hours_to_arrival, -99) > -2 ? 1 : 0;
-      if (bIn !== aIn) return bIn - aIn;
       return new Date(b.start_time).getTime() - new Date(a.start_time).getTime();
     });
     return copy;
@@ -492,9 +523,11 @@ export default function MobileDashboardView({
         ? "Elevated flux"
         : "Nominal";
 
-  const cmePlainPhrase = hasActiveCme
-    ? `ETA ${fmtCountdown(cme?.next_arrival_hours)}`
-    : "Corridor Clear";
+  const cmePlainPhrase = !hasActiveCme
+    ? "Corridor Clear"
+    : nextIsWindowOpen
+      ? "Window Open"
+      : `ETA ${fmtCountdown(nextActiveCme?.hours_to_arrival ?? cme?.next_arrival_hours)}`;
 
   const geoDialTone: DialTone =
     peakKp >= 7 || fusedLevel === "SEVERE"
@@ -868,7 +901,7 @@ export default function MobileDashboardView({
                     cmeLevel
                   )}`}
                 >
-                  {hasActiveCme ? cmeGScale : "Clear"}
+                  {hasActiveCme ? (nextIsWindowOpen ? "Window" : cmeGScale) : "Clear"}
                 </span>
               </div>
               <div className="mt-1">
@@ -1315,7 +1348,7 @@ export default function MobileDashboardView({
                         CME Arrival Engine · CME v1.2
                       </span>
                       <h2 className="mt-0.5 text-lg font-bold text-white">
-                        {cmeLevel} · {hasActiveCme ? cmeGScale : "Corridor Clear"}
+                        {cmeLevel} · {nextIsWindowOpen ? "Window Open" : cmeAdvisory}
                       </h2>
                     </div>
                     <span
@@ -1331,10 +1364,28 @@ export default function MobileDashboardView({
                   <CmeCorridorBar
                     active={hasActiveCme}
                     impactProb={activeImpactProb}
-                    etaCountdown={fmtCountdown(cme?.next_arrival_hours)}
-                    etaUtc={fmtUtcCompact(cme?.next_arrival_utc)}
-                    q10Utc={fmtUtcCompact(cme?.next_arrival_q10_utc)}
-                    q90Utc={fmtUtcCompact(cme?.next_arrival_q90_utc)}
+                    etaCountdown={
+                      nextIsWindowOpen
+                        ? "Window Open"
+                        : fmtCountdown(
+                            nextActiveCme?.hours_to_arrival ?? cme?.next_arrival_hours
+                          )
+                    }
+                    etaUtc={
+                      nextIsWindowOpen
+                        ? `Ends ${fmtUtcCompact(
+                            nextActiveCme?.arrival_q90_utc ?? cme?.next_arrival_q90_utc
+                          )}`
+                        : fmtUtcCompact(
+                            nextActiveCme?.predicted_arrival_utc ?? cme?.next_arrival_utc
+                          )
+                    }
+                    q10Utc={fmtUtcCompact(
+                      nextActiveCme?.arrival_q10_utc ?? cme?.next_arrival_q10_utc
+                    )}
+                    q90Utc={fmtUtcCompact(
+                      nextActiveCme?.arrival_q90_utc ?? cme?.next_arrival_q90_utc
+                    )}
                   />
 
                   <div className="mt-3 grid grid-cols-3 gap-2 text-center">
@@ -1552,12 +1603,16 @@ export default function MobileDashboardView({
                                   className={
                                     badge.isOffAxis
                                       ? "text-slate-500"
-                                      : "font-semibold text-sky-300"
+                                      : badge.label === "WINDOW OPEN"
+                                        ? "font-semibold text-cyan-200"
+                                        : "font-semibold text-sky-300"
                                   }
                                 >
                                   {badge.isOffAxis
                                     ? "Miss likely"
-                                    : fmtCountdown(ev.hours_to_arrival)}
+                                    : badge.label === "WINDOW OPEN"
+                                      ? `Ends ${fmtUtcCompact(ev.arrival_q90_utc)}`
+                                      : fmtCountdown(ev.hours_to_arrival)}
                                 </div>
                               </div>
                               <div className="text-right">
