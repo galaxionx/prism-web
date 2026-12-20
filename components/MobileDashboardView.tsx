@@ -698,6 +698,9 @@ export default function MobileDashboardView({
                   min={0}
                   max={9}
                   threshold={5}
+                  minLabel="0"
+                  maxLabel="9"
+                  gateLabel="G1"
                   tone={geoDialTone}
                   size="compact"
                   centerValue={peakKp.toFixed(1)}
@@ -825,6 +828,9 @@ export default function MobileDashboardView({
                   min={0}
                   max={100}
                   threshold={40}
+                  minLabel="0%"
+                  maxLabel="100%"
+                  gateLabel="40%"
                   tone={cmeDialTone}
                   size="compact"
                   centerValue={`${Math.round(maxImpactProb * 100)}%`}
@@ -1095,9 +1101,9 @@ export default function MobileDashboardView({
                         min={0}
                         max={100}
                         threshold={50}
+                        gateLabel="Gate 50%"
                         tone={flareProb >= 0.5 ? "rose" : "amber"}
                         leftLabel="0%"
-                        midLabel="Gate 50%"
                         rightLabel="100%"
                       />
                     </div>
@@ -1116,9 +1122,9 @@ export default function MobileDashboardView({
                         min={0}
                         max={50}
                         threshold={15}
+                        gateLabel="Gate 15%"
                         tone={xProb >= 0.15 ? "rose" : "orange"}
                         leftLabel="0%"
-                        midLabel="Gate 15%"
                         rightLabel="50%"
                       />
                     </div>
@@ -1196,8 +1202,17 @@ export default function MobileDashboardView({
                       value={s1Prob6h * 100}
                       min={0}
                       max={100}
-                      threshold={40}
-                      tone={s1Prob6h >= 0.4 ? "rose" : "indigo"}
+                      threshold={35}
+                      gateLabel="35%"
+                      tone={
+                        s1Prob6h >= 0.6
+                          ? "rose"
+                          : s1Prob6h >= 0.35
+                            ? "amber"
+                            : s1Prob6h >= 0.1
+                              ? "indigo"
+                              : "sky"
+                      }
                       leftLabel="0%"
                       rightLabel="100%"
                     />
@@ -1216,8 +1231,17 @@ export default function MobileDashboardView({
                       value={s1Prob24h * 100}
                       min={0}
                       max={100}
-                      threshold={40}
-                      tone={s1Prob24h >= 0.4 ? "amber" : "indigo"}
+                      threshold={35}
+                      gateLabel="35%"
+                      tone={
+                        s1Prob24h >= 0.6
+                          ? "rose"
+                          : s1Prob24h >= 0.35
+                            ? "amber"
+                            : s1Prob24h >= 0.1
+                              ? "indigo"
+                              : "sky"
+                      }
                       leftLabel="0%"
                       rightLabel="100%"
                     />
@@ -1273,10 +1297,16 @@ export default function MobileDashboardView({
                       <div className="text-[9px] text-slate-400">7d Tracked</div>
                     </div>
                     <div className="ops-inset rounded-xl py-2">
-                      <div className="text-base font-bold text-orange-300 tabular-nums">
+                      <div
+                        className={`text-base font-bold tabular-nums ${
+                          inTransit > 0 ? "text-orange-300" : "text-slate-300"
+                        }`}
+                      >
                         {earthDirected}
                       </div>
-                      <div className="text-[9px] text-slate-400">Earth-Bound</div>
+                      <div className="text-[9px] text-slate-400">
+                        7d Earth-Hit
+                      </div>
                     </div>
                     <div className="ops-inset rounded-xl py-2">
                       <div className="text-base font-bold text-sky-300 tabular-nums">
@@ -1298,7 +1328,15 @@ export default function MobileDashboardView({
                       <div>
                         <div className="mb-1 flex justify-between text-[10px] text-slate-400 tabular-nums">
                           <span>72h G1+</span>
-                          <span className="font-semibold text-amber-300">
+                          <span
+                            className={`font-semibold ${
+                              maxG1Prob >= 0.4
+                                ? "text-rose-300"
+                                : maxG1Prob >= 0.15
+                                  ? "text-amber-300"
+                                  : "text-emerald-300"
+                            }`}
+                          >
                             {fmtPct(maxG1Prob, 1)}
                           </span>
                         </div>
@@ -1306,14 +1344,27 @@ export default function MobileDashboardView({
                           value={maxG1Prob * 100}
                           min={0}
                           max={100}
-                          threshold={40}
-                          tone="amber"
+                          tone={
+                            maxG1Prob >= 0.4
+                              ? "rose"
+                              : maxG1Prob >= 0.15
+                                ? "amber"
+                                : "emerald"
+                          }
                         />
                       </div>
                       <div>
                         <div className="mb-1 flex justify-between text-[10px] text-slate-400 tabular-nums">
                           <span>72h G2+</span>
-                          <span className="font-semibold text-orange-300">
+                          <span
+                            className={`font-semibold ${
+                              maxG2Prob >= 0.4
+                                ? "text-rose-300"
+                                : maxG2Prob >= 0.15
+                                  ? "text-amber-300"
+                                  : "text-emerald-300"
+                            }`}
+                          >
                             {fmtPct(maxG2Prob, 1)}
                           </span>
                         </div>
@@ -1321,8 +1372,13 @@ export default function MobileDashboardView({
                           value={maxG2Prob * 100}
                           min={0}
                           max={100}
-                          threshold={30}
-                          tone="orange"
+                          tone={
+                            maxG2Prob >= 0.4
+                              ? "rose"
+                              : maxG2Prob >= 0.15
+                                ? "amber"
+                                : "emerald"
+                          }
                         />
                       </div>
                     </div>

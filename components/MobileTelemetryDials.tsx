@@ -102,6 +102,9 @@ export interface SemiArcDialProps {
   threshold?: number;
   secondaryThreshold?: number;
   thresholdLabel?: string;
+  minLabel?: string;
+  maxLabel?: string;
+  gateLabel?: string;
   tone?: DialTone;
   size?: "compact" | "hero";
   centerValue: string;
@@ -112,7 +115,7 @@ export interface SemiArcDialProps {
 
 /**
  * Calibrated 230-degree semicircular cockpit dial (`-115°` to `+115°` around 12 o'clock)
- * with exact angular threshold ticks and clean pinpoint handling for near-zero values.
+ * with exact angular threshold ticks, endpoint scale marks, and pinpoint low-value dots.
  */
 export function SemiArcDial({
   value,
@@ -121,6 +124,9 @@ export function SemiArcDial({
   threshold,
   secondaryThreshold,
   thresholdLabel,
+  minLabel,
+  maxLabel,
+  gateLabel,
   tone = "emerald",
   size = "compact",
   centerValue,
@@ -131,10 +137,10 @@ export function SemiArcDial({
   const safeSpan = Math.max(1e-6, max - min);
   const valNorm = clamp((value - min) / safeSpan, 0, 1);
 
-  // Exact geometry: viewBox 140x94, cx=70, cy=68, r=48, 230° sweep (-205° to +25° in SVG)
-  const vbW = 140;
-  const vbH = 94;
-  const cx = 70;
+  // Exact geometry: viewBox 0 -2 144 106, cx=72, cy=68, r=48, 230° sweep (-205° to +25° in SVG)
+  const vbW = 144;
+  const vbH = 106;
+  const cx = 72;
   const cy = 68;
   const r = 48;
   const strokeW = 5.5;
@@ -154,15 +160,24 @@ export function SemiArcDial({
     const deg = svgStartDeg + sweepTotal * t;
     return {
       key: t,
-      pOut: polarToXY(cx, cy, r + 5.5, deg),
-      pIn: polarToXY(cx, cy, r + 8, deg),
+      pOut: polarToXY(cx, cy, r + 5.2, deg),
+      pIn: polarToXY(cx, cy, r + 7.6, deg),
     };
   });
 
+  const minPos = polarToXY(cx, cy, r, svgStartDeg);
+  const maxPos = polarToXY(cx, cy, r, svgEndDeg);
+
+  const gateNorm =
+    threshold != null ? clamp((threshold - min) / safeSpan, 0.02, 0.98) : null;
+  const gateDeg = gateNorm != null ? svgStartDeg + sweepTotal * gateNorm : null;
+  const gateTextPos =
+    gateDeg != null ? polarToXY(cx, cy, r + 13.5, gateDeg) : null;
+
   const renderGateTick = (gateVal: number | undefined, strokeColor: string) => {
     if (gateVal == null) return null;
-    const gateNorm = clamp((gateVal - min) / safeSpan, 0.02, 0.98);
-    const deg = svgStartDeg + sweepTotal * gateNorm;
+    const gn = clamp((gateVal - min) / safeSpan, 0.02, 0.98);
+    const deg = svgStartDeg + sweepTotal * gn;
     const p1 = polarToXY(cx, cy, r - 4.8, deg);
     const p2 = polarToXY(cx, cy, r + 4.8, deg);
     return (
@@ -187,11 +202,11 @@ export function SemiArcDial({
     >
       <div
         className={`relative flex items-center justify-center ${
-          isHero ? "w-[154px]" : "w-[118px]"
+          isHero ? "w-[158px]" : "w-[124px]"
         }`}
       >
         <svg
-          viewBox={`0 0 ${vbW} ${vbH}`}
+          viewBox={`0 -4 ${vbW} ${vbH}`}
           className="h-auto w-full overflow-visible"
           role="img"
           aria-hidden={ariaLabel ? undefined : true}
@@ -240,8 +255,50 @@ export function SemiArcDial({
           )}
 
           {/* Threshold Gate Ticks */}
-          {renderGateTick(threshold, "rgba(255, 255, 255, 0.8)")}
+          {renderGateTick(threshold, "rgba(255, 255, 255, 0.85)")}
           {renderGateTick(secondaryThreshold, "rgba(251, 113, 133, 0.85)")}
+
+          {/* Explicit Threshold Label Outside Exact Tick Angle */}
+          {gateLabel && gateTextPos && (
+            <text
+              x={gateTextPos.x.toFixed(1)}
+              y={gateTextPos.y.toFixed(1)}
+              textAnchor="middle"
+              dominantBaseline="middle"
+              fill="#cbd5e1"
+              fontSize="8.5"
+              fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+              fontWeight="600"
+            >
+              {gateLabel}
+            </text>
+          )}
+
+          {/* Endpoint Micro-Labels */}
+          {minLabel && (
+            <text
+              x={minPos.x.toFixed(1)}
+              y={(minPos.y + 11.5).toFixed(1)}
+              textAnchor="middle"
+              fill="#64748b"
+              fontSize="8.5"
+              fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+            >
+              {minLabel}
+            </text>
+          )}
+          {maxLabel && (
+            <text
+              x={maxPos.x.toFixed(1)}
+              y={(maxPos.y + 11.5).toFixed(1)}
+              textAnchor="middle"
+              fill="#64748b"
+              fontSize="8.5"
+              fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+            >
+              {maxLabel}
+            </text>
+          )}
 
           {/* Pinpoint Dot Indicator (smaller, sharp needle tip) */}
           <circle
@@ -257,7 +314,7 @@ export function SemiArcDial({
         {/* Centered Value Readout around cy+2 with generous inner arc clearance */}
         <div
           className="pointer-events-none absolute inset-x-0 flex flex-col items-center text-center tabular-nums"
-          style={{ top: "54%", transform: "translateY(-38%)" }}
+          style={{ top: "51%", transform: "translateY(-38%)" }}
         >
           <span
             className={`leading-none font-semibold tracking-tight text-white ${
@@ -275,7 +332,7 @@ export function SemiArcDial({
       </div>
 
       {(subBadge || thresholdLabel) && (
-        <div className="-mt-0.5 flex flex-wrap items-center justify-center gap-1.5 text-center">
+        <div className="mt-0.5 flex flex-wrap items-center justify-center gap-1.5 text-center">
           {subBadge && (
             <span
               className={`font-medium ${
@@ -363,7 +420,7 @@ export function ProtonLogMeter({
 }: ProtonLogMeterProps) {
   const livePct = clamp(pfuToPct(currentPfu), 4, 98);
   const peakPct = peakPfu != null ? clamp(pfuToPct(peakPfu), 4, 98) : null;
-  const s1Pct = 40; // log10(10)=1 -> (1+1)/5 = 40%
+  const s1Pct = 40; // Exact log10 decade: (log10(10) + 1) / 5 = 40%
 
   const barColor =
     currentPfu >= 100
@@ -384,11 +441,21 @@ export function ProtonLogMeter({
           style={{ width: `${livePct}%` }}
         />
 
-        {/* S1 (10 pfu) Gate Marker */}
+        {/* Minor log10 Decade Ticks (1 = 20%, S2 = 60%, S3 = 80%) */}
+        {[20, 60, 80].map((tickPct) => (
+          <span
+            key={tickPct}
+            aria-hidden="true"
+            style={{ left: `${tickPct}%` }}
+            className="absolute top-0 bottom-0 w-px -translate-x-1/2 bg-white/22"
+          />
+        ))}
+
+        {/* Exact S1 (10 pfu) Gate Marker at 40% */}
         <span
           aria-hidden="true"
           style={{ left: `${s1Pct}%` }}
-          className="absolute -top-0.5 -bottom-0.5 w-0.5 -translate-x-1/2 rounded-full bg-white/75"
+          className="absolute -top-0.5 -bottom-0.5 w-0.5 -translate-x-1/2 rounded-full bg-white/85"
         />
 
         {/* Optional 24h Peak Marker (when higher than live) */}
@@ -410,16 +477,29 @@ export function ProtonLogMeter({
         />
       </div>
 
+      {/* Exact Coordinate-Aligned Logarithmic Scale Labels */}
       <div
-        className={`mt-1.5 flex justify-between font-mono text-slate-500 tabular-nums ${
-          compact ? "text-[8.5px]" : "text-[9.5px]"
+        className={`relative mt-1.5 h-3.5 font-mono text-slate-500 tabular-nums ${
+          compact ? "text-[8px]" : "text-[9.5px]"
         }`}
       >
-        <span>0.1</span>
-        <span className="text-slate-300">S1</span>
-        <span>S2</span>
-        <span>S3</span>
-        <span>10k</span>
+        <span className="absolute left-0">0.1</span>
+        <span style={{ left: "20%" }} className="absolute -translate-x-1/2">
+          1
+        </span>
+        <span
+          style={{ left: "40%" }}
+          className="absolute -translate-x-1/2 font-semibold text-slate-200"
+        >
+          S1
+        </span>
+        <span style={{ left: "60%" }} className="absolute -translate-x-1/2">
+          S2
+        </span>
+        <span style={{ left: "80%" }} className="absolute -translate-x-1/2">
+          S3
+        </span>
+        <span className="absolute right-0">10k</span>
       </div>
     </div>
   );
@@ -504,16 +584,29 @@ export function ConformalKpMeter({
         />
       </div>
 
-      <div className="mt-1.5 flex items-center justify-between text-[9.5px] text-slate-400 tabular-nums">
-        <span>
-          P10–90{" "}
-          {q10 != null && q90 != null
-            ? `${q10.toFixed(2)}–${q90.toFixed(2)}`
-            : "Calibrated"}
+      {/* Exact Coordinate-Aligned Kp Tick Labels (0, G1 at 55.6%, G3 at 77.8%, 9) */}
+      <div className="relative mt-1.5 h-3.5 font-mono text-[8.5px] text-slate-500 tabular-nums">
+        <span className="absolute left-0">0</span>
+        <span
+          style={{ left: `${g1Pct}%` }}
+          className="absolute -translate-x-1/2 font-semibold text-amber-300/85"
+        >
+          G1
         </span>
-        <span className="font-mono text-[8.5px] text-slate-500">
-          G1 at 5 · G3 at 7
+        <span
+          style={{ left: `${g3Pct}%` }}
+          className="absolute -translate-x-1/2 font-semibold text-rose-400/85"
+        >
+          G3
         </span>
+        <span className="absolute right-0">9</span>
+      </div>
+
+      <div className="mt-0.5 text-[9.5px] text-slate-400 tabular-nums">
+        P10–90{" "}
+        {q10 != null && q90 != null
+          ? `${q10.toFixed(2)}–${q90.toFixed(2)}`
+          : "Calibrated"}
       </div>
     </div>
   );
@@ -716,23 +809,31 @@ export function BipolarBzBar({ bz, compact = true }: BipolarBzBarProps) {
 
   return (
     <div className="w-full space-y-1">
-      <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-slate-800/95">
-        <span
-          aria-hidden="true"
-          className="absolute inset-y-0 left-1/2 z-10 w-px -translate-x-1/2 bg-white/40"
-        />
-        <div
-          className={`absolute inset-y-0 rounded-full transition-all duration-500 ${barTone}`}
-          style={{
-            left: `${fillLeftPct}%`,
-            width: `${Math.max(2, fillWidthPct)}%`,
-          }}
-        />
-        <span
-          aria-hidden="true"
-          className={`absolute top-1/2 z-20 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white shadow ${barTone}`}
-          style={{ left: `${markerPct}%` }}
-        />
+      <div className="flex items-center gap-1">
+        <span className="font-mono text-[8px] font-semibold text-emerald-400/80">
+          N
+        </span>
+        <div className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-slate-800/95">
+          <span
+            aria-hidden="true"
+            className="absolute inset-y-0 left-1/2 z-10 w-px -translate-x-1/2 bg-white/45"
+          />
+          <div
+            className={`absolute inset-y-0 rounded-full transition-all duration-500 ${barTone}`}
+            style={{
+              left: `${fillLeftPct}%`,
+              width: `${Math.max(2, fillWidthPct)}%`,
+            }}
+          />
+          <span
+            aria-hidden="true"
+            className={`absolute top-1/2 z-20 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white shadow ${barTone}`}
+            style={{ left: `${markerPct}%` }}
+          />
+        </div>
+        <span className="font-mono text-[8px] font-semibold text-rose-400/80">
+          S
+        </span>
       </div>
 
       {compact ? (
@@ -753,6 +854,7 @@ export interface LinearRangeBarProps {
   min?: number;
   max?: number;
   threshold?: number;
+  gateLabel?: string;
   tone?: DialTone;
   leftLabel?: string;
   midLabel?: string;
@@ -761,14 +863,14 @@ export interface LinearRangeBarProps {
 }
 
 /**
- * Compact horizontal scale bar with threshold marker for speed, flare risk,
- * and CME impact probabilities.
+ * Compact horizontal scale bar with coordinate-aligned threshold gate marker.
  */
 export function LinearRangeBar({
   value,
   min = 0,
   max = 100,
   threshold,
+  gateLabel,
   tone = "sky",
   leftLabel,
   midLabel,
@@ -790,6 +892,8 @@ export function LinearRangeBar({
     fuchsia: "bg-fuchsia-400",
   };
 
+  const hasExactGateLabel = Boolean(gateLabel && threshPct != null);
+
   return (
     <div className="w-full space-y-1">
       <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-slate-800/95">
@@ -800,18 +904,31 @@ export function LinearRangeBar({
         {threshPct != null && (
           <span
             aria-hidden="true"
-            className="absolute inset-y-0 w-px bg-white/60"
+            className="absolute inset-y-0 w-px -translate-x-1/2 bg-white/75"
             style={{ left: `${threshPct}%` }}
           />
         )}
       </div>
 
-      {(leftLabel || midLabel || rightLabel || caption) && (
-        <div className="flex items-center justify-between text-[9px] text-slate-500">
-          <span>{leftLabel}</span>
-          <span>{caption || midLabel}</span>
-          <span>{rightLabel}</span>
+      {hasExactGateLabel ? (
+        <div className="relative h-3.5 text-[9px] text-slate-500 tabular-nums">
+          {leftLabel && <span className="absolute left-0">{leftLabel}</span>}
+          <span
+            style={{ left: `${threshPct}%` }}
+            className="absolute -translate-x-1/2 font-mono font-semibold whitespace-nowrap text-slate-300"
+          >
+            {gateLabel}
+          </span>
+          {rightLabel && <span className="absolute right-0">{rightLabel}</span>}
         </div>
+      ) : (
+        (leftLabel || midLabel || rightLabel || caption) && (
+          <div className="flex items-center justify-between text-[9px] text-slate-500">
+            <span>{leftLabel}</span>
+            <span>{caption || midLabel}</span>
+            <span>{rightLabel}</span>
+          </div>
+        )
       )}
     </div>
   );

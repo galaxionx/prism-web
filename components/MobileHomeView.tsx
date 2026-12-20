@@ -15,9 +15,10 @@ import {
   Sun,
   Wind,
 } from "lucide-react";
-import SpaceCosmosWebGL, {
-  CosmosCameraPreset,
-} from "@/components/SpaceCosmosWebGL";
+import type { CosmosCameraPreset } from "@/components/SpaceCosmosWebGL";
+import MobileHeroCosmos3D, {
+  MobileHeroPreset,
+} from "@/components/MobileHeroCosmos3D";
 import SiteFooter from "@/components/SiteFooter";
 import { GoesClassLadder } from "@/components/MobileTelemetryDials";
 import { API_BASE } from "@/lib/siteConfig";
@@ -198,6 +199,19 @@ export default function MobileHomeView({
   const [touchOrbitEnabled, setTouchOrbitEnabled] = useState(false);
   const [sdoError, setSdoError] = useState(false);
 
+  const heroPreset: MobileHeroPreset =
+    cameraPreset === "sun"
+      ? "solar"
+      : cameraPreset === "earth"
+        ? "earth"
+        : "corridor";
+
+  const handleSelectHeroPreset = (next: MobileHeroPreset) => {
+    onChangePreset(
+      next === "solar" ? "sun" : next === "earth" ? "earth" : "heliosphere"
+    );
+  };
+
   const gPill = getGScalePill(activeGCode);
   const rPill = getRScalePill(
     snapshot.xrsClass,
@@ -227,26 +241,21 @@ export default function MobileHomeView({
     <div className="min-h-screen overflow-x-clip bg-[#05070B] pb-20 text-slate-100">
       {/* SCREEN 1 — FULL-BLEED LIVING COSMOS WITH PINNED BOTTOM OBSERVATORY BAR */}
       <section className="relative flex h-[calc(100svh-64px)] min-h-[600px] max-h-[860px] w-full flex-col justify-between overflow-hidden bg-[#05070B] px-4 pt-0 pb-3">
-        {/* Seamless Full-Bleed WebGL Cosmos Background */}
+        {/* Seamless Full-Bleed Portrait-Native WebGL Cosmos Background */}
         <div className="absolute inset-x-0 top-0 z-0 h-[72svh] min-h-[450px] max-h-[660px] w-full overflow-hidden">
           {mountWebGL && (
-            <SpaceCosmosWebGL
+            <MobileHeroCosmos3D
               kp={snapshot.kpPeak ?? 1.8}
               flowSpeed={windSpeed}
               bz={snapshot.bzGse ?? -1.2}
-              pDyn={snapshot.pDyn ?? 0.9}
               flareProb={snapshot.flareProb ?? 0.14}
-              preset={cameraPreset}
-              zenMode={zenMode}
-              onChangePreset={onChangePreset}
-              hideFloatingControls
-              touchOrbitEnabledProp={touchOrbitEnabled}
-              onChangeTouchOrbit={setTouchOrbitEnabled}
+              preset={heroPreset}
+              touchOrbitEnabled={touchOrbitEnabled}
             />
           )}
 
           {/* Smooth Radial & Bottom Vignettes Blending Canvas Directly Into #05070B */}
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-[#05070B]" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-[#05070B]" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#05070B] via-[#05070B]/85 to-transparent" />
         </div>
 
@@ -281,18 +290,18 @@ export default function MobileHomeView({
             <div className="inline-flex items-center gap-0.5 rounded-full border border-white/12 bg-black/45 p-1 backdrop-blur-md">
               {(
                 [
-                  { id: "heliosphere", label: "Cosmos", Icon: Orbit },
-                  { id: "sun", label: "Sun", Icon: Sun },
-                  { id: "earth", label: "Earth", Icon: Globe },
+                  { id: "corridor", label: "Corridor", Icon: Orbit },
+                  { id: "solar", label: "Solar Limb", Icon: Sun },
+                  { id: "earth", label: "Earth Shield", Icon: Globe },
                 ] as const
               ).map(({ id, label, Icon }) => {
-                const active = cameraPreset === id;
+                const active = heroPreset === id;
                 return (
                   <button
                     key={id}
                     type="button"
-                    onClick={() => onChangePreset(id)}
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
+                    onClick={() => handleSelectHeroPreset(id)}
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-medium whitespace-nowrap transition ${
                       active
                         ? "bg-amber-500/25 text-amber-200 ring-1 ring-amber-400/50"
                         : "text-slate-300 hover:text-white"
