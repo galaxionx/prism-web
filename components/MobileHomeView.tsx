@@ -254,16 +254,16 @@ export default function MobileHomeView({
         {/* Unobstructed Breathing Space Over Foreground Earth & Distant Sun */}
         <div className="pointer-events-none relative z-10 flex-1" />
 
-        {/* Bottom Anchor — Strong Monochrome Hook, Editorial Pill CTA & Smoked-Glass Bar */}
+        {/* Bottom Anchor — Monochrome Editorial Hook, Solar-Amber Pill CTA & Semantic Live Bar */}
         <div className="relative z-20 shrink-0">
           <div>
-            <p className="font-mono text-[10px] tracking-[0.2em] text-slate-400 uppercase">
+            <p className="font-mono text-[10px] tracking-[0.2em] text-amber-300/80 uppercase">
               PRISM · Real-Time Space Weather
             </p>
 
             <h1 className="mt-1.5 text-[34px] leading-[1.06] font-semibold tracking-[-0.03em]">
               <span className="block text-white">Predict Solar Storms</span>
-              <span className="block text-slate-300/80">
+              <span className="block text-slate-300/85">
                 Before They Hit Earth.
               </span>
             </h1>
@@ -276,7 +276,7 @@ export default function MobileHomeView({
 
           <Link
             href="/dashboard"
-            className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-white text-[14px] font-semibold text-[#05070B] shadow-[0_8px_30px_rgba(255,255,255,0.12)] transition active:scale-[0.99]"
+            className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 text-[14px] font-semibold text-[#05070B] shadow-[0_8px_28px_rgba(245,158,11,0.22)] transition active:scale-[0.99]"
           >
             <span>Open Live Console</span>
             <ArrowRight className="h-4 w-4" />
@@ -308,7 +308,7 @@ export default function MobileHomeView({
                   Solar X-Ray
                 </div>
                 <div className="mt-1 flex items-baseline gap-1.5">
-                  <strong className="text-[19px] leading-none font-semibold text-white">
+                  <strong className="text-[19px] leading-none font-semibold text-amber-300">
                     {xrsBg}
                   </strong>
                   <span className="truncate text-[10px] text-slate-400">
@@ -322,7 +322,7 @@ export default function MobileHomeView({
                   Solar Wind
                 </div>
                 <div className="mt-1 flex items-baseline gap-1">
-                  <strong className="text-[19px] leading-none font-semibold text-white">
+                  <strong className="text-[19px] leading-none font-semibold text-sky-300">
                     {snapshot.flowSpeed != null ? Math.round(windSpeed) : "—"}
                   </strong>
                   <span className="text-[10px] text-slate-400">km/s</span>
@@ -343,11 +343,11 @@ export default function MobileHomeView({
         </div>
       </section>
 
-      {/* SCREEN 2 — EDITORIAL OBSERVATORY BRIEFING (MONOCHROME OBSIDIAN + HAIRLINES) */}
+      {/* SCREEN 2 — EDITORIAL OBSERVATORY BRIEFING (WARM AMBER ACCENTS + HAIRLINES) */}
       <main id="today-in-space" className="px-4 pt-7 pb-5">
         <div className="flex items-baseline justify-between pb-5">
           <div>
-            <p className="font-mono text-[10px] tracking-[0.2em] text-slate-400 uppercase">
+            <p className="font-mono text-[10px] tracking-[0.2em] text-amber-400/80 uppercase">
               Today in Space
             </p>
             <h2 className="mt-1 text-lg font-semibold tracking-tight text-white">
@@ -406,7 +406,7 @@ export default function MobileHomeView({
           </div>
 
           <div className="min-w-0 flex-1 space-y-2.5">
-            <div className="font-mono text-[9.5px] tracking-[0.16em] text-slate-400 uppercase">
+            <div className="font-mono text-[9.5px] tracking-[0.16em] text-amber-400/80 uppercase">
               Live NASA SDO · 193Å
             </div>
 
@@ -430,7 +430,7 @@ export default function MobileHomeView({
               </div>
             </div>
 
-            {/* Monochrome quiet GOES ladder (A/B glass white; C/M/X semantic) */}
+            {/* GOES flare ladder (A/B warm solar amber; C/M/X semantic) */}
             <div className="grid w-full grid-cols-5 gap-1 text-center font-mono text-[9.5px] font-bold tabular-nums">
               {GOES_STEPS.map((cls) => {
                 const isCurr = xrsLetter === cls;
@@ -441,7 +441,7 @@ export default function MobileHomeView({
                       ? "bg-orange-500/25 text-orange-200 ring-1 ring-orange-400/65"
                       : cls === "C"
                         ? "bg-amber-500/20 text-amber-200 ring-1 ring-amber-400/55"
-                        : "border border-white/30 bg-white/10 text-white";
+                        : "border border-amber-400/45 bg-amber-500/15 text-amber-300";
 
                 return (
                   <div
@@ -458,7 +458,7 @@ export default function MobileHomeView({
 
             <Link
               href="/dashboard?tab=flare"
-              className="inline-flex items-center gap-1 pt-0.5 text-[11px] font-medium text-white/90 transition hover:text-white"
+              className="inline-flex items-center gap-1 pt-0.5 text-[11px] font-medium text-amber-300/90 transition hover:text-amber-200"
             >
               <span>Inspect Sun</span>
               <ArrowRight className="h-3 w-3" />
@@ -485,7 +485,7 @@ export default function MobileHomeView({
           <div className="mt-5 grid grid-cols-3 divide-x divide-white/10 tabular-nums">
             <div className="pr-2.5">
               <div className="flex items-center gap-1 text-[10px] text-slate-400">
-                <Compass className="h-3 w-3 text-slate-400" />
+                <Compass className="h-3 w-3 text-emerald-400" />
                 <span>Aurora</span>
               </div>
               <div className="mt-1.5 text-sm font-semibold text-white">
@@ -498,7 +498,7 @@ export default function MobileHomeView({
 
             <div className="px-2.5">
               <div className="flex items-center gap-1 text-[10px] text-slate-400">
-                <Wind className="h-3 w-3 text-slate-400" />
+                <Wind className="h-3 w-3 text-sky-400" />
                 <span>Wind</span>
               </div>
               <div className="mt-1.5 text-sm font-semibold text-white">
@@ -511,7 +511,7 @@ export default function MobileHomeView({
 
             <div className="pl-2.5">
               <div className="flex items-center gap-1 text-[10px] text-slate-400">
-                <Radio className="h-3 w-3 text-slate-400" />
+                <Radio className="h-3 w-3 text-amber-400" />
                 <span>CME Corridor</span>
               </div>
               <div
@@ -548,24 +548,25 @@ export default function MobileHomeView({
             className="h-8 w-12 shrink-0"
             aria-hidden="true"
           >
-            <circle cx="11" cy="16" r="5.5" fill="#e2e8f0" />
-            <circle cx="11" cy="16" r="9" fill="#e2e8f0" opacity="0.12" />
+            <circle cx="11" cy="16" r="5.5" fill="#fbbf24" />
+            <circle cx="11" cy="16" r="9" fill="#fbbf24" opacity="0.16" />
             <path
               d="M 19 16 Q 31 6, 44 16"
               fill="none"
-              stroke="#94a3b8"
+              stroke="#38bdf8"
+              strokeOpacity="0.7"
               strokeWidth="1.4"
               strokeDasharray="3 2.5"
             />
-            <circle cx="45" cy="16" r="3.6" fill="#cbd5e1" />
+            <circle cx="45" cy="16" r="3.6" fill="#38bdf8" />
             <circle
               cx="45"
               cy="16"
               r="6.5"
               fill="none"
-              stroke="#94a3b8"
+              stroke="#34d399"
               strokeWidth="1"
-              opacity="0.45"
+              opacity="0.55"
             />
           </svg>
 
@@ -582,7 +583,7 @@ export default function MobileHomeView({
         </Link>
       </main>
 
-      {/* Unified Monochrome Silver-Grey Minimal Footer */}
+      {/* Understated Obsidian Minimal Footer */}
       <footer className="mt-4 border-t border-white/10 px-4 py-5">
         <div className="flex flex-col items-start justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -592,9 +593,9 @@ export default function MobileHomeView({
               alt="PRISM Logo"
               className="h-7 w-auto object-contain opacity-90"
             />
-            <span className="text-xs text-slate-400">
+            <span className="text-xs text-slate-500">
               PRISM ·{" "}
-              <Link href="/about" className="text-slate-200 transition hover:text-white">
+              <Link href="/about" className="text-slate-300 transition hover:text-white">
                 Pixel Pilgrims
               </Link>
             </span>
@@ -602,21 +603,21 @@ export default function MobileHomeView({
 
           <nav
             aria-label="Compact footer navigation"
-            className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400"
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-500"
           >
-            <Link href="/privacy" className="transition hover:text-slate-200">
+            <Link href="/privacy" className="transition hover:text-slate-300">
               Privacy
             </Link>
-            <Link href="/terms" className="transition hover:text-slate-200">
+            <Link href="/terms" className="transition hover:text-slate-300">
               Terms
             </Link>
-            <Link href="/cookies" className="transition hover:text-slate-200">
+            <Link href="/cookies" className="transition hover:text-slate-300">
               Cookies
             </Link>
             <button
               type="button"
               onClick={openCookiePreferences}
-              className="text-slate-200 transition hover:text-white"
+              className="text-slate-300 transition hover:text-white"
             >
               Cookie Settings
             </button>
