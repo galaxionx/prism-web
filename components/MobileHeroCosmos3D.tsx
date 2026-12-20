@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
-export type MobileHeroPreset = "corridor" | "solar" | "earth";
+export type MobileHeroPreset = "earth" | "aurora" | "sun";
 
 interface MobileHeroCosmos3DProps {
   kp?: number;
@@ -14,6 +14,148 @@ interface MobileHeroCosmos3DProps {
   preset: MobileHeroPreset;
   touchOrbitEnabled: boolean;
 }
+
+const EARTH_VERT = `
+  varying vec2 vUv;
+  varying vec3 vNormalWorld;
+  varying vec3 vWorldPos;
+
+  void main() {
+    vUv = uv;
+    vec4 world = modelMatrix * vec4(position, 1.0);
+    vWorldPos = world.xyz;
+    vNormalWorld = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`;
+
+const EARTH_FRAG = `
+  uniform sampler2D uDayTex;
+  uniform sampler2D uNightTex;
+  uniform sampler2D uSpecTex;
+  uniform vec3 uSunDir;
+  uniform float uCityBoost;
+
+  varying vec2 vUv;
+  varying vec3 vNormalWorld;
+  varying vec3 vWorldPos;
+
+  void main() {
+    vec3 N = normalize(vNormalWorld);
+    vec3 L = normalize(uSunDir);
+    vec3 V = normalize(cameraPosition - vWorldPos);
+    vec3 H = normalize(L + V);
+
+    float ndotl = dot(N, L);
+    float dayMask = smoothstep(-0.16, 0.30, ndotl);
+    float diff = max(ndotl, 0.0);
+
+    vec3 dayTex = texture2D(uDayTex, vUv).rgb;
+    vec3 nightTex = texture2D(uNightTex, vUv).rgb;
+    float specMask = texture2D(uSpecTex, vUv).r;
+
+    // Crisp ocean specular glint along sunlit upper-right crescent
+    float spec = pow(max(dot(N, H), 0.0), 42.0) * specMask * dayMask * 0.44;
+    vec3 dayCol = dayTex * (0.08 + diff * 1.24) + vec3(0.55, 0.80, 1.0) * spec;
+
+    // Warm golden city lights on shadowed lower-left nightside hemisphere
+    vec3 nightCol = nightTex * vec3(1.22, 0.84, 0.42) * (1.0 - dayMask) * uCityBoost;
+
+    // Subtle twilight scatter hugging the terminator line
+    float terminator = exp(-pow(ndotl * 6.5, 2.0));
+    vec3 twCol = mix(vec3(0.18, 0.34, 0.72), vec3(0.95, 0.48, 0.18), 0.25) * terminator * 0.28;
+
+    // Vivid Rayleigh atmospheric Fresnel limb halo
+    float ndotv = max(dot(N, V), 0.0);
+    float rim = pow(1.0 - ndotv, 3.0);
+    float sunRim = mix(0.24, 1.0, smoothstep(-0.35, 0.55, ndotl));
+    vec3 atmoTint = mix(vec3(0.16, 0.50, 0.98), vec3(0.58, 0.88, 1.0), smoothstep(0.15, 0.85, ndotl));
+    vec3 atmoRim = atmoTint * rim * sunRim * 1.35;
+
+    // Subtle warm golden grazing glow right along the sunward sunrise limb
+    float sunriseRim = pow(1.0 - ndotv, 4.4) * pow(max(ndotl, 0.0), 2.2);
+    vec3 warmEdge = vec3(1.0, 0.76, 0.38) * sunriseRim * 0.72;
+
+    gl_FragColor = vec4(dayCol + nightCol + twCol + atmoRim + warmEdge, 1.0);
+  }
+`;
+
+const CLOUDS_FRAG = `
+  uniform sampler2D uCloudsTex;
+  uniform vec3 uSunDir;
+  varying vec2 vUv;
+  varying vec3 vNormalWorld;
+
+  void main() {
+    vec3 N = normalize(vNormalWorld);
+    float ndotl = dot(N, normalize(uSunDir));
+    float lit = smoothstep(-0.18, 0.34, ndotl);
+    // earth-clouds.png stores cloud opacity in alpha channel (.a)
+    float alpha = texture2D(uCloudsTex, vUv).a * (0.09 + 0.78 * lit);
+    vec3 warmMix = mix(vec3(0.92, 0.97, 1.0), vec3(1.0, 0.88, 0.72), exp(-pow(ndotl * 4.2, 2.0)) * 0.42);
+    vec3 cloudCol = warmMix * (0.04 + max(ndotl, 0.0) * 1.18);
+    gl_FragColor = vec4(cloudCol, alpha);
+  }
+`;
+
+const ATMO_SHELL_FRAG = `
+  uniform vec3 uSunDir;
+  varying vec3 vNormalWorld;
+  varying vec3 vWorldPos;
+
+  void main() {
+    vec3 N = normalize(vNormalWorld);
+    vec3 V = normalize(cameraPosition - vWorldPos);
+    vec3 L = normalize(uSunDir);
+    float edge = clamp(dot(-N, V), 0.0, 1.0);
+    float sunFactor = mix(0.28, 1.0, smoothstep(-0.4, 0.65, dot(N, L)));
+    float halo = pow(edge, 3.6) * sunFactor;
+    vec3 blueCol = mix(vec3(0.14, 0.46, 0.98), vec3(0.55, 0.88, 1.0), pow(edge, 2.0));
+    gl_FragColor = vec4(blueCol * halo * 1.05, halo * 0.88);
+  }
+`;
+
+const BOW_SHIELD_FRAG = `
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  varying vec2 vUv;
+  varying vec3 vNormalWorld;
+  varying vec3 vWorldPos;
+
+  void main() {
+    vec3 N = normalize(vNormalWorld);
+    vec3 V = normalize(cameraPosition - vWorldPos);
+    float fresnel = pow(1.0 - abs(dot(N, V)), 3.2);
+    float fade = smoothstep(0.0, 0.68, vUv.y);
+    gl_FragColor = vec4(uColor * (0.85 + fresnel * 0.6), fresnel * fade * uOpacity);
+  }
+`;
+
+const AURORA_VERT = `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const AURORA_FRAG = `
+  uniform vec3 uColorBottom;
+  uniform vec3 uColorTop;
+  uniform float uTime;
+  uniform float uOpacity;
+  varying vec2 vUv;
+
+  void main() {
+    float foldA = sin(vUv.x * 37.699 + uTime * 1.45);
+    float foldB = sin(vUv.x * 18.849 - uTime * 0.95);
+    float rays = 0.65 + 0.35 * sin(vUv.x * 75.398 + uTime * 2.1 + foldA * 1.4);
+    float curtain = (0.62 + 0.38 * (foldA * 0.5 + 0.5) * (foldB * 0.4 + 0.6)) * rays;
+    float vert = smoothstep(0.0, 0.14, vUv.y) * pow(1.0 - vUv.y, 1.35);
+    vec3 col = mix(uColorBottom, uColorTop, smoothstep(0.1, 0.9, vUv.y));
+    gl_FragColor = vec4(col * (1.25 + 0.75 * curtain), clamp(vert * curtain * uOpacity, 0.0, 1.0));
+  }
+`;
 
 const SUN_VERT = `
   varying vec3 vNormalWorld;
@@ -35,6 +177,7 @@ const SUN_FRAG = `
   uniform sampler2D uSunTex;
   uniform float uTime;
   uniform float uFlareProb;
+  uniform float uOpacity;
 
   varying vec3 vNormalWorld;
   varying vec3 vWorldPos;
@@ -82,157 +225,47 @@ const SUN_FRAG = `
     vec3 V = normalize(cameraPosition - vWorldPos);
     float ndotv = max(dot(N, V), 0.0);
 
-    float turb = fbm(vLocalPos * 1.45 + vec3(uTime * 0.045, -uTime * 0.03, uTime * 0.035));
-    vec2 uvA = vUv + vec2(uTime * 0.0028 + (turb - 0.5) * 0.01, (turb - 0.5) * 0.008);
-    vec2 uvB = vUv * 1.15 - vec2(uTime * 0.002, 0.0);
-    vec3 texA = texture2D(uSunTex, uvA).rgb;
-    vec3 texB = texture2D(uSunTex, uvB).rgb;
-    vec3 base = mix(texA, texB, 0.35);
+    float turb = fbm(vLocalPos * 1.9 + vec3(uTime * 0.055, -uTime * 0.035, uTime * 0.04));
+    vec2 uvA = vUv + vec2(uTime * 0.004 + (turb - 0.5) * 0.012, (turb - 0.5) * 0.008);
+    vec2 uvB = vUv * 1.18 - vec2(uTime * 0.0025, 0.0);
+    vec3 base = mix(texture2D(uSunTex, uvA).rgb, texture2D(uSunTex, uvB).rgb, 0.38);
 
     float lum = dot(base, vec3(0.299, 0.587, 0.114));
-    float gran = clamp((lum - 0.12) / 0.65 + (turb - 0.5) * 0.28, 0.0, 1.0);
+    float gran = clamp((lum - 0.12) / 0.65 + (turb - 0.5) * 0.32, 0.0, 1.0);
 
-    vec3 darkPlasma = vec3(0.24, 0.04, 0.006);
-    vec3 midOrange = vec3(0.92, 0.32, 0.04);
-    vec3 goldBright = vec3(1.0, 0.72, 0.24);
-    vec3 whiteCore = vec3(1.0, 0.94, 0.76);
+    vec3 darkPlasma = vec3(0.28, 0.045, 0.006);
+    vec3 midOrange = vec3(0.95, 0.34, 0.04);
+    vec3 goldBright = vec3(1.0, 0.74, 0.25);
+    vec3 whiteCore = vec3(1.0, 0.96, 0.80);
 
-    vec3 col = mix(darkPlasma, midOrange, smoothstep(0.04, 0.38, gran));
-    col = mix(col, goldBright, smoothstep(0.36, 0.75, gran));
-    col = mix(col, whiteCore, smoothstep(0.76, 0.98, gran));
+    vec3 col = mix(darkPlasma, midOrange, smoothstep(0.05, 0.38, gran));
+    col = mix(col, goldBright, smoothstep(0.36, 0.76, gran));
+    col = mix(col, whiteCore, smoothstep(0.78, 0.99, gran));
 
-    // Cinematic warm Fresnel rim right along the towering southern solar limb
-    float rim = pow(1.0 - ndotv, 2.8);
+    // Limb darkening + radiant incandescent corona rim
+    float rim = pow(1.0 - ndotv, 2.7);
     float limbHot = pow(1.0 - ndotv, 5.2);
-    col *= mix(0.68, 1.08, pow(ndotv, 0.42));
-    col += vec3(1.0, 0.45, 0.08) * rim * (0.72 + uFlareProb * 0.55);
-    col += vec3(1.0, 0.88, 0.62) * limbHot * 0.85;
+    col *= mix(0.66, 1.12, pow(ndotv, 0.45));
+    col += vec3(1.0, 0.46, 0.08) * rim * (0.78 + uFlareProb * 0.55);
+    col += vec3(1.0, 0.9, 0.66) * limbHot * 0.9;
 
-    gl_FragColor = vec4(col, 1.0);
+    gl_FragColor = vec4(col, uOpacity);
   }
 `;
 
 const CORONA_FRAG = `
   uniform float uFlareProb;
-  varying vec3 vNormalWorld;
-  varying vec3 vWorldPos;
-
-  void main() {
-    vec3 N = normalize(vNormalWorld);
-    vec3 V = normalize(cameraPosition - vWorldPos);
-    // BackSide shell: soft golden-orange glow fading outward from the limb
-    float edge = clamp(dot(-N, V), 0.0, 1.0);
-    float glow = pow(edge, 3.8) * (0.78 + uFlareProb * 0.45);
-    vec3 col = mix(vec3(1.0, 0.34, 0.04), vec3(1.0, 0.76, 0.32), pow(edge, 2.0));
-    gl_FragColor = vec4(col * glow, glow * 0.92);
-  }
-`;
-
-const EARTH_VERT = `
-  varying vec2 vUv;
-  varying vec3 vNormalWorld;
-  varying vec3 vWorldPos;
-
-  void main() {
-    vUv = uv;
-    vec4 world = modelMatrix * vec4(position, 1.0);
-    vWorldPos = world.xyz;
-    vNormalWorld = normalize(mat3(modelMatrix) * normal);
-    gl_Position = projectionMatrix * viewMatrix * world;
-  }
-`;
-
-const EARTH_FRAG = `
-  uniform sampler2D uDayTex;
-  uniform sampler2D uNightTex;
-  uniform sampler2D uSpecTex;
-  uniform vec3 uSunDir;
-
-  varying vec2 vUv;
-  varying vec3 vNormalWorld;
-  varying vec3 vWorldPos;
-
-  void main() {
-    vec3 N = normalize(vNormalWorld);
-    vec3 L = normalize(uSunDir);
-    vec3 V = normalize(cameraPosition - vWorldPos);
-    vec3 H = normalize(L + V);
-
-    float ndotl = dot(N, L);
-    float dayMask = smoothstep(-0.18, 0.34, ndotl);
-    float diff = max(ndotl, 0.0);
-
-    vec3 dayTex = texture2D(uDayTex, vUv).rgb;
-    vec3 nightTex = texture2D(uNightTex, vUv).rgb;
-    float specMask = texture2D(uSpecTex, vUv).r;
-
-    // Subtle crisp blue ocean sheen on top sunlit hemisphere
-    float spec = pow(max(dot(N, H), 0.0), 32.0) * specMask * dayMask * 0.38;
-    vec3 dayCol = dayTex * (0.14 + diff * 1.18) + vec3(0.45, 0.72, 1.0) * spec;
-
-    // Warm golden city lights on dark nightside hemisphere
-    vec3 nightCol = nightTex * vec3(1.15, 0.85, 0.45) * (1.0 - dayMask) * 0.95;
-
-    // Subtle amber-violet twilight band along terminator
-    float twilight = exp(-pow(ndotl * 5.0, 2.0));
-    vec3 twCol = vec3(0.28, 0.42, 0.75) * twilight * 0.24;
-
-    // Crisp atmospheric blue Fresnel rim
-    float rim = pow(1.0 - max(dot(N, V), 0.0), 3.4);
-    float sunRim = mix(0.28, 1.0, smoothstep(-0.35, 0.55, ndotl));
-    vec3 atmoRim = vec3(0.22, 0.62, 1.0) * rim * sunRim * 1.1;
-
-    gl_FragColor = vec4(dayCol + nightCol + twCol + atmoRim, 1.0);
-  }
-`;
-
-const CLOUDS_FRAG = `
-  uniform sampler2D uCloudsTex;
-  uniform vec3 uSunDir;
-  varying vec2 vUv;
-  varying vec3 vNormalWorld;
-
-  void main() {
-    vec3 N = normalize(vNormalWorld);
-    float ndotl = dot(N, normalize(uSunDir));
-    float lit = smoothstep(-0.18, 0.36, ndotl);
-    // earth-clouds.png stores cloud opacity in alpha channel (matching SpaceCosmosWebGL)
-    float alpha = texture2D(uCloudsTex, vUv).a * (0.14 + 0.72 * lit);
-    vec3 cloudCol = vec3(0.95, 0.98, 1.0) * (0.04 + max(ndotl, 0.0) * 1.15);
-    gl_FragColor = vec4(cloudCol, alpha);
-  }
-`;
-
-const DOME_VERT = `
-  varying vec2 vUv;
-  varying vec3 vNormalWorld;
-  varying vec3 vWorldPos;
-
-  void main() {
-    vUv = uv;
-    vec4 world = modelMatrix * vec4(position, 1.0);
-    vWorldPos = world.xyz;
-    vNormalWorld = normalize(mat3(modelMatrix) * normal);
-    gl_Position = projectionMatrix * viewMatrix * world;
-  }
-`;
-
-const DOME_FRAG = `
-  uniform vec3 uColor;
   uniform float uOpacity;
-  varying vec2 vUv;
   varying vec3 vNormalWorld;
   varying vec3 vWorldPos;
 
   void main() {
     vec3 N = normalize(vNormalWorld);
     vec3 V = normalize(cameraPosition - vWorldPos);
-    // Whisper-thin sapphire-cyan bow-shock crescent with soft Fresnel limb fade
-    float fresnel = pow(1.0 - abs(dot(N, V)), 3.1);
-    float bottomFade = smoothstep(0.0, 0.72, vUv.y);
-    float crest = smoothstep(0.28, 0.95, vUv.y);
-    float alpha = (0.04 + fresnel * 0.96) * bottomFade * (0.45 + 0.55 * crest) * uOpacity;
-    gl_FragColor = vec4(uColor * (0.78 + fresnel * 0.72), alpha);
+    float edge = clamp(dot(-N, V), 0.0, 1.0);
+    float glow = pow(edge, 3.3) * (0.85 + uFlareProb * 0.45);
+    vec3 col = mix(vec3(1.0, 0.34, 0.05), vec3(1.0, 0.78, 0.34), pow(edge, 1.9));
+    gl_FragColor = vec4(col * glow, glow * 0.92 * uOpacity);
   }
 `;
 
@@ -250,37 +283,17 @@ const LOOP_FRAG = `
   varying vec2 vUv;
 
   void main() {
-    // Taper softly to zero at both solar limb footpoints
-    float arcFade = pow(sin(clamp(vUv.x, 0.0, 1.0) * 3.14159265), 0.75);
-    float core = 0.65 + 0.35 * sin(clamp(vUv.y, 0.0, 1.0) * 3.14159265);
-    gl_FragColor = vec4(uColor * (1.0 + 0.4 * arcFade), arcFade * core * uOpacity);
+    float arcFade = pow(sin(clamp(vUv.x, 0.0, 1.0) * 3.14159265), 0.72);
+    float core = 0.78 + 0.22 * sin(clamp(vUv.y, 0.0, 1.0) * 3.14159265);
+    gl_FragColor = vec4(uColor * (1.35 + 0.65 * arcFade), arcFade * core * uOpacity);
   }
 `;
 
-const AURORA_VERT = `
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-
-const AURORA_FRAG = `
-  uniform vec3 uColorBottom;
-  uniform vec3 uColorTop;
-  uniform float uTime;
-  uniform float uOpacity;
-  varying vec2 vUv;
-
-  void main() {
-    float wave = 0.55 + 0.45 * sin(vUv.x * 37.699 + uTime * 2.1) * sin(vUv.x * 18.849 - uTime * 1.4);
-    float vert = smoothstep(0.0, 0.16, vUv.y) * pow(1.0 - vUv.y, 1.65);
-    vec3 col = mix(uColorBottom, uColorTop, vUv.y);
-    gl_FragColor = vec4(col, vert * wave * uOpacity);
-  }
-`;
-
-function createRadialGlowTexture(innerRgba: string, midRgba: string): THREE.CanvasTexture {
+function createRadialGlowTexture(
+  innerRgba: string,
+  midRgba: string,
+  outerRgba = "rgba(251, 146, 60, 0.07)"
+): THREE.CanvasTexture {
   const size = 256;
   const c = document.createElement("canvas");
   c.width = size;
@@ -290,17 +303,49 @@ function createRadialGlowTexture(innerRgba: string, midRgba: string): THREE.Canv
     const g = ctx.createRadialGradient(
       size / 2,
       size / 2,
-      size * 0.04,
+      size * 0.02,
       size / 2,
       size / 2,
       size / 2
     );
     g.addColorStop(0.0, innerRgba);
-    g.addColorStop(0.36, midRgba);
-    g.addColorStop(0.7, "rgba(251, 146, 60, 0.08)");
+    g.addColorStop(0.32, midRgba);
+    g.addColorStop(0.68, outerRgba);
     g.addColorStop(1.0, "rgba(0, 0, 0, 0)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, size, size);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createFlareStreakTexture(): THREE.CanvasTexture {
+  const w = 512;
+  const h = 64;
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d");
+  if (ctx) {
+    const gh = ctx.createLinearGradient(0, 0, w, 0);
+    gh.addColorStop(0.0, "rgba(0,0,0,0)");
+    gh.addColorStop(0.28, "rgba(251, 191, 36, 0.14)");
+    gh.addColorStop(0.46, "rgba(255, 243, 210, 0.55)");
+    gh.addColorStop(0.5, "rgba(255, 255, 255, 0.92)");
+    gh.addColorStop(0.54, "rgba(255, 243, 210, 0.55)");
+    gh.addColorStop(0.72, "rgba(125, 211, 252, 0.16)");
+    gh.addColorStop(1.0, "rgba(0,0,0,0)");
+    ctx.fillStyle = gh;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.globalCompositeOperation = "destination-in";
+    const gv = ctx.createLinearGradient(0, 0, 0, h);
+    gv.addColorStop(0.0, "rgba(0,0,0,0)");
+    gv.addColorStop(0.5, "rgba(255,255,255,1)");
+    gv.addColorStop(1.0, "rgba(0,0,0,0)");
+    ctx.fillStyle = gv;
+    ctx.fillRect(0, 0, w, h);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.needsUpdate = true;
@@ -327,10 +372,10 @@ function createSoftDotTexture(): THREE.CanvasTexture {
 }
 
 export default function MobileHeroCosmos3D({
-  kp = 2.0,
-  flowSpeed = 390,
-  bz = -1.5,
-  flareProb = 0.1,
+  kp = 1.5,
+  flowSpeed = 350,
+  bz = 0.0,
+  flareProb = 0.05,
   preset,
   touchOrbitEnabled,
 }: MobileHeroCosmos3DProps) {
@@ -355,12 +400,12 @@ export default function MobileHeroCosmos3D({
     if (!container) return;
 
     const width = container.clientWidth || 390;
-    const height = container.clientHeight || 600;
+    const height = container.clientHeight || 620;
 
     const scene = new THREE.Scene();
 
-    const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 160);
-    camera.position.set(0, 0.15, 9.8);
+    const camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 160);
+    camera.position.set(0, 0.25, 9.8);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -371,7 +416,7 @@ export default function MobileHeroCosmos3D({
     renderer.setSize(width, height);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.06;
     renderer.domElement.style.touchAction = stateRef.current.touchOrbitEnabled
       ? "none"
       : "pan-y";
@@ -389,10 +434,11 @@ export default function MobileHeroCosmos3D({
     controls.enabled = stateRef.current.touchOrbitEnabled;
     controls.minDistance = 3.6;
     controls.maxDistance = 13.5;
-    controls.minPolarAngle = 0.55;
-    controls.maxPolarAngle = Math.PI - 0.55;
-    controls.target.set(0, 0.15, 0);
+    controls.minPolarAngle = 0.25;
+    controls.maxPolarAngle = Math.PI - 0.35;
+    controls.target.set(0, -0.05, 0);
 
+    let gliding = true;
     const onControlStart = () => {
       gliding = false;
     };
@@ -400,7 +446,6 @@ export default function MobileHeroCosmos3D({
 
     const loader = new THREE.TextureLoader();
     const disposables: Array<{ dispose: () => void }> = [];
-
     const loadTex = (url: string, repeat = false) => {
       const t = loader.load(url);
       t.wrapS = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
@@ -409,164 +454,96 @@ export default function MobileHeroCosmos3D({
       return t;
     };
 
-    const sunTex = loadTex("/textures/sun-surface.jpg", true);
     const earthDayTex = loadTex("/textures/earth-day.jpg", true);
     const earthNightTex = loadTex("/textures/earth-night.png", true);
     const earthCloudsTex = loadTex("/textures/earth-clouds.png", true);
     const earthSpecTex = loadTex("/textures/earth-spec.jpg", true);
-    const glowSpriteTex = createRadialGlowTexture(
-      "rgba(255, 224, 148, 0.72)",
-      "rgba(251, 146, 60, 0.34)"
-    );
-    const dotTex = createSoftDotTexture();
-    disposables.push(glowSpriteTex, dotTex);
+    const sunTex = loadTex("/textures/sun-surface.jpg", true);
 
-    // 1. Multi-Depth Starfield
-    const starCount = 700;
+    const dotTex = createSoftDotTexture();
+    const sunriseStarTex = createRadialGlowTexture(
+      "rgba(255, 255, 245, 0.98)",
+      "rgba(255, 212, 128, 0.56)",
+      "rgba(251, 146, 60, 0.09)"
+    );
+    const sunriseBloomTex = createRadialGlowTexture(
+      "rgba(255, 216, 138, 0.58)",
+      "rgba(251, 146, 60, 0.22)",
+      "rgba(56, 189, 248, 0.04)"
+    );
+    const flareStreakTex = createFlareStreakTexture();
+    const sunCoronaTex = createRadialGlowTexture(
+      "rgba(255, 224, 148, 0.78)",
+      "rgba(251, 146, 60, 0.34)",
+      "rgba(234, 88, 12, 0.06)"
+    );
+    disposables.push(
+      dotTex,
+      sunriseStarTex,
+      sunriseBloomTex,
+      flareStreakTex,
+      sunCoronaTex
+    );
+
+    // 1. Multi-Depth Deep-Space Starfield (softly dimmer near lower fade)
+    const starCount = 720;
     const starPos = new Float32Array(starCount * 3);
     const starCol = new Float32Array(starCount * 3);
     for (let i = 0; i < starCount; i++) {
-      const r = 24 + Math.random() * 44;
+      const r = 22 + Math.random() * 44;
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.acos(2 * Math.random() - 1);
-      starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      starPos[i * 3 + 1] = r * Math.cos(phi);
-      starPos[i * 3 + 2] = -Math.abs(r * Math.sin(phi) * Math.sin(theta)) - 4;
+      const sx = r * Math.sin(phi) * Math.cos(theta);
+      const sy = r * Math.cos(phi);
+      const sz = -Math.abs(r * Math.sin(phi) * Math.sin(theta)) - 4;
+      starPos[i * 3] = sx;
+      starPos[i * 3 + 1] = sy;
+      starPos[i * 3 + 2] = sz;
       const temp = Math.random();
-      if (temp > 0.8) {
-        starCol[i * 3] = 1.0;
-        starCol[i * 3 + 1] = 0.87;
-        starCol[i * 3 + 2] = 0.68;
-      } else if (temp > 0.55) {
-        starCol[i * 3] = 0.72;
-        starCol[i * 3 + 1] = 0.86;
-        starCol[i * 3 + 2] = 1.0;
+      const lowerFade = sy < -6 ? 0.45 : 1.0;
+      if (temp > 0.82) {
+        starCol[i * 3] = 1.0 * lowerFade;
+        starCol[i * 3 + 1] = 0.88 * lowerFade;
+        starCol[i * 3 + 2] = 0.7 * lowerFade;
+      } else if (temp > 0.56) {
+        starCol[i * 3] = 0.74 * lowerFade;
+        starCol[i * 3 + 1] = 0.86 * lowerFade;
+        starCol[i * 3 + 2] = 1.0 * lowerFade;
       } else {
-        starCol[i * 3] = 0.94;
-        starCol[i * 3 + 1] = 0.96;
-        starCol[i * 3 + 2] = 1.0;
+        starCol[i * 3] = 0.94 * lowerFade;
+        starCol[i * 3 + 1] = 0.96 * lowerFade;
+        starCol[i * 3 + 2] = 1.0 * lowerFade;
       }
     }
     const starGeo = new THREE.BufferGeometry();
     starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
     starGeo.setAttribute("color", new THREE.BufferAttribute(starCol, 3));
     const starMat = new THREE.PointsMaterial({
-      size: 0.2,
+      size: 0.17,
       map: dotTex,
       vertexColors: true,
       transparent: true,
-      opacity: 0.82,
+      opacity: 0.8,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
-    const stars = new THREE.Points(starGeo, starMat);
-    scene.add(stars);
+    scene.add(new THREE.Points(starGeo, starMat));
     disposables.push(starGeo, starMat);
 
-    // 2. Distant Curved Solar Limb (top ~12-16% sweeping amber arc above deep-space gulf)
-    const sunRadius = 5.6;
-    const sunCenterY = 9.25;
-    const sunCenterZ = -2.5;
-    const sunGroup = new THREE.Group();
-    sunGroup.position.set(0, sunCenterY, sunCenterZ);
-    scene.add(sunGroup);
+    // 2. PRIMARY SUBJECT — PHOTOREALISTIC ORBITAL SUNRISE EARTH (Earth & Aurora modes)
+    const earthSceneGroup = new THREE.Group();
+    const earthCenterY = 0.52;
+    const earthRadius = 1.92;
+    earthSceneGroup.position.set(0, earthCenterY, 0);
+    scene.add(earthSceneGroup);
 
-    const sunGeo = new THREE.SphereGeometry(sunRadius, 72, 56);
-    const sunMat = new THREE.ShaderMaterial({
-      vertexShader: SUN_VERT,
-      fragmentShader: SUN_FRAG,
-      uniforms: {
-        uSunTex: { value: sunTex },
-        uTime: { value: 0 },
-        uFlareProb: { value: 0.1 },
-      },
-    });
-    const sunMesh = new THREE.Mesh(sunGeo, sunMat);
-    sunGroup.add(sunMesh);
-    disposables.push(sunGeo, sunMat);
+    const earthTiltGroup = new THREE.Group();
+    earthTiltGroup.rotation.z = 0.24;
+    earthSceneGroup.add(earthTiltGroup);
 
-    const coronaGeo = new THREE.SphereGeometry(sunRadius * 1.08, 64, 48);
-    const coronaMat = new THREE.ShaderMaterial({
-      vertexShader: SUN_VERT,
-      fragmentShader: CORONA_FRAG,
-      uniforms: { uFlareProb: { value: 0.1 } },
-      side: THREE.BackSide,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-    sunGroup.add(new THREE.Mesh(coronaGeo, coronaMat));
-    disposables.push(coronaGeo, coronaMat);
+    const sunDir = new THREE.Vector3(0.86, 0.54, 0.26).normalize();
 
-    // Focused golden atmospheric halo hugging the distant limb (keeps gulf pitch-black)
-    const sunHaloMat = new THREE.SpriteMaterial({
-      map: glowSpriteTex,
-      transparent: true,
-      opacity: 0.42,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-    const sunHalo = new THREE.Sprite(sunHaloMat);
-    sunHalo.position.set(0, 3.85, -3.1);
-    sunHalo.scale.set(10.5, 3.6, 1);
-    scene.add(sunHalo);
-    disposables.push(sunHaloMat);
-
-    // 2 Delicate Semi-Elliptical Magnetic Prominence Arcs fading softly into the solar limb
-    const createProminenceArc = (
-      centerX: number,
-      halfSpanX: number,
-      archDepth: number,
-      zOff: number
-    ) => {
-      const pts: THREE.Vector3[] = [];
-      const steps = 18;
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps;
-        const ang = Math.PI * (1 - t); // pi -> 0
-        const x = centerX + Math.cos(ang) * halfSpanX;
-        const baseLimbY =
-          sunCenterY - Math.sqrt(Math.max(0.1, sunRadius * sunRadius - x * x));
-        const archOut = Math.sin(ang) * archDepth;
-        pts.push(
-          new THREE.Vector3(
-            x,
-            baseLimbY + 0.06 - archOut,
-            sunCenterZ + zOff + Math.sin(ang) * 0.18
-          )
-        );
-      }
-      const curve = new THREE.CatmullRomCurve3(pts);
-      const geo = new THREE.TubeGeometry(curve, 44, 0.018, 8, false);
-      const mat = new THREE.ShaderMaterial({
-        vertexShader: LOOP_VERT,
-        fragmentShader: LOOP_FRAG,
-        uniforms: {
-          uColor: { value: new THREE.Color(0xfb923c) },
-          uOpacity: { value: 0.58 },
-        },
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      });
-      disposables.push(geo, mat);
-      const mesh = new THREE.Mesh(geo, mat);
-      scene.add(mesh);
-      return mat;
-    };
-    const promMat1 = createProminenceArc(-1.55, 0.58, 0.42, 0.25);
-    const promMat2 = createProminenceArc(1.48, 0.52, 0.36, 0.12);
-
-    // 3. Jewel-Like 3D Earth (~28% viewport width) Creating Dramatic Deep-Space Separation
-    const earthRadius = 0.76;
-    const earthCenterY = -0.68;
-    const earthGroup = new THREE.Group();
-    earthGroup.position.set(0, earthCenterY, 0.0);
-    scene.add(earthGroup);
-
-    const sunDir = new THREE.Vector3(0.12, 0.96, 0.25).normalize();
-
-    const earthGeo = new THREE.SphereGeometry(earthRadius, 64, 48);
+    const earthGeo = new THREE.SphereGeometry(earthRadius, 72, 56);
     const earthMat = new THREE.ShaderMaterial({
       vertexShader: EARTH_VERT,
       fragmentShader: EARTH_FRAG,
@@ -575,14 +552,15 @@ export default function MobileHeroCosmos3D({
         uNightTex: { value: earthNightTex },
         uSpecTex: { value: earthSpecTex },
         uSunDir: { value: sunDir },
+        uCityBoost: { value: 1.15 },
       },
+      transparent: true,
     });
     const earthMesh = new THREE.Mesh(earthGeo, earthMat);
-    earthMesh.rotation.z = 0.22;
-    earthGroup.add(earthMesh);
+    earthTiltGroup.add(earthMesh);
     disposables.push(earthGeo, earthMat);
 
-    const cloudGeo = new THREE.SphereGeometry(earthRadius * 1.018, 48, 36);
+    const cloudGeo = new THREE.SphereGeometry(earthRadius * 1.015, 56, 40);
     const cloudMat = new THREE.ShaderMaterial({
       vertexShader: EARTH_VERT,
       fragmentShader: CLOUDS_FRAG,
@@ -594,186 +572,262 @@ export default function MobileHeroCosmos3D({
       depthWrite: false,
     });
     const cloudMesh = new THREE.Mesh(cloudGeo, cloudMat);
-    earthGroup.add(cloudMesh);
+    earthTiltGroup.add(cloudMesh);
     disposables.push(cloudGeo, cloudMat);
 
-    // Proportional atmospheric blue halo around Earth
-    const earthGlowTex = createRadialGlowTexture(
-      "rgba(56, 189, 248, 0.45)",
-      "rgba(37, 99, 235, 0.14)"
-    );
-    const earthGlowMat = new THREE.SpriteMaterial({
-      map: earthGlowTex,
+    // Soft Rayleigh Atmospheric Shell (BackSide outer blue rim)
+    const atmoGeo = new THREE.SphereGeometry(earthRadius * 1.095, 56, 40);
+    const atmoMat = new THREE.ShaderMaterial({
+      vertexShader: EARTH_VERT,
+      fragmentShader: ATMO_SHELL_FRAG,
+      uniforms: { uSunDir: { value: sunDir } },
+      side: THREE.BackSide,
       transparent: true,
-      opacity: 0.65,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
-    const earthGlow = new THREE.Sprite(earthGlowMat);
-    earthGlow.scale.set(earthRadius * 3.1, earthRadius * 3.1, 1);
-    earthGroup.add(earthGlow);
-    disposables.push(earthGlowTex, earthGlowMat);
+    earthTiltGroup.add(new THREE.Mesh(atmoGeo, atmoMat));
+    disposables.push(atmoGeo, atmoMat);
 
-    // Delicate Shimmering Polar Aurora Curtain Ribbon hugging the north polar cap
-    const auroraGeo = new THREE.CylinderGeometry(
-      earthRadius * 0.41,
-      earthRadius * 0.34,
-      earthRadius * 0.19,
-      48,
-      1,
-      true
-    );
-    const auroraMat = new THREE.ShaderMaterial({
+    // Layered Polar Aurora Curtain Ribbons (North Magnetic Pole)
+    const auroraGroup = new THREE.Group();
+    auroraGroup.position.set(0.05, earthRadius * 0.895, 0.08);
+    auroraGroup.rotation.z = -0.09;
+    auroraGroup.rotation.x = 0.06;
+    earthTiltGroup.add(auroraGroup);
+
+    const auroraInnerGeo = new THREE.CylinderGeometry(0.84, 0.68, 0.44, 64, 1, true);
+    const auroraInnerMat = new THREE.ShaderMaterial({
       vertexShader: AURORA_VERT,
       fragmentShader: AURORA_FRAG,
       uniforms: {
-        uColorBottom: { value: new THREE.Color(0x34d399) },
+        uColorBottom: { value: new THREE.Color(0x10f9a0) },
         uColorTop: { value: new THREE.Color(0x38bdf8) },
         uTime: { value: 0 },
-        uOpacity: { value: 0.68 },
+        uOpacity: { value: 0.72 },
       },
       side: THREE.DoubleSide,
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
-    const auroraRing = new THREE.Mesh(auroraGeo, auroraMat);
-    auroraRing.position.set(
-      earthRadius * 0.04,
-      earthRadius * 0.91,
-      earthRadius * 0.1
-    );
-    auroraRing.rotation.z = -0.06;
-    earthGroup.add(auroraRing);
-    disposables.push(auroraGeo, auroraMat);
+    const auroraInner = new THREE.Mesh(auroraInnerGeo, auroraInnerMat);
+    auroraGroup.add(auroraInner);
+    disposables.push(auroraInnerGeo, auroraInnerMat);
 
-    // 4. Whisper-Thin Sapphire-Cyan Bow-Shock Crescent & Subtle Flux Wisps (no stiff ribs)
-    const shieldGroup = new THREE.Group();
-    earthGroup.add(shieldGroup);
+    const auroraOuterGeo = new THREE.CylinderGeometry(0.95, 0.78, 0.56, 64, 1, true);
+    const auroraOuterMat = new THREE.ShaderMaterial({
+      vertexShader: AURORA_VERT,
+      fragmentShader: AURORA_FRAG,
+      uniforms: {
+        uColorBottom: { value: new THREE.Color(0x2dd4bf) },
+        uColorTop: { value: new THREE.Color(0xc084fc) },
+        uTime: { value: 1.7 },
+        uOpacity: { value: 0.46 },
+      },
+      side: THREE.DoubleSide,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const auroraOuter = new THREE.Mesh(auroraOuterGeo, auroraOuterMat);
+    auroraOuter.position.y = 0.05;
+    auroraGroup.add(auroraOuter);
+    disposables.push(auroraOuterGeo, auroraOuterMat);
 
-    const createBowLine = (
-      xScale: number,
-      peakY: number,
-      dropFactor: number,
-      zShift: number,
-      opacity: number
-    ) => {
-      const pts: THREE.Vector3[] = [];
-      const steps = 40;
-      for (let i = 0; i <= steps; i++) {
-        const t = (i / steps) * 2 - 1; // -1..1
-        const x = t * earthRadius * xScale;
-        const y = earthRadius * peakY - t * t * earthRadius * dropFactor;
-        const z = zShift - t * t * earthRadius * 0.25;
-        pts.push(new THREE.Vector3(x, y, z));
-      }
-      const curve = new THREE.CatmullRomCurve3(pts);
-      const geo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(48));
-      const mat = new THREE.LineBasicMaterial({
-        color: 0x67e8f9,
-        transparent: true,
-        opacity,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      });
-      disposables.push(geo, mat);
-      shieldGroup.add(new THREE.Line(geo, mat));
-      return mat;
-    };
-
-    const shieldMats = [
-      createBowLine(1.52, 1.54, 1.48, 0.06, 0.22),
-      createBowLine(1.36, 1.38, 1.62, -0.08, 0.12),
-      createBowLine(1.74, 1.62, 1.58, -0.14, 0.09),
-    ];
-
-    // Whisper-thin translucent bow-shock dome shell with smooth Fresnel fade
-    const domeGeo = new THREE.SphereGeometry(
-      earthRadius * 1.56,
-      56,
-      28,
+    // Subtle Storm-Only Bow-Shield Shimmer on Sunward Upper-Right Limb (hidden at quiet G0)
+    const bowGeo = new THREE.SphereGeometry(
+      earthRadius * 1.24,
+      48,
+      24,
       0,
       Math.PI * 2,
       0,
-      Math.PI * 0.52
+      Math.PI * 0.46
     );
-    const domeMat = new THREE.ShaderMaterial({
-      vertexShader: DOME_VERT,
-      fragmentShader: DOME_FRAG,
+    const bowMat = new THREE.ShaderMaterial({
+      vertexShader: EARTH_VERT,
+      fragmentShader: BOW_SHIELD_FRAG,
       uniforms: {
         uColor: { value: new THREE.Color(0x38bdf8) },
-        uOpacity: { value: 0.24 },
+        uOpacity: { value: 0.0 },
       },
       side: THREE.DoubleSide,
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
-    const shieldDome = new THREE.Mesh(domeGeo, domeMat);
-    shieldGroup.add(shieldDome);
-    disposables.push(domeGeo, domeMat);
+    const bowMesh = new THREE.Mesh(bowGeo, bowMat);
+    bowMesh.rotation.z = -Math.atan2(sunDir.x, sunDir.y);
+    earthSceneGroup.add(bowMesh);
+    disposables.push(bowGeo, bowMat);
 
-    // 5. Three Faint Curved Solar Magnetic Flux Wisps Across the Starry Gulf
-    const ribbonDefs = [
-      { sx: -1.1, cx: -1.75, ex: -2.35, z: -0.25 },
-      { sx: 0.04, cx: 0.14, ex: 0.36, z: 0.08 },
-      { sx: 1.15, cx: 1.82, ex: 2.38, z: -0.2 },
-    ];
-    const ribbonMats: THREE.LineBasicMaterial[] = [];
-    for (const def of ribbonDefs) {
-      const curve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(def.sx, 3.85, -2.05),
-        new THREE.Vector3(def.sx * 1.08, 2.35, -0.65),
-        new THREE.Vector3(def.cx, 0.55, 0.25 + def.z),
-        new THREE.Vector3(def.ex, -2.15, 0.15 + def.z),
-      ]);
-      const geo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(40));
-      const mat = new THREE.LineBasicMaterial({
-        color: 0xfde68a,
-        transparent: true,
-        opacity: 0.09,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      });
-      scene.add(new THREE.Line(geo, mat));
-      disposables.push(geo, mat);
-      ribbonMats.push(mat);
-    }
-
-    // 6. Fine Luminous Solar Wind Dust Particles Streaming Across Deep Space
-    const windCount = 210;
-    const windX0 = new Float32Array(windCount);
-    const windZ0 = new Float32Array(windCount);
-    const windPhase = new Float32Array(windCount);
-    const windMul = new Float32Array(windCount);
-    const windPos = new Float32Array(windCount * 3);
-
-    for (let i = 0; i < windCount; i++) {
-      windX0[i] = (Math.random() - 0.5) * 4.8;
-      windZ0[i] = (Math.random() - 0.5) * 2.2 - 0.35;
-      windPhase[i] = Math.random();
-      windMul[i] = 0.72 + Math.random() * 0.65;
-    }
-
-    const windGeo = new THREE.BufferGeometry();
-    windGeo.setAttribute("position", new THREE.BufferAttribute(windPos, 3));
-    const windMat = new THREE.PointsMaterial({
-      size: 0.056,
-      map: dotTex,
-      color: 0xfef3c7,
+    // Iconic Off-Frame Solar Horizon Flare Cresting Behind Upper-Right Limb
+    const flareBloomMat = new THREE.SpriteMaterial({
+      map: sunriseBloomTex,
       transparent: true,
-      opacity: 0.74,
+      opacity: 0.52,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
-    const windPoints = new THREE.Points(windGeo, windMat);
-    scene.add(windPoints);
-    disposables.push(windGeo, windMat);
+    const flareBloom = new THREE.Sprite(flareBloomMat);
+    flareBloom.position.set(1.52, 1.38, -0.78);
+    flareBloom.scale.set(4.5, 4.5, 1);
+    earthSceneGroup.add(flareBloom);
 
-    // Resize Observer
+    const flareStarMat = new THREE.SpriteMaterial({
+      map: sunriseStarTex,
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const flareStar = new THREE.Sprite(flareStarMat);
+    flareStar.position.set(1.56, 1.34, -0.35);
+    flareStar.scale.set(1.55, 1.55, 1);
+    earthSceneGroup.add(flareStar);
+
+    const flareStreakMat = new THREE.SpriteMaterial({
+      map: flareStreakTex,
+      transparent: true,
+      opacity: 0.34,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const flareStreak = new THREE.Sprite(flareStreakMat);
+    flareStreak.position.set(1.52, 1.34, -0.25);
+    flareStreak.scale.set(5.2, 0.36, 1);
+    earthSceneGroup.add(flareStreak);
+    disposables.push(flareBloomMat, flareStarMat, flareStreakMat);
+
+    // Ultra-fine golden solar wind motes drifting organically from upper-right to lower-left
+    const moteCount = 140;
+    const moteBaseX = new Float32Array(moteCount);
+    const moteBaseY = new Float32Array(moteCount);
+    const moteZ = new Float32Array(moteCount);
+    const motePhase = new Float32Array(moteCount);
+    const moteMul = new Float32Array(moteCount);
+    const motePos = new Float32Array(moteCount * 3);
+    for (let i = 0; i < moteCount; i++) {
+      moteBaseX[i] = (Math.random() - 0.5) * 6.4;
+      moteBaseY[i] = (Math.random() - 0.5) * 6.2;
+      moteZ[i] = (Math.random() - 0.5) * 3.8;
+      motePhase[i] = Math.random();
+      moteMul[i] = 0.65 + Math.random() * 0.7;
+    }
+    const moteGeo = new THREE.BufferGeometry();
+    moteGeo.setAttribute("position", new THREE.BufferAttribute(motePos, 3));
+    const moteMat = new THREE.PointsMaterial({
+      size: 0.045,
+      map: dotTex,
+      color: 0xfef3c7,
+      transparent: true,
+      opacity: 0.52,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    earthSceneGroup.add(new THREE.Points(moteGeo, moteMat));
+    disposables.push(moteGeo, moteMat);
+
+    // 3. DEDICATED COMPLETE RADIANT 3D SUN (Centered cleanly in portrait "Sun" mode)
+    const sunSceneGroup = new THREE.Group();
+    sunSceneGroup.position.set(0, 0.62, 0);
+    sunSceneGroup.visible = false;
+    scene.add(sunSceneGroup);
+
+    const sunRadius = 1.56;
+    const sunGeo = new THREE.SphereGeometry(sunRadius, 72, 56);
+    const sunMat = new THREE.ShaderMaterial({
+      vertexShader: SUN_VERT,
+      fragmentShader: SUN_FRAG,
+      uniforms: {
+        uSunTex: { value: sunTex },
+        uTime: { value: 0 },
+        uFlareProb: { value: 0.08 },
+        uOpacity: { value: 0 },
+      },
+      transparent: true,
+    });
+    const sunMesh = new THREE.Mesh(sunGeo, sunMat);
+    sunSceneGroup.add(sunMesh);
+    disposables.push(sunGeo, sunMat);
+
+    const coronaGeo = new THREE.SphereGeometry(sunRadius * 1.19, 64, 48);
+    const coronaMat = new THREE.ShaderMaterial({
+      vertexShader: SUN_VERT,
+      fragmentShader: CORONA_FRAG,
+      uniforms: {
+        uFlareProb: { value: 0.08 },
+        uOpacity: { value: 0 },
+      },
+      side: THREE.BackSide,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    sunSceneGroup.add(new THREE.Mesh(coronaGeo, coronaMat));
+    disposables.push(coronaGeo, coronaMat);
+
+    const sunHaloMat = new THREE.SpriteMaterial({
+      map: sunCoronaTex,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const sunHalo = new THREE.Sprite(sunHaloMat);
+    sunHalo.scale.set(7.6, 7.6, 1);
+    sunHalo.position.set(0, 0, -0.5);
+    sunSceneGroup.add(sunHalo);
+    disposables.push(sunHaloMat);
+
+    const createLimbProminence = (
+      angleRad: number,
+      spanRad: number,
+      archHeight: number,
+      zOff: number
+    ) => {
+      const pts: THREE.Vector3[] = [];
+      const steps = 20;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const a = angleRad - spanRad * 0.5 + spanRad * t;
+        const r = sunRadius - 0.04 + Math.sin(t * Math.PI) * archHeight;
+        pts.push(
+          new THREE.Vector3(
+            Math.cos(a) * r,
+            Math.sin(a) * r,
+            zOff + Math.sin(t * Math.PI) * 0.14
+          )
+        );
+      }
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const geo = new THREE.TubeGeometry(curve, 44, 0.02, 8, false);
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: LOOP_VERT,
+        fragmentShader: LOOP_FRAG,
+        uniforms: {
+          uColor: { value: new THREE.Color(0xfdba74) },
+          uOpacity: { value: 0 },
+        },
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      disposables.push(geo, mat);
+      sunSceneGroup.add(new THREE.Mesh(geo, mat));
+      return mat;
+    };
+
+    const promMats = [
+      createLimbProminence(0.68, 0.42, 0.34, 0.18),
+      createLimbProminence(2.58, 0.38, 0.28, -0.1),
+      createLimbProminence(-0.82, 0.34, 0.24, 0.1),
+    ];
+
     const onResize = () => {
       const w = container.clientWidth || 390;
-      const h = container.clientHeight || 600;
+      const h = container.clientHeight || 620;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
@@ -782,15 +836,14 @@ export default function MobileHeroCosmos3D({
     const resizeObs = new ResizeObserver(onResize);
     resizeObs.observe(container);
 
-    // IntersectionObserver to pause WebGL loop cleanly when scrolled to Screen 2
     let inView = true;
     let rafId = 0;
     let lastTs = performance.now();
     let elapsed = 0;
     let lastPreset: MobileHeroPreset = stateRef.current.preset;
-    let gliding = true;
-    const goalTarget = new THREE.Vector3(0, 0.15, 0);
-    const goalPos = new THREE.Vector3(0, 0.15, 9.8);
+    let sunBlend = stateRef.current.preset === "sun" ? 1 : 0;
+    const goalTarget = new THREE.Vector3(0, -0.05, 0);
+    const goalPos = new THREE.Vector3(0, 0.25, 9.8);
 
     const animate = (now: number) => {
       if (!inView) {
@@ -809,95 +862,104 @@ export default function MobileHeroCosmos3D({
         preset: curPreset,
       } = stateRef.current;
 
-      // Update Sun & Prominence Shaders
-      sunMat.uniforms.uTime.value = elapsed;
-      sunMat.uniforms.uFlareProb.value = curFlare;
-      coronaMat.uniforms.uFlareProb.value = curFlare;
-      sunMesh.rotation.y = elapsed * 0.012;
-      const promPulse = 0.48 + 0.22 * Math.sin(elapsed * 2.2) + curFlare * 0.3;
-      promMat1.uniforms.uOpacity.value = Math.min(0.95, promPulse);
-      promMat2.uniforms.uOpacity.value = Math.min(0.95, promPulse * 0.9);
+      const targetSunBlend = curPreset === "sun" ? 1 : 0;
+      sunBlend += (targetSunBlend - sunBlend) * (1 - Math.exp(-dt * 5.2));
+      const earthBlend = 1 - sunBlend;
 
-      // Rotate Earth & Clouds smoothly
-      earthMesh.rotation.y = elapsed * 0.09 + 2.35;
-      cloudMesh.rotation.y = elapsed * 0.115 + 2.35;
+      earthSceneGroup.visible = earthBlend > 0.015;
+      sunSceneGroup.visible = sunBlend > 0.015;
 
-      // Dynamic Kp-driven Shield Compression & Aurora Intensity
+      // Update Earth rotation & subtle atmospheric/aurora response
       const stormNorm = Math.max(0, Math.min(1, (curKp - 2) / 6));
-      const shieldScale = 1.0 - stormNorm * 0.16;
-      shieldGroup.scale.set(1 + stormNorm * 0.03, shieldScale, 1 + stormNorm * 0.03);
+      earthMesh.rotation.y = -1.25 + elapsed * 0.038;
+      cloudMesh.rotation.y = -1.1 + elapsed * 0.048;
+      earthSceneGroup.scale.setScalar(0.94 + 0.06 * earthBlend);
 
-      const shieldColor =
-        curKp >= 7 || curBz <= -10
-          ? 0xfb7185
-          : curKp >= 5
-            ? 0xfbbf24
-            : 0x38bdf8;
-      for (const m of shieldMats) {
-        m.color.setHex(shieldColor);
-      }
-      domeMat.uniforms.uColor.value.setHex(shieldColor);
-      domeMat.uniforms.uOpacity.value = 0.25 + stormNorm * 0.22;
-
-      auroraMat.uniforms.uTime.value = elapsed;
-      auroraMat.uniforms.uColorBottom.value.setHex(
-        curKp >= 7 ? 0xf43f5e : curKp >= 5 ? 0x2dd4bf : 0x34d399
+      const isAuroraView = curPreset === "aurora";
+      auroraInnerMat.uniforms.uTime.value = elapsed;
+      auroraOuterMat.uniforms.uTime.value = elapsed + 1.7;
+      auroraInnerMat.uniforms.uColorBottom.value.setHex(
+        curKp >= 7 ? 0xf43f5e : curKp >= 5 ? 0x2dd4bf : 0x10f9a0
       );
-      auroraMat.uniforms.uColorTop.value.setHex(
+      auroraInnerMat.uniforms.uColorTop.value.setHex(
         curKp >= 7 ? 0xe879f9 : 0x38bdf8
       );
-      auroraMat.uniforms.uOpacity.value = 0.56 + stormNorm * 0.38;
-      auroraRing.scale.setScalar(1 + stormNorm * 0.16);
+      auroraOuterMat.uniforms.uColorTop.value.setHex(
+        curKp >= 6 ? 0xf472b6 : 0xc084fc
+      );
+      const auroraFocusBoost = isAuroraView ? 1.85 : 1.15;
+      auroraInnerMat.uniforms.uOpacity.value = Math.min(
+        0.98,
+        (0.54 + stormNorm * 0.42) * auroraFocusBoost * earthBlend
+      );
+      auroraOuterMat.uniforms.uOpacity.value = Math.min(
+        0.82,
+        (0.34 + stormNorm * 0.34) * auroraFocusBoost * earthBlend
+      );
+      auroraGroup.scale.setScalar(1 + stormNorm * 0.14);
 
-      // Update Vertical Downward Solar Wind Particles Deflecting Around Magnetopause
-      const windRate = Math.max(0.14, Math.min(0.48, (curSpeed || 390) / 1450));
-      const posAttr = windGeo.getAttribute("position") as THREE.BufferAttribute;
-      for (let i = 0; i < windCount; i++) {
-        let p = windPhase[i] + dt * windRate * windMul[i];
+      // Storm-only delicate bow-shield shimmer (strictly invisible during quiet G0)
+      const bowGate = Math.max(0, Math.min(1, (curKp - 3.6) / 3.2));
+      bowMat.uniforms.uColor.value.setHex(
+        curKp >= 7 || curBz <= -10 ? 0xfb7185 : 0x38bdf8
+      );
+      bowMat.uniforms.uOpacity.value = bowGate * 0.34 * earthBlend;
+
+      // Off-frame orbital sunrise flare subtle pulse
+      const flarePulse = 1 + 0.05 * Math.sin(elapsed * 1.4) + curFlare * 0.25;
+      flareBloomMat.opacity = (0.48 + curFlare * 0.18) * earthBlend;
+      flareStarMat.opacity = (0.86 + curFlare * 0.12) * earthBlend;
+      flareStar.scale.set(1.55 * flarePulse, 1.55 * flarePulse, 1);
+      flareStreakMat.opacity = (0.3 + curFlare * 0.14) * earthBlend;
+
+      // Organic solar wind motes flowing upper-right -> lower-left past Earth
+      const moteRate = Math.max(0.08, Math.min(0.28, (curSpeed || 350) / 2600));
+      const posAttr = moteGeo.getAttribute("position") as THREE.BufferAttribute;
+      for (let i = 0; i < moteCount; i++) {
+        let p = motePhase[i] + dt * moteRate * moteMul[i];
         if (p > 1) p -= 1;
-        windPhase[i] = p;
-
-        // Flow gracefully from distant solar limb (+3.95) across the starry gulf (-3.4)
-        const y = 3.95 - p * 7.35;
-        let x = windX0[i];
-        const z = windZ0[i];
-
-        // Deflect subtly around Earth's delicate bow-shock (centered at earthCenterY = -0.68)
-        const dy = y - (earthCenterY + 0.18);
-        const radial = Math.sqrt(x * x + dy * dy * 0.8);
-        if (radial < 1.38 && y < 0.75 && y > -1.9) {
-          const push = (1.38 - radial) * 0.52;
-          const sign = x >= 0 ? 1 : -1;
-          x += sign * push;
-        }
-
-        posAttr.setXYZ(i, x, y, z);
+        motePhase[i] = p;
+        const travel = (p - 0.5) * 6.8;
+        const x = moteBaseX[i] * 0.45 - travel * 0.82;
+        const y = moteBaseY[i] * 0.45 - travel * 0.56;
+        posAttr.setXYZ(i, x, y, moteZ[i]);
       }
       posAttr.needsUpdate = true;
+      moteMat.opacity = 0.48 * earthBlend;
 
-      for (const rm of ribbonMats) {
-        rm.opacity = 0.07 + 0.035 * Math.sin(elapsed * 1.8) + stormNorm * 0.08;
+      // Update dedicated radiant 3D Sun
+      sunMat.uniforms.uTime.value = elapsed;
+      sunMat.uniforms.uFlareProb.value = curFlare;
+      sunMat.uniforms.uOpacity.value = sunBlend;
+      coronaMat.uniforms.uFlareProb.value = curFlare;
+      coronaMat.uniforms.uOpacity.value = sunBlend;
+      sunHaloMat.opacity = 0.72 * sunBlend;
+      sunMesh.rotation.y = elapsed * 0.045;
+      sunSceneGroup.scale.setScalar(0.9 + 0.1 * sunBlend);
+      const pPulse = 0.72 + 0.18 * Math.sin(elapsed * 2.0) + curFlare * 0.25;
+      for (let i = 0; i < promMats.length; i++) {
+        promMats[i].uniforms.uOpacity.value = Math.min(0.92, pPulse * (1 - i * 0.12)) * sunBlend;
       }
 
-      // Smooth Camera Presets
+      // Smooth Camera Mode Transitions
       if (curPreset !== lastPreset) {
         lastPreset = curPreset;
         gliding = true;
       }
 
-      if (curPreset === "solar") {
-        goalTarget.set(0, 3.85, -2.2);
-        goalPos.set(0.2, 2.95, 3.65);
-      } else if (curPreset === "earth") {
-        goalTarget.set(0, -0.62, 0.0);
-        goalPos.set(0.32, -0.05, 3.15);
+      if (curPreset === "aurora") {
+        goalTarget.set(-0.08, 1.56, 0.05);
+        goalPos.set(-1.75, 3.25, 4.45);
+      } else if (curPreset === "sun") {
+        goalTarget.set(0, -0.02, 0);
+        goalPos.set(0, 0.35, 9.2);
       } else {
-        goalTarget.set(0, 0.15, 0);
-        goalPos.set(0, 0.15, 9.8);
+        goalTarget.set(0, -0.05, 0);
+        goalPos.set(0, 0.25, 9.8);
       }
 
       if (gliding) {
-        const alpha = 1 - Math.exp(-dt * 4.5);
+        const alpha = 1 - Math.exp(-dt * 4.2);
         controls.target.lerp(goalTarget, alpha);
         camera.position.lerp(goalPos, alpha);
         if (camera.position.distanceTo(goalPos) < 0.03) {
@@ -945,7 +1007,7 @@ export default function MobileHeroCosmos3D({
     <div
       ref={containerRef}
       className="h-full w-full select-none"
-      aria-label="Interactive vertical 3D Sun-to-Earth space weather scene"
+      aria-label="Interactive 3D orbital Earth, polar aurora, and solar corona view"
     />
   );
 }
