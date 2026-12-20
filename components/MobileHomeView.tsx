@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowDown,
@@ -13,8 +13,7 @@ import {
 } from "lucide-react";
 import type { CosmosCameraPreset } from "@/components/SpaceCosmosWebGL";
 import MobileHeroCosmos3D from "@/components/MobileHeroCosmos3D";
-import SiteFooter from "@/components/SiteFooter";
-import { GoesClassLadder } from "@/components/MobileTelemetryDials";
+import { openCookiePreferences } from "@/components/CookieConsentBanner";
 import { API_BASE } from "@/lib/siteConfig";
 
 export interface MobileHomeSnapshot {
@@ -92,22 +91,39 @@ function getAuroraEstimate(kp: number | null): { lat: string; region: string } {
 function getEarthBrief(
   kp: number | null,
   flareProb: number | null,
-  activeCmeImpactProb: number,
-  sepScale: string | null
+  xProb24h: number | null,
+  sepScale: string | null,
+  cmeAlertLevel: string | null,
+  cmeGlancingOpen: boolean
 ) {
   const k = kp ?? 0;
   const f = flareProb ?? 0;
+  const x = xProb24h ?? 0;
   const sLvl = Number(String(sepScale || "S0").replace(/[^0-9]/g, "")) || 0;
+  const cmeLv = String(cmeAlertLevel || "LOW").toUpperCase();
 
-  if (k >= 6 || f >= 0.55 || activeCmeImpactProb >= 0.7 || sLvl >= 3) {
+  if (
+    k >= 6 ||
+    f >= 0.55 ||
+    x >= 0.15 ||
+    sLvl >= 3 ||
+    cmeLv === "SEVERE" ||
+    cmeLv === "HIGH"
+  ) {
     return {
-      title: "Severe Storm Active",
+      title: "Active Solar Storm",
       body: "Strong solar wind and high-energy activity. Mid-latitude auroras, HF radio fades, and minor GPS drift are likely.",
       dot: "bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.9)]",
       titleCls: "text-rose-200",
     };
   }
-  if (k >= 4.5 || f >= 0.25 || activeCmeImpactProb >= 0.4 || sLvl >= 1) {
+  if (
+    k >= 4.5 ||
+    f >= 0.5 ||
+    sLvl >= 1 ||
+    cmeLv === "WATCH" ||
+    cmeLv === "WARNING"
+  ) {
     return {
       title: "Elevated Storm Watch",
       body: "Heightened solar activity may bring brighter Arctic auroras and brief high-latitude radio noise over the next 24 hours.",
@@ -117,11 +133,15 @@ function getEarthBrief(
   }
   return {
     title: "Quiet Solar Conditions",
-    body: "GPS, radio, and satellites are nominal. Auroras stay near the Arctic Circle.",
+    body: cmeGlancingOpen
+      ? "Weak glancing CME window open. GPS, radio, and satellites remain nominal."
+      : "GPS, radio, and satellites are nominal. Auroras stay near the Arctic Circle.",
     dot: "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]",
-    titleCls: "text-emerald-200",
+    titleCls: "text-white",
   };
 }
+
+const GOES_STEPS = ["A", "B", "C", "M", "X"] as const;
 
 export default function MobileHomeView({
   snapshot,
@@ -129,6 +149,35 @@ export default function MobileHomeView({
   mountWebGL,
 }: MobileHomeViewProps) {
   const [sdoError, setSdoError] = useState(false);
+  const [cmeAlertLevel, setCmeAlertLevel] = useState<string | null>(null);
+  const [cmeWinOpenCount, setCmeWinOpenCount] = useState<number>(0);
+
+  useEffect(() => {
+    let active = true;
+    const loadCmePosture = async () => {
+      try {
+        const res = await fetch(`${API_BASE}/api/cme`, { cache: "no-store" });
+        if (!res.ok) return;
+        const json = (await res.json()) as {
+          alert_level?: string;
+          arrival_window_open_count?: number;
+        };
+        if (!active) return;
+        if (typeof json.alert_level === "string") {
+          setCmeAlertLevel(json.alert_level);
+        }
+        if (typeof json.arrival_window_open_count === "number") {
+          setCmeWinOpenCount(json.arrival_window_open_count);
+        }
+      } catch {
+        // Fallback posture stays conservative using live snapshot scales
+      }
+    };
+    void loadCmePosture();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const gPill = getGScalePill(activeGCode);
 
@@ -138,19 +187,23 @@ export default function MobileHomeView({
 
   const flarePct = snapshot.flareProb != null ? snapshot.flareProb * 100 : 0;
   const xrsBg = snapshot.xrsClass || "B1.0";
+  const xrsClean = String(xrsBg).trim().toUpperCase();
+  const xrsLetter = xrsClean.charAt(0);
   const aurora = getAuroraEstimate(snapshot.kpPeak);
 
   const cmeInTransit = snapshot.cmeInTransit ?? 0;
-  const activeCmeImpactProb =
-    cmeInTransit > 0 ? (snapshot.cmeImpactProb ?? 0) : 0;
   const cmeActive = cmeInTransit > 0 && snapshot.cmeNextHours != null;
+  const cmeWindowOpen =
+    cmeWinOpenCount > 0 || (cmeActive && snapshot.cmeNextHours! <= 0);
   const cmeTracked = snapshot.cmeTrackedCount ?? 0;
 
   const earthBrief = getEarthBrief(
     snapshot.kpPeak,
     snapshot.flareProb,
-    activeCmeImpactProb,
-    snapshot.sepScale
+    snapshot.xProb24h,
+    snapshot.sepScale,
+    cmeAlertLevel,
+    cmeWindowOpen && String(cmeAlertLevel || "LOW").toUpperCase() === "LOW"
   );
 
   return (
@@ -290,11 +343,11 @@ export default function MobileHomeView({
         </div>
       </section>
 
-      {/* SCREEN 2 — EDITORIAL OBSERVATORY BRIEFING (OPEN OBSIDIAN + HAIRLINES) */}
+      {/* SCREEN 2 — EDITORIAL OBSERVATORY BRIEFING (MONOCHROME OBSIDIAN + HAIRLINES) */}
       <main id="today-in-space" className="px-4 pt-7 pb-5">
         <div className="flex items-baseline justify-between pb-5">
           <div>
-            <p className="font-mono text-[10px] tracking-[0.2em] text-amber-300/90 uppercase">
+            <p className="font-mono text-[10px] tracking-[0.2em] text-slate-400 uppercase">
               Today in Space
             </p>
             <h2 className="mt-1 text-lg font-semibold tracking-tight text-white">
@@ -312,27 +365,27 @@ export default function MobileHomeView({
           className="flex items-center gap-4 border-t border-white/10 py-6"
         >
           <div className="relative h-36 w-36 shrink-0">
-            {/* Subtle warm coronal ambient glow directly on obsidian */}
+            {/* Subtle warm coronal ambient glow directly behind real solar disk */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -inset-3 rounded-full bg-[radial-gradient(circle,rgba(245,158,11,0.22)_0%,rgba(234,88,12,0.06)_48%,transparent_72%)]"
+              className="pointer-events-none absolute -inset-3 rounded-full bg-[radial-gradient(circle,rgba(245,158,11,0.18)_0%,rgba(234,88,12,0.05)_48%,transparent_72%)]"
             />
-            {/* Razor-thin optical crosshair ticks */}
+            {/* Razor-thin monochrome optical crosshair ticks */}
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute -top-1 left-1/2 h-2 w-px -translate-x-1/2 bg-amber-300/45"
-            />
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute -bottom-1 left-1/2 h-2 w-px -translate-x-1/2 bg-amber-300/45"
+              className="pointer-events-none absolute -top-1 left-1/2 h-2 w-px -translate-x-1/2 bg-white/25"
             />
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 -left-1 h-px w-2 -translate-y-1/2 bg-amber-300/45"
+              className="pointer-events-none absolute -bottom-1 left-1/2 h-2 w-px -translate-x-1/2 bg-white/25"
             />
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 -right-1 h-px w-2 -translate-y-1/2 bg-amber-300/45"
+              className="pointer-events-none absolute top-1/2 -left-1 h-px w-2 -translate-y-1/2 bg-white/25"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 -right-1 h-px w-2 -translate-y-1/2 bg-white/25"
             />
 
             <div className="relative h-full w-full overflow-hidden rounded-full bg-[#030508] ring-1 ring-white/10">
@@ -353,7 +406,7 @@ export default function MobileHomeView({
           </div>
 
           <div className="min-w-0 flex-1 space-y-2.5">
-            <div className="font-mono text-[9.5px] tracking-[0.16em] text-amber-300/90 uppercase">
+            <div className="font-mono text-[9.5px] tracking-[0.16em] text-slate-400 uppercase">
               Live NASA SDO · 193Å
             </div>
 
@@ -361,19 +414,51 @@ export default function MobileHomeView({
               <strong className="text-[28px] leading-none font-semibold tracking-tight text-white">
                 {xrsBg}
               </strong>
-              <div className="mt-1.5 text-[11px] text-slate-400">
+              <div className="mt-1.5 text-[11px] text-slate-300">
                 24h M+ Risk{" "}
-                <strong className="font-semibold text-amber-300">
+                <strong
+                  className={`font-mono font-semibold ${
+                    flarePct >= 50
+                      ? "text-rose-300"
+                      : flarePct >= 20
+                        ? "text-amber-300"
+                        : "text-white"
+                  }`}
+                >
                   {snapshot.flareProb != null ? `${flarePct.toFixed(1)}%` : "—"}
                 </strong>
               </div>
             </div>
 
-            <GoesClassLadder xrsClass={xrsBg} compact />
+            {/* Monochrome quiet GOES ladder (A/B glass white; C/M/X semantic) */}
+            <div className="grid w-full grid-cols-5 gap-1 text-center font-mono text-[9.5px] font-bold tabular-nums">
+              {GOES_STEPS.map((cls) => {
+                const isCurr = xrsLetter === cls;
+                const activeTone =
+                  cls === "X"
+                    ? "bg-rose-500/25 text-rose-200 ring-1 ring-rose-400/65"
+                    : cls === "M"
+                      ? "bg-orange-500/25 text-orange-200 ring-1 ring-orange-400/65"
+                      : cls === "C"
+                        ? "bg-amber-500/20 text-amber-200 ring-1 ring-amber-400/55"
+                        : "border border-white/30 bg-white/10 text-white";
+
+                return (
+                  <div
+                    key={cls}
+                    className={`rounded-md py-1 transition ${
+                      isCurr ? activeTone : "bg-white/[0.03] text-slate-500"
+                    }`}
+                  >
+                    {isCurr ? xrsClean : cls}
+                  </div>
+                );
+              })}
+            </div>
 
             <Link
               href="/dashboard?tab=flare"
-              className="inline-flex items-center gap-1 pt-0.5 text-[11px] font-medium text-amber-300 transition hover:text-amber-200"
+              className="inline-flex items-center gap-1 pt-0.5 text-[11px] font-medium text-white/90 transition hover:text-white"
             >
               <span>Inspect Sun</span>
               <ArrowRight className="h-3 w-3" />
@@ -393,14 +478,14 @@ export default function MobileHomeView({
             </h3>
           </div>
 
-          <p className="mt-1.5 max-w-[38ch] text-[12.5px] leading-relaxed text-slate-300">
+          <p className="mt-1.5 max-w-[38ch] text-[12.5px] leading-relaxed text-slate-400">
             {earthBrief.body}
           </p>
 
           <div className="mt-5 grid grid-cols-3 divide-x divide-white/10 tabular-nums">
             <div className="pr-2.5">
               <div className="flex items-center gap-1 text-[10px] text-slate-400">
-                <Compass className="h-3 w-3 text-emerald-400" />
+                <Compass className="h-3 w-3 text-slate-400" />
                 <span>Aurora</span>
               </div>
               <div className="mt-1.5 text-sm font-semibold text-white">
@@ -413,7 +498,7 @@ export default function MobileHomeView({
 
             <div className="px-2.5">
               <div className="flex items-center gap-1 text-[10px] text-slate-400">
-                <Wind className="h-3 w-3 text-sky-400" />
+                <Wind className="h-3 w-3 text-slate-400" />
                 <span>Wind</span>
               </div>
               <div className="mt-1.5 text-sm font-semibold text-white">
@@ -426,20 +511,22 @@ export default function MobileHomeView({
 
             <div className="pl-2.5">
               <div className="flex items-center gap-1 text-[10px] text-slate-400">
-                <Radio className="h-3 w-3 text-orange-400" />
+                <Radio className="h-3 w-3 text-slate-400" />
                 <span>CME Corridor</span>
               </div>
               <div
                 className={`mt-1.5 text-sm font-semibold ${
                   cmeActive
-                    ? snapshot.cmeNextHours! <= 0
-                      ? "text-cyan-200"
-                      : "text-amber-300"
+                    ? cmeWindowOpen
+                      ? "text-sky-300"
+                      : String(cmeAlertLevel || "LOW").toUpperCase() === "LOW"
+                        ? "text-sky-300"
+                        : "text-amber-300"
                     : "text-emerald-300"
                 }`}
               >
                 {cmeActive
-                  ? snapshot.cmeNextHours! <= 0
+                  ? cmeWindowOpen
                     ? "Window Open"
                     : `T-${snapshot.cmeNextHours!.toFixed(1)}h`
                   : "Clear"}
@@ -454,31 +541,31 @@ export default function MobileHomeView({
         {/* Band 3 — Hairline-Framed Interactive 3D Lab Editorial Strip */}
         <Link
           href="/science"
-          className="group flex items-center gap-3.5 border-y border-white/10 py-4.5 transition hover:border-sky-400/40"
+          className="group flex items-center gap-3.5 border-y border-white/10 py-4.5 transition hover:border-white/25"
         >
           <svg
             viewBox="0 0 56 32"
             className="h-8 w-12 shrink-0"
             aria-hidden="true"
           >
-            <circle cx="11" cy="16" r="5.5" fill="#fbbf24" />
-            <circle cx="11" cy="16" r="9" fill="#fbbf24" opacity="0.16" />
+            <circle cx="11" cy="16" r="5.5" fill="#e2e8f0" />
+            <circle cx="11" cy="16" r="9" fill="#e2e8f0" opacity="0.12" />
             <path
               d="M 19 16 Q 31 6, 44 16"
               fill="none"
-              stroke="#38bdf8"
+              stroke="#94a3b8"
               strokeWidth="1.4"
               strokeDasharray="3 2.5"
             />
-            <circle cx="45" cy="16" r="3.6" fill="#38bdf8" />
+            <circle cx="45" cy="16" r="3.6" fill="#cbd5e1" />
             <circle
               cx="45"
               cy="16"
               r="6.5"
               fill="none"
-              stroke="#34d399"
+              stroke="#94a3b8"
               strokeWidth="1"
-              opacity="0.6"
+              opacity="0.45"
             />
           </svg>
 
@@ -491,11 +578,51 @@ export default function MobileHomeView({
             </p>
           </div>
 
-          <ArrowRight className="h-4 w-4 shrink-0 text-sky-300 transition group-hover:translate-x-0.5" />
+          <ArrowRight className="h-4 w-4 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-white" />
         </Link>
       </main>
 
-      <SiteFooter compact />
+      {/* Unified Monochrome Silver-Grey Minimal Footer */}
+      <footer className="mt-4 border-t border-white/10 px-4 py-5">
+        <div className="flex flex-col items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/prism-logo.png"
+              alt="PRISM Logo"
+              className="h-7 w-auto object-contain opacity-90"
+            />
+            <span className="text-xs text-slate-400">
+              PRISM ·{" "}
+              <Link href="/about" className="text-slate-200 transition hover:text-white">
+                Pixel Pilgrims
+              </Link>
+            </span>
+          </div>
+
+          <nav
+            aria-label="Compact footer navigation"
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400"
+          >
+            <Link href="/privacy" className="transition hover:text-slate-200">
+              Privacy
+            </Link>
+            <Link href="/terms" className="transition hover:text-slate-200">
+              Terms
+            </Link>
+            <Link href="/cookies" className="transition hover:text-slate-200">
+              Cookies
+            </Link>
+            <button
+              type="button"
+              onClick={openCookiePreferences}
+              className="text-slate-200 transition hover:text-white"
+            >
+              Cookie Settings
+            </button>
+          </nav>
+        </div>
+      </footer>
     </div>
   );
 }

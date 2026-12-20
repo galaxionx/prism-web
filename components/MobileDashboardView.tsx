@@ -542,11 +542,13 @@ export default function MobileDashboardView({
     ? "emerald"
     : cmeLevel === "SEVERE"
       ? "rose"
-      : cmeLevel === "WARNING" || activeImpactProb >= 0.6
+      : cmeLevel === "WARNING"
         ? "orange"
-        : cmeLevel === "WATCH" || activeImpactProb >= 0.35
+        : cmeLevel === "WATCH"
           ? "amber"
-          : "emerald";
+          : nextIsWindowOpen
+            ? "sky"
+            : "emerald";
 
   // Suppress stale backend CME Watch toast when corridor is clear (0 in flight)
   const effectiveToast =
@@ -897,9 +899,11 @@ export default function MobileDashboardView({
                   CME Arrival
                 </span>
                 <span
-                  className={`rounded border px-1.5 py-0.5 text-[9px] font-bold ${getLevelPillClass(
-                    cmeLevel
-                  )}`}
+                  className={`rounded border px-1.5 py-0.5 text-[9px] font-bold ${
+                    hasActiveCme && nextIsWindowOpen && cmeLevel === "LOW"
+                      ? "border-sky-400/45 bg-sky-500/15 text-sky-300"
+                      : getLevelPillClass(cmeLevel)
+                  }`}
                 >
                   {hasActiveCme ? (nextIsWindowOpen ? "Window" : cmeGScale) : "Clear"}
                 </span>

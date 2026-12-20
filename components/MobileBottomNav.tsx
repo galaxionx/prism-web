@@ -63,18 +63,18 @@ export default function MobileBottomNav() {
               href={href}
               aria-current={active ? "page" : undefined}
               className={`relative flex min-h-[52px] min-w-[44px] flex-1 flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium transition-colors ${
-                active ? "text-amber-300" : "text-slate-400 hover:text-slate-200"
+                active ? "text-white" : "text-slate-500 hover:text-slate-300"
               }`}
             >
               {active && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-0 h-0.5 w-10 rounded-full bg-gradient-to-r from-amber-400 to-sky-400 shadow-[0_0_12px_rgba(251,191,36,0.75)]"
+                  className="absolute top-0 h-0.5 w-8 rounded-full bg-white/90"
                 />
               )}
               <Icon
                 className={`h-4 w-4 ${
-                  active ? "text-amber-300" : "text-slate-400"
+                  active ? "text-white" : "text-slate-500"
                 }`}
               />
               <span className="leading-none">{label}</span>
