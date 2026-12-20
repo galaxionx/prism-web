@@ -10,7 +10,6 @@ import {
   ChevronDown,
   ChevronUp,
   Compass,
-  Flame,
   KeyRound,
   Layers,
   Minus,
@@ -152,7 +151,7 @@ function fmtPfu(pfu: number): string {
   return pfu.toFixed(2);
 }
 
-function fmtUtcCompact(iso: string | null | undefined): string {
+function fmtUtcFull(iso: string | null | undefined): string {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
@@ -160,7 +159,50 @@ function fmtUtcCompact(iso: string | null | undefined): string {
   const day = String(d.getUTCDate()).padStart(2, "0");
   const hh = String(d.getUTCHours()).padStart(2, "0");
   const mm = String(d.getUTCMinutes()).padStart(2, "0");
-  return `${mon} ${day} · ${hh}:${mm}Z`;
+  return `${mon} ${day} · ${hh}:${mm} UTC`;
+}
+
+function fmtUtcComma(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  const mon = d.toLocaleString("en-US", { month: "short", timeZone: "UTC" });
+  const day = String(d.getUTCDate()).padStart(2, "0");
+  const hh = String(d.getUTCHours()).padStart(2, "0");
+  const mm = String(d.getUTCMinutes()).padStart(2, "0");
+  return `${mon} ${day}, ${hh}:${mm}Z`;
+}
+
+function fmtDateOnlyUtc(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  const mon = d.toLocaleString("en-US", { month: "short", timeZone: "UTC" });
+  const day = String(d.getUTCDate()).padStart(2, "0");
+  return `${mon} ${day}`;
+}
+
+function getSpeedCue(speed: number): string {
+  if (speed >= 1000) return "Fast";
+  if (speed >= 500) return "Moderate";
+  return "Slow";
+}
+
+function getGImpactLabel(gScale: string): string {
+  switch (String(gScale || "G0").toUpperCase()) {
+    case "G5":
+      return "Extreme Storm (G5)";
+    case "G4":
+      return "Severe Storm (G4)";
+    case "G3":
+      return "Strong Storm (G3)";
+    case "G2":
+      return "Moderate Storm (G2)";
+    case "G1":
+      return "Minor Storm (G1)";
+    default:
+      return "Quiet (G0)";
+  }
 }
 
 function fmtCountdown(hrs: number | null | undefined): string {
@@ -326,6 +368,7 @@ export default function MobileDashboardView({
 }: MobileDashboardViewProps) {
   const [activeTab, setActiveTab] = useState<EngineTab>("overview");
   const [showL1Details, setShowL1Details] = useState(false);
+  const [showCmeDetails, setShowCmeDetails] = useState(false);
   const [sortMode, setSortMode] = useState<SortMode>("risk");
   const [showAllCmes, setShowAllCmes] = useState(false);
 
@@ -438,17 +481,55 @@ export default function MobileDashboardView({
 
   // Never escalate CME posture to WATCH from a passed historical CME or weak G0 glancing window
   const cmeLevel = hasActiveCme ? rawCmeLevel : "LOW";
-  const cmeAdvisory = hasActiveCme
-    ? cme?.advisory_label || (cmeLevel === "LOW" ? "Glancing Window" : cmeLevel === "SEVERE" ? "Severe Impact" : "Storm Watch")
-    : "Corridor Clear";
 
   const nextEtaIso = nextActiveCme?.predicted_arrival_utc ?? cme?.next_arrival_utc ?? null;
   const nextQ10Iso = nextActiveCme?.arrival_q10_utc ?? cme?.next_arrival_q10_utc ?? null;
   const nextQ90Iso = nextActiveCme?.arrival_q90_utc ?? cme?.next_arrival_q90_utc ?? null;
   const nextEtaHrs = nextActiveCme?.hours_to_arrival ?? cme?.next_arrival_hours ?? null;
-  const nextEtaUtcLabel = fmtUtcCompact(nextEtaIso);
-  const nextQ10UtcLabel = fmtUtcCompact(nextQ10Iso);
-  const nextQ90UtcLabel = fmtUtcCompact(nextQ90Iso);
+  const nextEtaUtcFull = fmtUtcFull(nextEtaIso);
+  const nextLaunchComma = fmtUtcComma(nextActiveCme?.start_time);
+  const nextQ10Comma = fmtUtcComma(nextQ10Iso);
+  const nextQ90Comma = fmtUtcComma(nextQ90Iso);
+  const nextQ90UtcFull = fmtUtcFull(nextQ90Iso);
+  const nextSpeed = safeNum(nextActiveCme?.speed, 0);
+
+  const cmeHeadlineInfo = !hasActiveCme
+    ? {
+        headline: "Corridor Clear",
+        pill: "All Clear",
+        pillCls: "border-emerald-500/35 bg-emerald-500/12 text-emerald-300",
+        takeaway:
+          "No Earth-directed solar eruptions are currently in flight toward Earth.",
+      }
+    : cmeLevel === "SEVERE"
+      ? {
+          headline: "Strong CME Impact Ahead",
+          pill: "Storm Alert",
+          pillCls: "border-rose-500/45 bg-rose-500/15 text-rose-300",
+          takeaway:
+            "A fast Earth-bound eruption is approaching with elevated geomagnetic storm odds.",
+        }
+      : cmeLevel === "WATCH" || cmeLevel === "WARNING"
+        ? {
+            headline: "Solar Cloud Heading to Earth",
+            pill: "Storm Watch",
+            pillCls: "border-amber-500/45 bg-amber-500/15 text-amber-300",
+            takeaway:
+              "An Earth-bound eruption is approaching with elevated geomagnetic storm odds.",
+          }
+        : nextIsWindowOpen
+          ? {
+              headline: "Weak Glancing Arrival",
+              pill: "Passing Now",
+              pillCls: "border-sky-400/45 bg-sky-500/15 text-sky-300",
+              takeaway: `${nextSpeed >= 500 ? "A glancing solar cloud" : "A slow solar cloud"} is passing Earth's window through ${nextQ90UtcFull}, too weak to trigger a storm.`,
+            }
+          : {
+              headline: "Glancing Cloud Incoming",
+              pill: "In Transit",
+              pillCls: "border-sky-400/45 bg-sky-500/15 text-sky-300",
+              takeaway: `A glancing solar cloud is approaching Earth (expected ${nextEtaUtcFull}), below storm levels.`,
+            };
 
   const etaMs = nextEtaIso ? Date.parse(nextEtaIso) : Number.NaN;
   const q10Ms = nextQ10Iso ? Date.parse(nextQ10Iso) : Number.NaN;
@@ -461,7 +542,7 @@ export default function MobileDashboardView({
         ? snapMs
         : etaMs;
 
-  // Proportional P10 -> Est. ETA -> P90 offsets for WINDOW OPEN
+  // Proportional Earliest -> Expected -> Closes offsets for WINDOW OPEN
   const hasWindowBounds =
     Number.isFinite(q10Ms) && Number.isFinite(q90Ms) && q90Ms > q10Ms;
   const windowEtaPct =
@@ -486,14 +567,25 @@ export default function MobileDashboardView({
         ? clamp(((etaUsedHrs - nextEtaHrs) / etaUsedHrs) * 100, 4, 96)
         : 20;
 
-  const cmeSeverityPillCls =
-    cmeGScale === "G5" || cmeGScale === "G4"
-      ? "border-rose-500/45 bg-rose-500/15 text-rose-300"
-      : cmeGScale === "G3"
-        ? "border-orange-500/45 bg-orange-500/15 text-orange-300"
-        : cmeGScale === "G2" || cmeGScale === "G1"
-          ? "border-amber-500/45 bg-amber-500/15 text-amber-300"
-          : "border-emerald-500/35 bg-emerald-500/10 text-emerald-300";
+  const stormChancePct = Math.round(activeG1Prob * 100);
+  const stormChanceCls =
+    stormChancePct >= 50
+      ? "text-rose-300"
+      : stormChancePct >= 20
+        ? "text-amber-300"
+        : "text-emerald-300";
+  const stormChanceSub =
+    stormChancePct >= 50
+      ? "High storm odds"
+      : stormChancePct >= 20
+        ? "Elevated odds"
+        : "Low storm odds";
+  const cmeImpactHeadline =
+    !hasActiveCme || maxKp72h <= 0 ? "None" : getGImpactLabel(cmeGScale);
+  const cmeImpactSub =
+    !hasActiveCme || maxKp72h <= 0
+      ? "No impact expected"
+      : `Est. peak Kp ${maxKp72h.toFixed(1)}`;
 
   const sortedCmes = useMemo(() => {
     const copy = [...cmeEvents];
@@ -1398,307 +1490,311 @@ export default function MobileDashboardView({
 
             {activeTab === "cme" && (
               <div className="space-y-3">
-                {/* Summary Card */}
+                {/* Card 1 — Calm, Plain-English Earth Arrival Status */}
                 <div className="ops-panel rounded-2xl p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <span className="font-mono text-[10px] tracking-wider text-orange-300 uppercase">
-                        CME Arrival Engine · CME v1.2
-                      </span>
-                      <h2 className="mt-0.5 text-lg font-bold text-white">
-                        {cmeLevel} · {nextIsWindowOpen ? "Window Open" : cmeAdvisory}
-                      </h2>
-                    </div>
+                  <span className="font-mono text-[10px] tracking-wider text-amber-300/80 uppercase">
+                    CME Arrival Engine · CME v1.2
+                  </span>
+
+                  <div className="mt-1 flex items-center justify-between gap-2">
+                    <h2 className="text-[18px] leading-snug font-bold tracking-tight text-white">
+                      {cmeHeadlineInfo.headline}
+                    </h2>
                     <span
-                      className={`rounded-lg border px-2 py-0.5 text-[10px] font-semibold ${getLevelPillClass(
-                        cmeLevel
-                      )}`}
+                      className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${cmeHeadlineInfo.pillCls}`}
                     >
-                      DONKI {String(cme?.donki_feed_status || "OK").toUpperCase()}
+                      {cmeHeadlineInfo.pill}
                     </span>
                   </div>
 
-                  {/* Corridor Status Card: P10 -> Est. ETA -> P90 when WINDOW OPEN, Sun -> L1 -> Earth otherwise */}
-                  <div className="ops-inset mt-3 rounded-xl p-3">
-                    {hasActiveCme && nextIsWindowOpen ? (
-                      <>
-                        <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="font-medium text-slate-300">
-                            Active Sun-to-Earth Corridor
-                          </span>
-                          <span className="shrink-0 rounded border border-sky-400/45 bg-sky-500/15 px-1.5 py-0.5 text-[9.5px] font-semibold text-sky-300">
-                            Window Open
-                          </span>
-                        </div>
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-slate-300/85">
+                    {cmeHeadlineInfo.takeaway}
+                  </p>
 
-                        <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-[11px] tabular-nums">
-                          <strong className="font-semibold text-white">
-                            Est. ETA {nextEtaUtcLabel}
-                          </strong>
-                          <span className="text-[10.5px] text-slate-400">
-                            Window ends {nextQ90UtcLabel}
-                          </span>
-                        </div>
-
-                        {/* P10 -> Est. ETA -> P90 Arrival Window Track */}
-                        <div className="mt-3 space-y-1.5">
-                          <div className="relative h-2 w-full rounded-full bg-[#1B1F27]">
-                            <div
-                              style={{ width: `${windowNowPct}%` }}
-                              className={`h-full rounded-full transition-all duration-500 ${
-                                cmeLevel === "SEVERE"
-                                  ? "bg-gradient-to-r from-rose-500/45 to-rose-400"
-                                  : cmeLevel === "WATCH" || cmeLevel === "WARNING"
-                                    ? "bg-gradient-to-r from-amber-500/45 to-amber-400"
-                                    : "bg-gradient-to-r from-sky-500/45 to-cyan-400"
-                              }`}
-                            />
-                            {/* Earliest P10 Endpoint */}
-                            <span
-                              aria-hidden="true"
-                              className="absolute top-1/2 left-0 h-2 w-2 -translate-y-1/2 rounded-full bg-slate-400"
-                            />
-                            {/* True Proportional Est. ETA Tick */}
-                            <span
-                              aria-hidden="true"
-                              style={{ left: `${windowEtaPct}%` }}
-                              className="absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 rounded-full bg-white/85"
-                            />
-                            {/* Current-Time Indicator inside [P10, P90] */}
-                            <span
-                              aria-hidden="true"
-                              style={{ left: `${windowNowPct}%` }}
-                              className={`absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white ${
-                                cmeLevel === "SEVERE"
-                                  ? "bg-rose-400 shadow-[0_0_10px_rgba(251,113,133,0.85)]"
-                                  : cmeLevel === "WATCH" || cmeLevel === "WARNING"
-                                    ? "bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.85)]"
-                                    : "bg-cyan-300 shadow-[0_0_10px_rgba(103,232,249,0.9)]"
-                              }`}
-                            />
-                            {/* Latest P90 Endpoint */}
-                            <span
-                              aria-hidden="true"
-                              className="absolute top-1/2 right-0 h-2 w-2 -translate-y-1/2 rounded-full bg-slate-400"
-                            />
-                          </div>
-
-                          <div className="relative h-3.5 font-mono text-[9px] text-slate-500">
-                            <span className="absolute left-0">Earliest P10</span>
-                            <span
-                              style={{ left: `${windowEtaPct}%` }}
-                              className="absolute -translate-x-1/2 font-semibold whitespace-nowrap text-slate-200"
-                            >
-                              Est. ETA
+                  {/* Single Clean Arrival Timeline (Zero Duplicate Dates) */}
+                  {hasActiveCme ? (
+                    <div className="ops-inset mt-4 rounded-xl p-3.5">
+                      {nextIsWindowOpen ? (
+                        <>
+                          <div className="flex items-baseline justify-between gap-2">
+                            <span className="text-[12px] text-slate-400">
+                              Expected Arrival
                             </span>
-                            <span className="absolute right-0">Latest P90</span>
+                            <strong className="text-[13px] font-semibold text-white tabular-nums">
+                              {nextEtaUtcFull}
+                            </strong>
                           </div>
-                        </div>
 
-                        <div className="mt-1.5 flex justify-between border-t border-white/10 pt-2 text-[10px] text-slate-400 tabular-nums">
-                          <span>{nextQ10UtcLabel}</span>
-                          <span>{nextQ90UtcLabel}</span>
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <span className="font-medium text-slate-300">
-                            {hasActiveCme
-                              ? "Active Sun-to-Earth Corridor"
-                              : "Transit Corridor Clear"}
-                          </span>
-                          <span
-                            className={`font-semibold tabular-nums ${
-                              hasActiveCme ? "text-cyan-300" : "text-emerald-300"
-                            }`}
-                          >
-                            {hasActiveCme
-                              ? `${fmtCountdown(nextEtaHrs)} · Est. ${nextEtaUtcLabel}`
-                              : "No Earth-Bound Shocks"}
-                          </span>
-                        </div>
+                          <div className="mt-3">
+                            <div className="relative h-1.5 w-full rounded-full bg-[#1B1F27]">
+                              <div
+                                style={{ width: `${windowNowPct}%` }}
+                                className={`h-full rounded-full transition-all duration-500 ${
+                                  cmeLevel === "SEVERE"
+                                    ? "bg-gradient-to-r from-rose-500/45 to-rose-400"
+                                    : cmeLevel === "WATCH" || cmeLevel === "WARNING"
+                                      ? "bg-gradient-to-r from-amber-500/45 to-amber-400"
+                                      : "bg-gradient-to-r from-sky-500/45 to-cyan-400"
+                                }`}
+                              />
+                              <span
+                                aria-hidden="true"
+                                style={{ left: `${windowEtaPct}%` }}
+                                className="absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 rounded-full bg-white/85"
+                              />
+                              <span
+                                aria-hidden="true"
+                                style={{ left: `${windowNowPct}%` }}
+                                className={`absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white ${
+                                  cmeLevel === "SEVERE"
+                                    ? "bg-rose-400 shadow-[0_0_10px_rgba(251,113,133,0.85)]"
+                                    : cmeLevel === "WATCH" || cmeLevel === "WARNING"
+                                      ? "bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.85)]"
+                                      : "bg-cyan-300 shadow-[0_0_10px_rgba(103,232,249,0.9)]"
+                                }`}
+                              />
+                            </div>
 
-                        {/* Sun -> L1 -> Earth Spatial Track */}
-                        <div className="mt-3 space-y-1.5">
-                          <div className="relative h-2 w-full rounded-full bg-[#1B1F27]">
-                            <span
-                              aria-hidden="true"
-                              className="absolute top-1/2 left-0 h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.75)]"
-                            />
-                            <span
-                              aria-hidden="true"
-                              style={{ left: "78%" }}
-                              className={`absolute -top-0.5 -bottom-0.5 w-0.5 -translate-x-1/2 rounded-full ${
-                                hasActiveCme && activeImpactProb >= 0.4
-                                  ? "bg-sky-300"
-                                  : "bg-white/40"
-                              }`}
-                            />
-                            {hasActiveCme && (
+                            <div className="relative mt-2.5 flex items-center justify-between text-[10px] text-slate-400 tabular-nums">
+                              <span>Earliest · {nextQ10Comma}</span>
+                              <span>Closes · {nextQ90Comma}</span>
+                            </div>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="flex items-baseline justify-between gap-2">
+                            <span className="text-[12px] text-slate-400">
+                              Expected Arrival
+                            </span>
+                            <strong className="text-[13px] font-semibold text-white tabular-nums">
+                              {fmtCountdown(nextEtaHrs)} · {nextEtaUtcFull}
+                            </strong>
+                          </div>
+
+                          <div className="mt-3">
+                            <div className="relative h-1.5 w-full rounded-full bg-[#1B1F27]">
+                              <span
+                                aria-hidden="true"
+                                className="absolute top-1/2 left-0 h-2 w-2 -translate-y-1/2 rounded-full bg-amber-400"
+                              />
+                              <span
+                                aria-hidden="true"
+                                style={{ left: "78%" }}
+                                className="absolute -top-0.5 -bottom-0.5 w-0.5 -translate-x-1/2 rounded-full bg-white/45"
+                              />
                               <div
                                 style={{ width: `${transitPct}%` }}
                                 className={`h-full rounded-full transition-all duration-500 ${
                                   activeImpactProb >= 0.7 || cmeLevel === "SEVERE"
-                                    ? "bg-rose-400 shadow-[0_0_10px_rgba(251,113,133,0.75)]"
-                                    : "bg-orange-400 shadow-[0_0_10px_rgba(251,146,60,0.75)]"
+                                    ? "bg-rose-400"
+                                    : "bg-amber-400"
                                 }`}
                               />
-                            )}
-                            <span
-                              aria-hidden="true"
-                              className={`absolute top-1/2 right-0 h-2.5 w-2.5 -translate-y-1/2 rounded-full ${
-                                hasActiveCme
-                                  ? "bg-orange-300 shadow-[0_0_8px_rgba(251,146,60,0.85)]"
-                                  : "bg-emerald-400/80"
-                              }`}
-                            />
+                              <span
+                                aria-hidden="true"
+                                className="absolute top-1/2 right-0 h-2 w-2 -translate-y-1/2 rounded-full bg-sky-300"
+                              />
+                            </div>
+
+                            <div className="relative mt-2 flex items-center justify-between font-mono text-[9.5px] text-slate-500">
+                              <span>Sun</span>
+                              <span
+                                style={{ left: "78%" }}
+                                className="absolute -translate-x-1/2"
+                              >
+                                L1 Buoy
+                              </span>
+                              <span>Earth</span>
+                            </div>
+
+                            <div className="mt-1.5 flex items-center justify-between text-[10px] text-slate-400 tabular-nums">
+                              <span>Launched {nextLaunchComma}</span>
+                              <span>ETA {fmtUtcComma(nextEtaIso)}</span>
+                            </div>
                           </div>
-
-                          <div className="relative flex justify-between font-mono text-[9px] text-slate-500">
-                            <span>Sun Launch</span>
-                            <span
-                              style={{ left: "78%" }}
-                              className="absolute -translate-x-1/2"
-                            >
-                              L1 Gate
-                            </span>
-                            <span>Earth</span>
-                          </div>
-                        </div>
-
-                        {hasActiveCme && nextQ10Iso && nextQ90Iso && (
-                          <div className="mt-2 flex justify-between border-t border-white/10 pt-2 text-[10px] text-slate-400 tabular-nums">
-                            <span>Earliest P10 {nextQ10UtcLabel}</span>
-                            <span>Latest P90 {nextQ90UtcLabel}</span>
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </div>
-
-                  <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-                    <div className="ops-inset rounded-xl py-2">
-                      <div className="text-base font-bold text-white tabular-nums">
-                        {active7d}
-                      </div>
-                      <div className="text-[9px] text-slate-400">7d Tracked</div>
-                    </div>
-                    <div className="ops-inset rounded-xl py-2">
-                      <div
-                        className={`text-base font-bold tabular-nums ${
-                          inTransit > 0 ? "text-orange-300" : "text-slate-300"
-                        }`}
-                      >
-                        {earthDirected}
-                      </div>
-                      <div className="text-[9px] text-slate-400">
-                        7d Earth-Hit
-                      </div>
-                    </div>
-                    <div className="ops-inset rounded-xl py-2">
-                      <div className="text-base font-bold text-sky-300 tabular-nums">
-                        {inTransit}
-                      </div>
-                      <div className="text-[9px] text-slate-400">
-                        {windowOpenCount > 0 ? "Active" : "In Flight"}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="ops-inset mt-3 rounded-xl p-3">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="text-slate-400">24–72h Storm Severity</span>
-                      {!hasActiveCme || maxKp72h <= 0 ? (
-                        <strong className="font-bold text-white tabular-nums">
-                          Quiet (&lt;G1)
-                        </strong>
-                      ) : (
-                        <div className="inline-flex items-center gap-1.5 tabular-nums">
-                          <strong className="font-bold text-white">
-                            Kp {maxKp72h.toFixed(1)}
-                          </strong>
-                          <span
-                            className={`rounded border px-1.5 py-0.5 text-[9px] font-bold ${cmeSeverityPillCls}`}
-                          >
-                            NOAA {cmeGScale}
-                          </span>
-                        </div>
+                        </>
                       )}
                     </div>
+                  ) : (
+                    <div className="mt-3.5 flex items-center gap-2 rounded-xl border border-white/[0.07] bg-[#111318] px-3.5 py-2.5 text-[12px] text-slate-300">
+                      <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)]" />
+                      <span>Sun-to-Earth corridor is quiet</span>
+                    </div>
+                  )}
 
-                    <div className="mt-2.5 grid grid-cols-2 gap-3 border-t border-white/10 pt-2.5">
-                      <div>
-                        <div className="mb-1 flex justify-between text-[10px] text-slate-400 tabular-nums">
-                          <span>72h G1+</span>
-                          <span
-                            className={`font-semibold ${
-                              activeG1Prob >= 0.4
-                                ? "text-rose-300"
-                                : activeG1Prob >= 0.15
-                                  ? "text-amber-300"
-                                  : "text-emerald-300"
-                            }`}
-                          >
-                            {fmtPct(activeG1Prob, 1)}
-                          </span>
-                        </div>
-                        <LinearRangeBar
-                          value={activeG1Prob * 100}
-                          min={0}
-                          max={100}
-                          tone={
-                            activeG1Prob >= 0.4
-                              ? "rose"
-                              : activeG1Prob >= 0.15
-                                ? "amber"
-                                : "emerald"
-                          }
-                        />
+                  {/* Clean 2-Column Impact Strip */}
+                  <div className="mt-4 grid grid-cols-2 divide-x divide-white/[0.08] border-t border-white/[0.08] pt-3.5 tabular-nums">
+                    <div className="pr-3">
+                      <div className="font-mono text-[10px] tracking-wider text-slate-400 uppercase">
+                        Expected Impact
                       </div>
-                      <div>
-                        <div className="mb-1 flex justify-between text-[10px] text-slate-400 tabular-nums">
-                          <span>72h G2+</span>
-                          <span
-                            className={`font-semibold ${
-                              activeG2Prob >= 0.4
-                                ? "text-rose-300"
-                                : activeG2Prob >= 0.15
-                                  ? "text-amber-300"
-                                  : "text-emerald-300"
-                            }`}
-                          >
-                            {fmtPct(activeG2Prob, 1)}
-                          </span>
-                        </div>
-                        <LinearRangeBar
-                          value={activeG2Prob * 100}
-                          min={0}
-                          max={100}
-                          tone={
-                            activeG2Prob >= 0.4
-                              ? "rose"
-                              : activeG2Prob >= 0.15
-                                ? "amber"
-                                : "emerald"
-                          }
-                        />
+                      <div className="mt-1 text-[16px] leading-snug font-semibold text-white">
+                        {cmeImpactHeadline}
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-slate-400">
+                        {cmeImpactSub}
+                      </div>
+                    </div>
+
+                    <div className="pl-3.5">
+                      <div className="font-mono text-[10px] tracking-wider text-slate-400 uppercase">
+                        Storm Chance (72h)
+                      </div>
+                      <div
+                        className={`mt-1 text-[16px] leading-snug font-semibold ${stormChanceCls}`}
+                      >
+                        {stormChancePct}%
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-slate-400">
+                        {stormChanceSub}
                       </div>
                     </div>
                   </div>
+
+                  {/* Collapsible Technical Details Accordion (Matches Overview Tab) */}
+                  <button
+                    type="button"
+                    aria-expanded={showCmeDetails}
+                    onClick={() => setShowCmeDetails((v) => !v)}
+                    className="mt-3.5 flex w-full items-center justify-between border-t border-white/[0.08] pt-3 text-[11px] font-medium text-slate-400 transition hover:text-slate-200"
+                  >
+                    <span>
+                      {showCmeDetails
+                        ? "Hide CME physics details"
+                        : "Show CME physics details"}
+                    </span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 transition-transform ${
+                        showCmeDetails ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+
+                  {showCmeDetails && (
+                    <div className="mt-3 space-y-3 border-t border-white/[0.07] pt-3 tabular-nums">
+                      <div className="grid grid-cols-3 divide-x divide-white/[0.08] text-center text-[11px]">
+                        <div className="pr-2">
+                          <div className="text-[9.5px] text-slate-500 uppercase">
+                            7d Tracked
+                          </div>
+                          <div className="mt-0.5 text-sm font-semibold text-white">
+                            {active7d}
+                          </div>
+                        </div>
+                        <div className="px-2">
+                          <div className="text-[9.5px] text-slate-500 uppercase">
+                            7d Earth-Hit
+                          </div>
+                          <div
+                            className={`mt-0.5 text-sm font-semibold ${
+                              inTransit > 0 ? "text-amber-300" : "text-slate-300"
+                            }`}
+                          >
+                            {earthDirected}
+                          </div>
+                        </div>
+                        <div className="pl-2">
+                          <div className="text-[9.5px] text-slate-500 uppercase">
+                            {windowOpenCount > 0 ? "Active" : "In Flight"}
+                          </div>
+                          <div className="mt-0.5 text-sm font-semibold text-sky-300">
+                            {inTransit}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <div className="mb-1 flex justify-between text-[10px] text-slate-400">
+                            <span>72h G1+</span>
+                            <span
+                              className={`font-semibold ${
+                                activeG1Prob >= 0.4
+                                  ? "text-rose-300"
+                                  : activeG1Prob >= 0.15
+                                    ? "text-amber-300"
+                                    : "text-emerald-300"
+                              }`}
+                            >
+                              {fmtPct(activeG1Prob, 1)}
+                            </span>
+                          </div>
+                          <LinearRangeBar
+                            value={activeG1Prob * 100}
+                            min={0}
+                            max={100}
+                            tone={
+                              activeG1Prob >= 0.4
+                                ? "rose"
+                                : activeG1Prob >= 0.15
+                                  ? "amber"
+                                  : "emerald"
+                            }
+                          />
+                        </div>
+                        <div>
+                          <div className="mb-1 flex justify-between text-[10px] text-slate-400">
+                            <span>72h G2+</span>
+                            <span
+                              className={`font-semibold ${
+                                activeG2Prob >= 0.4
+                                  ? "text-rose-300"
+                                  : activeG2Prob >= 0.15
+                                    ? "text-amber-300"
+                                    : "text-emerald-300"
+                              }`}
+                            >
+                              {fmtPct(activeG2Prob, 1)}
+                            </span>
+                          </div>
+                          <LinearRangeBar
+                            value={activeG2Prob * 100}
+                            min={0}
+                            max={100}
+                            tone={
+                              activeG2Prob >= 0.4
+                                ? "rose"
+                                : activeG2Prob >= 0.15
+                                  ? "amber"
+                                  : "emerald"
+                            }
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between border-t border-white/[0.07] pt-2.5 font-mono text-[10px] text-slate-400">
+                        <span>
+                          DONKI Feed:{" "}
+                          <strong className="text-slate-200">
+                            {String(cme?.donki_feed_status || "OK").toUpperCase()}
+                          </strong>
+                        </span>
+                        <span className="rounded border border-white/[0.08] bg-[#111318] px-2 py-0.5 text-slate-300">
+                          ElEvo-DBM + ML v1.2
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
-                {/* Mobile Card-Based CME Watchlist */}
+                {/* Card 2 — Clean, Scannable Recent Solar Eruptions */}
                 {sortedCmes.length > 0 && (
-                  <div className="ops-panel rounded-2xl p-3.5">
-                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-white">
-                        Recent CME Watchlist ({sortedCmes.length})
-                      </span>
+                  <div className="ops-panel rounded-2xl p-4">
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <h3 className="text-[14px] font-semibold text-white">
+                          Recent Eruptions
+                        </h3>
+                        <p className="text-[11px] text-slate-400">
+                          {sortedCmes.length} in last 7 days
+                        </p>
+                      </div>
+
                       <div
-                        className="ops-inset inline-flex rounded-lg p-0.5 text-[10px] font-semibold"
+                        className="ops-inset inline-flex shrink-0 rounded-lg p-0.5 text-[10px] font-semibold"
                         role="group"
-                        aria-label="CME sort order"
+                        aria-label="Eruption sort order"
                       >
                         <button
                           type="button"
@@ -1725,124 +1821,118 @@ export default function MobileDashboardView({
                       </div>
                     </div>
 
-                    <div className="space-y-2.5">
+                    <div className="divide-y divide-white/[0.07] border-t border-white/[0.07]">
                       {visibleCmes.map((ev) => {
                         const imp = clamp(safeNum(ev.impact_probability, 0), 0, 1);
+                        const evSpeed = Math.round(safeNum(ev.speed, 0));
                         const evPeakKp = safeNum(ev.predicted_peak_kp, 0);
                         const badge = getEventStatusBadge(ev);
                         const overtake = Boolean(ev.will_overtake) && imp >= 0.15;
-                        const isWeakGlancingWindow =
-                          badge.label === "WINDOW OPEN" &&
-                          evPeakKp < 4.5 &&
-                          imp < 0.7;
-                        const hitBarTone: DialTone = isWeakGlancingWindow
-                          ? "sky"
-                          : imp >= 0.7 || (evPeakKp >= 4.5 && imp >= 0.4)
-                            ? "rose"
-                            : imp >= 0.25
-                              ? "amber"
-                              : "emerald";
+                        const isEarthDirected = imp >= 0.2;
+                        const isEventActive =
+                          badge.label === "WINDOW OPEN" ||
+                          badge.label === "IN TRANSIT";
+
+                        const plainPill =
+                          badge.label === "WINDOW OPEN"
+                            ? {
+                                text: "Passing Now",
+                                cls: "border-sky-400/45 bg-sky-500/15 text-sky-300",
+                              }
+                            : badge.label === "IN TRANSIT"
+                              ? {
+                                  text: "Heading to Earth",
+                                  cls:
+                                    evPeakKp >= 4.5 || imp >= 0.7
+                                      ? "border-rose-500/45 bg-rose-500/15 text-rose-300"
+                                      : "border-amber-400/45 bg-amber-500/15 text-amber-300",
+                                }
+                              : badge.label === "PASSED"
+                                ? {
+                                    text: "Passed",
+                                    cls: "border-white/[0.12] bg-white/[0.06] text-slate-400",
+                                  }
+                                : {
+                                    text: "Will Miss Earth",
+                                    cls: "border-white/[0.09] bg-[#111318] text-slate-400",
+                                  };
+
+                        const accentBarCls =
+                          evPeakKp >= 4.5 || imp >= 0.7
+                            ? "bg-rose-400"
+                            : badge.label === "IN TRANSIT"
+                              ? "bg-amber-400"
+                              : "bg-sky-400";
 
                         return (
-                          <div
-                            key={ev.cme_id}
-                            className="ops-inset rounded-xl p-3"
-                          >
+                          <div key={ev.cme_id} className="py-3 first:pt-3 last:pb-1">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-mono text-[11px] font-semibold text-slate-200 tabular-nums">
-                                {fmtUtcCompact(ev.start_time)}
-                              </span>
-                              <div className="flex items-center gap-1.5">
+                              <div className="min-w-0 text-[13px] tabular-nums">
+                                <strong className="font-semibold text-white">
+                                  {fmtDateOnlyUtc(ev.start_time)} · {evSpeed} km/s
+                                </strong>
+                                <span className="ml-1.5 text-[11px] font-medium text-slate-400">
+                                  {getSpeedCue(evSpeed)}
+                                </span>
+                              </div>
+
+                              <div className="flex shrink-0 items-center gap-1.5">
                                 {overtake && (
-                                  <span className="inline-flex items-center gap-1 rounded border border-rose-500/45 bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-rose-300">
+                                  <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/45 bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-rose-300">
                                     <Layers className="h-2.5 w-2.5" />
                                     Overtake
                                   </span>
                                 )}
                                 <span
-                                  className={`rounded border px-1.5 py-0.5 text-[9px] font-bold ${badge.cls}`}
+                                  className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${plainPill.cls}`}
                                 >
-                                  {badge.label}
+                                  {plainPill.text}
                                 </span>
                               </div>
                             </div>
 
-                            <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-slate-300 tabular-nums">
-                              <span>
-                                <strong className="text-white">
-                                  {Math.round(safeNum(ev.speed, 0))}
-                                </strong>{" "}
-                                km/s
-                              </span>
-                              <span>
-                                {Math.round(safeNum(ev.half_angle, 0))}&deg;{" "}
-                                {ev.is_halo ? "Halo" : "Cone"}
-                              </span>
-                              {ev.parent_flare_class && (
-                                <span className="inline-flex items-center gap-1 text-amber-300">
-                                  <Flame className="h-3 w-3" />
-                                  {ev.parent_flare_class}
-                                </span>
-                              )}
-                            </div>
+                            {isEarthDirected ? (
+                              <div className="mt-1.5">
+                                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11.5px] text-slate-300 tabular-nums">
+                                  <span className="font-medium text-white">
+                                    {Math.round(imp * 100)}% hit chance
+                                  </span>
+                                  <span className="text-slate-600">·</span>
+                                  <span className="text-slate-400">
+                                    {badge.label === "PASSED"
+                                      ? "Passed Earth"
+                                      : badge.label === "IN TRANSIT"
+                                        ? `${fmtCountdown(ev.hours_to_arrival)} (${fmtUtcComma(ev.predicted_arrival_utc)})`
+                                        : `Expected ${fmtUtcComma(ev.predicted_arrival_utc)}`}
+                                  </span>
+                                  <span className="text-slate-600">·</span>
+                                  <span
+                                    className={
+                                      evPeakKp >= 5
+                                        ? "font-semibold text-amber-300"
+                                        : "font-semibold text-emerald-300"
+                                    }
+                                  >
+                                    {ev.predicted_g_scale} (Kp {evPeakKp.toFixed(1)})
+                                  </span>
+                                </div>
 
-                            <div className="mt-2.5">
-                              <LinearRangeBar
-                                value={imp * 100}
-                                min={0}
-                                max={100}
-                                threshold={40}
-                                tone={hitBarTone}
-                              />
-                            </div>
-
-                            <div className="mt-2 grid grid-cols-[minmax(0,0.72fr)_minmax(0,1.52fr)_minmax(0,0.78fr)] items-start gap-2 border-t border-white/10 pt-2 text-[11px] tabular-nums">
-                              <div>
-                                <div className="text-[9px] text-slate-500 uppercase">
-                                  Hit Odds
-                                </div>
-                                <div className="font-semibold text-white">
-                                  {fmtPct(imp, 1)}
-                                </div>
-                              </div>
-                              <div>
-                                <div className="text-[9px] text-slate-500 uppercase">
-                                  Arrival ETA
-                                </div>
-                                {badge.isOffAxis ? (
-                                  <div className="text-slate-500">Miss likely</div>
-                                ) : badge.label === "WINDOW OPEN" ? (
-                                  <div className="space-y-0.5 leading-tight">
-                                    <div className="text-[10.5px] font-semibold whitespace-nowrap text-cyan-200">
-                                      Est. {fmtUtcCompact(ev.predicted_arrival_utc)}
-                                    </div>
-                                    <div className="text-[9.5px] whitespace-nowrap text-slate-400">
-                                      Ends {fmtUtcCompact(ev.arrival_q90_utc)}
-                                    </div>
-                                  </div>
-                                ) : (
-                                  <div className="font-semibold text-sky-300">
-                                    {fmtCountdown(ev.hours_to_arrival)}
+                                {isEventActive && (
+                                  <div className="mt-2 h-[2px] w-full overflow-hidden rounded-full bg-[#1B1F27]">
+                                    <div
+                                      style={{
+                                        width: `${Math.round(clamp(imp * 100, 8, 100))}%`,
+                                      }}
+                                      className={`h-full rounded-full ${accentBarCls}`}
+                                    />
                                   </div>
                                 )}
                               </div>
-                              <div className="text-right">
-                                <div className="text-[9px] text-slate-500 uppercase">
-                                  Peak Kp
-                                </div>
-                                <div
-                                  className={
-                                    badge.isOffAxis
-                                      ? "text-slate-500"
-                                      : "font-semibold text-emerald-300"
-                                  }
-                                >
-                                  {badge.isOffAxis
-                                    ? "—"
-                                    : `${evPeakKp.toFixed(1)} · ${ev.predicted_g_scale}`}
-                                </div>
-                              </div>
-                            </div>
+                            ) : (
+                              <p className="mt-1 text-[11.5px] text-slate-400 tabular-nums">
+                                {Math.round(imp * 100)}% chance · Expected to miss Earth
+                              </p>
+                            )}
                           </div>
                         );
                       })}
@@ -1852,16 +1942,16 @@ export default function MobileDashboardView({
                       <button
                         type="button"
                         onClick={() => setShowAllCmes((v) => !v)}
-                        className="mt-3 flex w-full items-center justify-center gap-1 rounded-xl border border-white/[0.08] bg-[#111318] py-2 text-[11px] font-semibold text-slate-300"
+                        className="mt-3 flex w-full items-center justify-center gap-1 rounded-xl border border-white/[0.08] bg-[#111318] py-2 text-[11.5px] font-medium text-slate-300 transition hover:text-white"
                       >
                         {showAllCmes ? (
                           <>
-                            <span>Collapse list</span>
+                            <span>Show fewer</span>
                             <ChevronUp className="h-3.5 w-3.5" />
                           </>
                         ) : (
                           <>
-                            <span>Show all {sortedCmes.length} CMEs</span>
+                            <span>Show all {sortedCmes.length} eruptions</span>
                             <ChevronDown className="h-3.5 w-3.5" />
                           </>
                         )}
