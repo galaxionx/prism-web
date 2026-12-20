@@ -532,7 +532,11 @@ export default function MobileHomeView({
                   : "Clear"}
               </div>
               <div className="mt-0.5 text-[10px] text-slate-500">
-                {cmeActive ? `${cmeInTransit} in flight` : `${cmeTracked} tracked`}
+                {cmeActive
+                  ? cmeWindowOpen
+                    ? `${cmeInTransit} active window${cmeInTransit === 1 ? "" : "s"}`
+                    : `${cmeInTransit} in flight`
+                  : `${cmeTracked} tracked`}
               </div>
             </div>
           </div>

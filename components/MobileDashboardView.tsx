@@ -24,7 +24,6 @@ import {
 } from "lucide-react";
 import {
   BipolarBzBar,
-  CmeCorridorBar,
   ConformalKpMeter,
   DialTone,
   GoesClassLadder,
@@ -432,14 +431,69 @@ export default function MobileDashboardView({
     )[0] ||
     null;
   const nextIsWindowOpen = nextActiveCme ? isMobileEventWindowOpen(nextActiveCme) : false;
+  const windowOpenCount = Math.max(
+    Math.round(safeNum(cme?.arrival_window_open_count, 0)),
+    activeCorridorCmes.filter(isMobileEventWindowOpen).length
+  );
 
   // Never escalate CME posture to WATCH from a passed historical CME or weak G0 glancing window
   const cmeLevel = hasActiveCme ? rawCmeLevel : "LOW";
   const cmeAdvisory = hasActiveCme
     ? cme?.advisory_label || (cmeLevel === "LOW" ? "Glancing Window" : cmeLevel === "SEVERE" ? "Severe Impact" : "Storm Watch")
     : "Corridor Clear";
-  const cmeSeverityLabel =
-    !hasActiveCme || maxKp72h <= 0 ? "Quiet (<G1)" : maxKp72h.toFixed(2);
+
+  const nextEtaIso = nextActiveCme?.predicted_arrival_utc ?? cme?.next_arrival_utc ?? null;
+  const nextQ10Iso = nextActiveCme?.arrival_q10_utc ?? cme?.next_arrival_q10_utc ?? null;
+  const nextQ90Iso = nextActiveCme?.arrival_q90_utc ?? cme?.next_arrival_q90_utc ?? null;
+  const nextEtaHrs = nextActiveCme?.hours_to_arrival ?? cme?.next_arrival_hours ?? null;
+  const nextEtaUtcLabel = fmtUtcCompact(nextEtaIso);
+  const nextQ10UtcLabel = fmtUtcCompact(nextQ10Iso);
+  const nextQ90UtcLabel = fmtUtcCompact(nextQ90Iso);
+
+  const etaMs = nextEtaIso ? Date.parse(nextEtaIso) : Number.NaN;
+  const q10Ms = nextQ10Iso ? Date.parse(nextQ10Iso) : Number.NaN;
+  const q90Ms = nextQ90Iso ? Date.parse(nextQ90Iso) : Number.NaN;
+  const snapMs = cme?.timestamp ? Date.parse(cme.timestamp) : Number.NaN;
+  const refNowMs =
+    Number.isFinite(etaMs) && nextEtaHrs != null && Number.isFinite(nextEtaHrs)
+      ? etaMs - nextEtaHrs * 3_600_000
+      : Number.isFinite(snapMs)
+        ? snapMs
+        : etaMs;
+
+  // Proportional P10 -> Est. ETA -> P90 offsets for WINDOW OPEN
+  const hasWindowBounds =
+    Number.isFinite(q10Ms) && Number.isFinite(q90Ms) && q90Ms > q10Ms;
+  const windowEtaPct =
+    hasWindowBounds && Number.isFinite(etaMs)
+      ? clamp(((etaMs - q10Ms) / (q90Ms - q10Ms)) * 100, 12, 88)
+      : 50;
+  const windowNowPct =
+    hasWindowBounds && Number.isFinite(refNowMs)
+      ? clamp(((refNowMs - q10Ms) / (q90Ms - q10Ms)) * 100, 3, 97)
+      : windowEtaPct;
+
+  // True launch -> ETA transit progress for IN TRANSIT
+  const launchMs = nextActiveCme?.start_time
+    ? Date.parse(nextActiveCme.start_time)
+    : Number.NaN;
+  const etaUsedHrs = safeNum(nextActiveCme?.eta_used_hrs, 0);
+  const transitPct = !hasActiveCme
+    ? 0
+    : Number.isFinite(launchMs) && Number.isFinite(etaMs) && etaMs > launchMs
+      ? clamp(((refNowMs - launchMs) / (etaMs - launchMs)) * 100, 4, 96)
+      : etaUsedHrs > 0 && nextEtaHrs != null
+        ? clamp(((etaUsedHrs - nextEtaHrs) / etaUsedHrs) * 100, 4, 96)
+        : 20;
+
+  const cmeSeverityPillCls =
+    cmeGScale === "G5" || cmeGScale === "G4"
+      ? "border-rose-500/45 bg-rose-500/15 text-rose-300"
+      : cmeGScale === "G3"
+        ? "border-orange-500/45 bg-orange-500/15 text-orange-300"
+        : cmeGScale === "G2" || cmeGScale === "G1"
+          ? "border-amber-500/45 bg-amber-500/15 text-amber-300"
+          : "border-emerald-500/35 bg-emerald-500/10 text-emerald-300";
 
   const sortedCmes = useMemo(() => {
     const copy = [...cmeEvents];
@@ -1364,33 +1418,164 @@ export default function MobileDashboardView({
                     </span>
                   </div>
 
-                  {/* Sun -> L1 -> Earth Corridor Status Bar (replaces duplicate dial) */}
-                  <CmeCorridorBar
-                    active={hasActiveCme}
-                    impactProb={activeImpactProb}
-                    etaCountdown={
-                      nextIsWindowOpen
-                        ? "Window Open"
-                        : fmtCountdown(
-                            nextActiveCme?.hours_to_arrival ?? cme?.next_arrival_hours
-                          )
-                    }
-                    etaUtc={
-                      nextIsWindowOpen
-                        ? `Ends ${fmtUtcCompact(
-                            nextActiveCme?.arrival_q90_utc ?? cme?.next_arrival_q90_utc
-                          )}`
-                        : fmtUtcCompact(
-                            nextActiveCme?.predicted_arrival_utc ?? cme?.next_arrival_utc
-                          )
-                    }
-                    q10Utc={fmtUtcCompact(
-                      nextActiveCme?.arrival_q10_utc ?? cme?.next_arrival_q10_utc
+                  {/* Corridor Status Card: P10 -> Est. ETA -> P90 when WINDOW OPEN, Sun -> L1 -> Earth otherwise */}
+                  <div className="ops-inset mt-3 rounded-xl p-3">
+                    {hasActiveCme && nextIsWindowOpen ? (
+                      <>
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="font-medium text-slate-300">
+                            Active Sun-to-Earth Corridor
+                          </span>
+                          <span className="shrink-0 rounded border border-sky-400/45 bg-sky-500/15 px-1.5 py-0.5 text-[9.5px] font-semibold text-sky-300">
+                            Window Open
+                          </span>
+                        </div>
+
+                        <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-[11px] tabular-nums">
+                          <strong className="font-semibold text-white">
+                            Est. ETA {nextEtaUtcLabel}
+                          </strong>
+                          <span className="text-[10.5px] text-slate-400">
+                            Window ends {nextQ90UtcLabel}
+                          </span>
+                        </div>
+
+                        {/* P10 -> Est. ETA -> P90 Arrival Window Track */}
+                        <div className="mt-3 space-y-1.5">
+                          <div className="relative h-2 w-full rounded-full bg-slate-800/95">
+                            <div
+                              style={{ width: `${windowNowPct}%` }}
+                              className={`h-full rounded-full transition-all duration-500 ${
+                                cmeLevel === "SEVERE"
+                                  ? "bg-gradient-to-r from-rose-500/45 to-rose-400"
+                                  : cmeLevel === "WATCH" || cmeLevel === "WARNING"
+                                    ? "bg-gradient-to-r from-amber-500/45 to-amber-400"
+                                    : "bg-gradient-to-r from-sky-500/45 to-cyan-400"
+                              }`}
+                            />
+                            {/* Earliest P10 Endpoint */}
+                            <span
+                              aria-hidden="true"
+                              className="absolute top-1/2 left-0 h-2 w-2 -translate-y-1/2 rounded-full bg-slate-400"
+                            />
+                            {/* True Proportional Est. ETA Tick */}
+                            <span
+                              aria-hidden="true"
+                              style={{ left: `${windowEtaPct}%` }}
+                              className="absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 rounded-full bg-white/85"
+                            />
+                            {/* Current-Time Indicator inside [P10, P90] */}
+                            <span
+                              aria-hidden="true"
+                              style={{ left: `${windowNowPct}%` }}
+                              className={`absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white ${
+                                cmeLevel === "SEVERE"
+                                  ? "bg-rose-400 shadow-[0_0_10px_rgba(251,113,133,0.85)]"
+                                  : cmeLevel === "WATCH" || cmeLevel === "WARNING"
+                                    ? "bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.85)]"
+                                    : "bg-cyan-300 shadow-[0_0_10px_rgba(103,232,249,0.9)]"
+                              }`}
+                            />
+                            {/* Latest P90 Endpoint */}
+                            <span
+                              aria-hidden="true"
+                              className="absolute top-1/2 right-0 h-2 w-2 -translate-y-1/2 rounded-full bg-slate-400"
+                            />
+                          </div>
+
+                          <div className="relative h-3.5 font-mono text-[9px] text-slate-500">
+                            <span className="absolute left-0">Earliest P10</span>
+                            <span
+                              style={{ left: `${windowEtaPct}%` }}
+                              className="absolute -translate-x-1/2 font-semibold whitespace-nowrap text-slate-200"
+                            >
+                              Est. ETA
+                            </span>
+                            <span className="absolute right-0">Latest P90</span>
+                          </div>
+                        </div>
+
+                        <div className="mt-1.5 flex justify-between border-t border-white/10 pt-2 text-[10px] text-slate-400 tabular-nums">
+                          <span>{nextQ10UtcLabel}</span>
+                          <span>{nextQ90UtcLabel}</span>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <span className="font-medium text-slate-300">
+                            {hasActiveCme
+                              ? "Active Sun-to-Earth Corridor"
+                              : "Transit Corridor Clear"}
+                          </span>
+                          <span
+                            className={`font-semibold tabular-nums ${
+                              hasActiveCme ? "text-cyan-300" : "text-emerald-300"
+                            }`}
+                          >
+                            {hasActiveCme
+                              ? `${fmtCountdown(nextEtaHrs)} · Est. ${nextEtaUtcLabel}`
+                              : "No Earth-Bound Shocks"}
+                          </span>
+                        </div>
+
+                        {/* Sun -> L1 -> Earth Spatial Track */}
+                        <div className="mt-3 space-y-1.5">
+                          <div className="relative h-2 w-full rounded-full bg-slate-800/95">
+                            <span
+                              aria-hidden="true"
+                              className="absolute top-1/2 left-0 h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.75)]"
+                            />
+                            <span
+                              aria-hidden="true"
+                              style={{ left: "78%" }}
+                              className={`absolute -top-0.5 -bottom-0.5 w-0.5 -translate-x-1/2 rounded-full ${
+                                hasActiveCme && activeImpactProb >= 0.4
+                                  ? "bg-sky-300"
+                                  : "bg-white/40"
+                              }`}
+                            />
+                            {hasActiveCme && (
+                              <div
+                                style={{ width: `${transitPct}%` }}
+                                className={`h-full rounded-full transition-all duration-500 ${
+                                  activeImpactProb >= 0.7 || cmeLevel === "SEVERE"
+                                    ? "bg-rose-400 shadow-[0_0_10px_rgba(251,113,133,0.75)]"
+                                    : "bg-orange-400 shadow-[0_0_10px_rgba(251,146,60,0.75)]"
+                                }`}
+                              />
+                            )}
+                            <span
+                              aria-hidden="true"
+                              className={`absolute top-1/2 right-0 h-2.5 w-2.5 -translate-y-1/2 rounded-full ${
+                                hasActiveCme
+                                  ? "bg-orange-300 shadow-[0_0_8px_rgba(251,146,60,0.85)]"
+                                  : "bg-emerald-400/80"
+                              }`}
+                            />
+                          </div>
+
+                          <div className="relative flex justify-between font-mono text-[9px] text-slate-500">
+                            <span>Sun Launch</span>
+                            <span
+                              style={{ left: "78%" }}
+                              className="absolute -translate-x-1/2"
+                            >
+                              L1 Gate
+                            </span>
+                            <span>Earth</span>
+                          </div>
+                        </div>
+
+                        {hasActiveCme && nextQ10Iso && nextQ90Iso && (
+                          <div className="mt-2 flex justify-between border-t border-white/10 pt-2 text-[10px] text-slate-400 tabular-nums">
+                            <span>Earliest P10 {nextQ10UtcLabel}</span>
+                            <span>Latest P90 {nextQ90UtcLabel}</span>
+                          </div>
+                        )}
+                      </>
                     )}
-                    q90Utc={fmtUtcCompact(
-                      nextActiveCme?.arrival_q90_utc ?? cme?.next_arrival_q90_utc
-                    )}
-                  />
+                  </div>
 
                   <div className="mt-3 grid grid-cols-3 gap-2 text-center">
                     <div className="ops-inset rounded-xl py-2">
@@ -1415,16 +1600,31 @@ export default function MobileDashboardView({
                       <div className="text-base font-bold text-sky-300 tabular-nums">
                         {inTransit}
                       </div>
-                      <div className="text-[9px] text-slate-400">In Flight</div>
+                      <div className="text-[9px] text-slate-400">
+                        {windowOpenCount > 0 ? "Active" : "In Flight"}
+                      </div>
                     </div>
                   </div>
 
                   <div className="ops-inset mt-3 rounded-xl p-3">
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="text-slate-400">24–72h Storm Severity</span>
-                      <strong className="font-bold text-white tabular-nums">
-                        {cmeSeverityLabel}
-                      </strong>
+                      {!hasActiveCme || maxKp72h <= 0 ? (
+                        <strong className="font-bold text-white tabular-nums">
+                          Quiet (&lt;G1)
+                        </strong>
+                      ) : (
+                        <div className="inline-flex items-center gap-1.5 tabular-nums">
+                          <strong className="font-bold text-white">
+                            Kp {maxKp72h.toFixed(1)}
+                          </strong>
+                          <span
+                            className={`rounded border px-1.5 py-0.5 text-[9px] font-bold ${cmeSeverityPillCls}`}
+                          >
+                            NOAA {cmeGScale}
+                          </span>
+                        </div>
+                      )}
                     </div>
 
                     <div className="mt-2.5 grid grid-cols-2 gap-3 border-t border-white/10 pt-2.5">
@@ -1528,8 +1728,20 @@ export default function MobileDashboardView({
                     <div className="space-y-2.5">
                       {visibleCmes.map((ev) => {
                         const imp = clamp(safeNum(ev.impact_probability, 0), 0, 1);
+                        const evPeakKp = safeNum(ev.predicted_peak_kp, 0);
                         const badge = getEventStatusBadge(ev);
                         const overtake = Boolean(ev.will_overtake) && imp >= 0.15;
+                        const isWeakGlancingWindow =
+                          badge.label === "WINDOW OPEN" &&
+                          evPeakKp < 4.5 &&
+                          imp < 0.7;
+                        const hitBarTone: DialTone = isWeakGlancingWindow
+                          ? "sky"
+                          : imp >= 0.7 || (evPeakKp >= 4.5 && imp >= 0.4)
+                            ? "rose"
+                            : imp >= 0.25
+                              ? "amber"
+                              : "emerald";
 
                         return (
                           <div
@@ -1580,17 +1792,11 @@ export default function MobileDashboardView({
                                 min={0}
                                 max={100}
                                 threshold={40}
-                                tone={
-                                  imp >= 0.6
-                                    ? "rose"
-                                    : imp >= 0.25
-                                      ? "orange"
-                                      : "emerald"
-                                }
+                                tone={hitBarTone}
                               />
                             </div>
 
-                            <div className="mt-2 grid grid-cols-3 items-center gap-2 border-t border-white/10 pt-2 text-[11px] tabular-nums">
+                            <div className="mt-2 grid grid-cols-[minmax(0,0.72fr)_minmax(0,1.52fr)_minmax(0,0.78fr)] items-start gap-2 border-t border-white/10 pt-2 text-[11px] tabular-nums">
                               <div>
                                 <div className="text-[9px] text-slate-500 uppercase">
                                   Hit Odds
@@ -1603,21 +1809,22 @@ export default function MobileDashboardView({
                                 <div className="text-[9px] text-slate-500 uppercase">
                                   Arrival ETA
                                 </div>
-                                <div
-                                  className={
-                                    badge.isOffAxis
-                                      ? "text-slate-500"
-                                      : badge.label === "WINDOW OPEN"
-                                        ? "font-semibold text-cyan-200"
-                                        : "font-semibold text-sky-300"
-                                  }
-                                >
-                                  {badge.isOffAxis
-                                    ? "Miss likely"
-                                    : badge.label === "WINDOW OPEN"
-                                      ? `Ends ${fmtUtcCompact(ev.arrival_q90_utc)}`
-                                      : fmtCountdown(ev.hours_to_arrival)}
-                                </div>
+                                {badge.isOffAxis ? (
+                                  <div className="text-slate-500">Miss likely</div>
+                                ) : badge.label === "WINDOW OPEN" ? (
+                                  <div className="space-y-0.5 leading-tight">
+                                    <div className="text-[10.5px] font-semibold whitespace-nowrap text-cyan-200">
+                                      Est. {fmtUtcCompact(ev.predicted_arrival_utc)}
+                                    </div>
+                                    <div className="text-[9.5px] whitespace-nowrap text-slate-400">
+                                      Ends {fmtUtcCompact(ev.arrival_q90_utc)}
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <div className="font-semibold text-sky-300">
+                                    {fmtCountdown(ev.hours_to_arrival)}
+                                  </div>
+                                )}
                               </div>
                               <div className="text-right">
                                 <div className="text-[9px] text-slate-500 uppercase">
@@ -1632,7 +1839,7 @@ export default function MobileDashboardView({
                                 >
                                   {badge.isOffAxis
                                     ? "—"
-                                    : `${safeNum(ev.predicted_peak_kp, 0).toFixed(1)} · ${ev.predicted_g_scale}`}
+                                    : `${evPeakKp.toFixed(1)} · ${ev.predicted_g_scale}`}
                                 </div>
                               </div>
                             </div>
