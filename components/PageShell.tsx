@@ -31,13 +31,8 @@ export default function PageShell({
   const containerClass = maxWidth === "4xl" ? "max-w-4xl" : "max-w-[1320px]";
 
   return (
-    <div className="relative min-h-screen bg-[#02050d] pb-20 text-slate-100 md:pb-0">
-      {/* Ambient top orbital aura matching Landing & Console surfaces */}
-      <div className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[420px] overflow-hidden">
-        <div className="mx-auto h-full max-w-[1360px] bg-[radial-gradient(ellipse_60%_50%_at_75%_0%,rgba(56,189,248,0.12),transparent_70%),radial-gradient(ellipse_45%_45%_at_18%_10%,rgba(245,158,11,0.08),transparent_65%)]" />
-      </div>
-
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#05070B]/90 backdrop-blur-xl md:border-slate-800/80 md:bg-[#02050d]/85">
+    <div className="relative min-h-screen bg-[#050608] pb-20 text-slate-100 md:pb-0">
+      <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#050608]/90 backdrop-blur-xl">
         <div className="mx-auto flex h-[52px] max-w-[1360px] items-center justify-between gap-4 px-4 md:h-auto md:px-8 md:py-3.5">
           <Link href="/" className="flex shrink-0 items-center gap-3 rounded-xl">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -59,10 +54,10 @@ export default function PageShell({
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`rounded-full px-3.5 py-1.5 transition-colors ${
+                  className={`rounded-full px-3.5 py-1.5 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] ${
                     active
                       ? "bg-gradient-to-r from-amber-500/20 to-sky-500/15 text-amber-200 ring-1 ring-amber-400/45 shadow-[0_0_16px_-4px_rgba(245,158,11,0.4)]"
-                      : "text-slate-300 hover:bg-slate-900/70 hover:text-white"
+                      : "text-slate-300 hover:bg-white/[0.08] hover:text-white"
                   }`}
                 >
                   {item.label}
@@ -79,7 +74,7 @@ export default function PageShell({
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
 
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-slate-950/80 px-2.5 py-1 text-[10px] font-medium text-slate-300 md:hidden">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#111318] px-2.5 py-1 text-[10px] font-medium text-slate-300 md:hidden">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
             <span>Online</span>
           </span>
@@ -88,7 +83,7 @@ export default function PageShell({
         {/* Tablet horizontally scrollable pill navigation (mobile uses bottom dock) */}
         <nav
           aria-label="Tablet section navigation"
-          className="hidden items-center gap-1.5 overflow-x-auto border-t border-slate-800/60 px-5 py-2 text-[11px] font-medium md:flex lg:hidden"
+          className="hidden items-center gap-1.5 overflow-x-auto border-t border-white/[0.08] px-5 py-2 text-[11px] font-medium md:flex lg:hidden"
         >
           {SUBPAGE_NAV_ITEMS.map((item) => {
             const active = activeHref === item.href;
@@ -100,7 +95,7 @@ export default function PageShell({
                 className={`shrink-0 rounded-full px-3 py-1 transition-colors ${
                   active
                     ? "bg-amber-500/20 text-amber-200 ring-1 ring-amber-400/40"
-                    : "border border-slate-800/80 bg-slate-950/70 text-slate-300 hover:text-white"
+                    : "border border-white/[0.08] bg-[#111318] text-slate-300 hover:border-white/[0.14] hover:text-white"
                 }`}
               >
                 {item.label}

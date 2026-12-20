@@ -183,7 +183,7 @@ export default function StormArrivalRace({
   return (
     <section
       id="storm-race"
-      className="relative scroll-mt-24 border-t border-white/10 bg-[#05070B]"
+      className="relative scroll-mt-24 border-t border-white/[0.08] bg-[#050608]"
     >
       {/* Subtle wide horizon glow across the top architectural edge */}
       <div

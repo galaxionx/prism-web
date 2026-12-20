@@ -128,7 +128,7 @@ export default function AboutPage() {
       <div className="space-y-10 md:space-y-16">
         {/* Section 1: Unified Collective Overview Banner */}
         <section className="ops-panel relative overflow-hidden rounded-3xl p-5 md:p-9">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_55%_65%_at_90%_20%,rgba(139,92,246,0.14),transparent_68%),radial-gradient(ellipse_40%_50%_at_10%_85%,rgba(245,158,11,0.08),transparent_70%)]" />
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_55%_65%_at_90%_20%,rgba(255,255,255,0.03),transparent_68%),radial-gradient(ellipse_40%_50%_at_10%_85%,rgba(245,158,11,0.05),transparent_70%)]" />
 
           <div className="relative flex flex-col gap-5 md:gap-8 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-col items-start gap-4 md:flex-row md:items-center md:gap-6 lg:max-w-3xl">
@@ -197,7 +197,7 @@ export default function AboutPage() {
                   </Link>
                   <Link
                     href="/science"
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-950/70 px-4 py-2 text-xs font-semibold text-slate-200 transition hover:border-sky-400/50 hover:text-white"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.10] bg-[#111318] px-4 py-2 text-xs font-semibold text-slate-200 transition-all duration-200 hover:border-white/[0.18] hover:bg-white/[0.08] hover:text-white active:scale-[0.97]"
                   >
                     <span>Explore Science &amp; 3D Lab</span>
                     <ArrowUpRight className="h-3.5 w-3.5 text-sky-400" />
@@ -207,7 +207,7 @@ export default function AboutPage() {
             </div>
 
             {/* Clean Typographic Metrics */}
-            <div className="grid grid-cols-2 gap-x-8 gap-y-5 border-t border-slate-800/80 pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+            <div className="grid grid-cols-2 gap-x-8 gap-y-5 border-t border-white/[0.08] pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
               {[
                 { val: "4 Engines", label: "G, R, S & CME" },
                 { val: "4 Missions", label: "Space & Earth R&D" },
@@ -245,7 +245,7 @@ export default function AboutPage() {
                 key={member.name}
                 className="ops-panel flex flex-col overflow-hidden rounded-3xl"
               >
-                <div className="relative h-56 w-full overflow-hidden border-b border-slate-800/80 bg-slate-950 md:h-72">
+                <div className="relative h-56 w-full overflow-hidden border-b border-white/[0.08] bg-[#0B0D11] md:h-72">
                   <TeamPortrait
                     src={member.image}
                     alt={member.name}
@@ -255,7 +255,7 @@ export default function AboutPage() {
                     className="h-full w-full rounded-none border-0 shadow-none"
                     imgClassName={member.imgClassName}
                   />
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#080d1a] via-[#080d1a]/50 to-transparent" />
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0B0D11] via-[#0B0D11]/55 to-transparent" />
                 </div>
 
                 <div className="flex flex-1 flex-col justify-between p-5 md:p-8">
@@ -280,7 +280,7 @@ export default function AboutPage() {
                       {member.skills.map((skill) => (
                         <span
                           key={skill}
-                          className="rounded-md border border-slate-800 bg-slate-950/70 px-2.5 py-1 text-[11px] text-slate-300"
+                          className="rounded-md border border-white/[0.08] bg-[#111318] px-2.5 py-1 text-[11px] text-slate-300"
                         >
                           {skill}
                         </span>
@@ -288,14 +288,14 @@ export default function AboutPage() {
                     </div>
                   </div>
 
-                  <div className="mt-6 flex flex-wrap items-center gap-2.5 border-t border-slate-800/80 pt-4">
+                  <div className="mt-6 flex flex-wrap items-center gap-2.5 border-t border-white/[0.08] pt-4">
                     {member.links.map((link) => (
                       <a
                         key={link.label}
                         href={link.href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-900/90 px-3.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-sky-400/50 hover:text-white"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.10] bg-[#111318] px-3.5 py-1.5 text-xs font-medium text-slate-200 transition-all duration-200 hover:border-white/[0.18] hover:bg-white/[0.08] hover:text-white active:scale-[0.97]"
                       >
                         <span>{link.label}</span>
                         <ArrowUpRight className="h-3.5 w-3.5 text-sky-400" />
@@ -349,7 +349,7 @@ export default function AboutPage() {
             </Link>
           </div>
 
-          <div className="space-y-3 border-t border-slate-800/80 pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+          <div className="space-y-3 border-t border-white/[0.08] pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
             <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
               <Satellite className="h-4 w-4" />
               <span>Open Science Telemetry</span>
@@ -366,7 +366,7 @@ export default function AboutPage() {
             </Link>
           </div>
 
-          <div className="space-y-3 border-t border-slate-800/80 pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+          <div className="space-y-3 border-t border-white/[0.08] pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
             <div className="flex items-center gap-2 text-xs font-semibold text-amber-300">
               <ShieldCheck className="h-4 w-4" />
               <span>Source-Available IP</span>

@@ -53,7 +53,7 @@ export default function ScienceShowcaseClient() {
   };
 
   return (
-    <div className="relative min-h-screen bg-[#05070B] text-slate-100">
+    <div className="relative min-h-screen bg-[#050608] text-slate-100">
       {/* Section 1 — Hero 3D Sun-to-Earth Stage */}
       <ScienceCosmosStage
         storyMode={storyMode}

@@ -1766,7 +1766,7 @@ export default function SolarWindWarning3D({
             className={`ops-inset inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition md:hidden ${
               touchOrbitEnabled
                 ? "border-amber-400/55 bg-amber-500/20 text-amber-100"
-                : "bg-slate-950/75 text-slate-200 hover:text-white"
+                : "bg-[#111318]/90 text-slate-200 hover:bg-white/[0.08] hover:text-white"
             }`}
           >
             {touchOrbitEnabled ? (

@@ -488,7 +488,7 @@ export default function NoaaScalesExplorer() {
   return (
     <section
       id="noaa-scales"
-      className="relative scroll-mt-24 border-t border-white/10 bg-[#070A12]/65"
+      className="relative scroll-mt-24 border-t border-white/[0.08] bg-[#0B0D11]/70"
     >
       <div className="mx-auto max-w-[1320px] px-4 py-12 md:px-8 md:py-20 lg:py-24">
         {/* Open Editorial Header */}
@@ -541,7 +541,7 @@ export default function NoaaScalesExplorer() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setScale(k)}
-                  className={`cursor-pointer border-b-2 pb-1.5 text-center text-xs font-medium transition md:text-left md:text-sm ${
+                  className={`cursor-pointer border-b-2 pb-1.5 text-center text-xs font-medium transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] md:text-left md:text-sm ${
                     active
                       ? "border-amber-400 text-white"
                       : "border-transparent text-slate-400 hover:text-slate-200"
@@ -568,10 +568,10 @@ export default function NoaaScalesExplorer() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setLevel(lvl)}
-                  className={`cursor-pointer rounded-lg border px-1.5 py-2 text-center font-mono text-xs font-semibold transition md:px-3 md:py-1.5 ${
+                  className={`cursor-pointer rounded-lg border px-1.5 py-2 text-center font-mono text-xs font-semibold transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] md:px-3 md:py-1.5 ${
                     active
                       ? LEVEL_ACCENTS[lvl].activeStep
-                      : "border-white/10 bg-transparent text-slate-400 hover:border-white/25 hover:text-white"
+                      : "border-white/[0.08] bg-[#111318] text-slate-400 hover:border-white/[0.16] hover:bg-white/[0.06] hover:text-white"
                   }`}
                 >
                   <span className="md:hidden">
@@ -600,7 +600,10 @@ export default function NoaaScalesExplorer() {
           </div>
 
           {/* Right 7 Cols: Concise Plain-English Hairline Breakdown */}
-          <div className="space-y-6 lg:col-span-7">
+          <div
+            key={`${scale}-${level}`}
+            className="prism-panel-enter space-y-6 lg:col-span-7"
+          >
             <div className="space-y-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="text-xl font-bold text-white sm:text-2xl">

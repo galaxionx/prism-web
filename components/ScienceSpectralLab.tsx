@@ -152,7 +152,7 @@ export default function ScienceSpectralLab({
   return (
     <section
       id="solar-vision"
-      className="relative scroll-mt-24 border-t border-white/10 bg-[#05070B]"
+      className="relative scroll-mt-24 border-t border-white/[0.08] bg-[#050608]"
     >
       {/* Subtle radial corona glow tucked softly behind the SDO disk column */}
       <div
@@ -231,7 +231,7 @@ export default function ScienceSpectralLab({
               </button>
             </div>
 
-            <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden bg-[#05070B]">
+            <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden bg-[#050608]">
               {/* Subtle Optical Corner Calibration Ticks */}
               <span aria-hidden="true" className="pointer-events-none absolute top-2 left-2 h-4 w-4 border-t border-l border-white/25" />
               <span aria-hidden="true" className="pointer-events-none absolute top-2 right-2 h-4 w-4 border-t border-r border-white/25" />
@@ -252,7 +252,7 @@ export default function ScienceSpectralLab({
                   {/* Radial edge vignette feathering disk cleanly into obsidian background */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_58%,#05070B_95%)]"
+                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_58%,#050608_95%)]"
                   />
                   <svg
                     aria-hidden="true"
@@ -324,7 +324,7 @@ export default function ScienceSpectralLab({
                 splitReadouts[3],
                 splitReadouts[4],
               ].map((item) => (
-                <div key={item.label} className="bg-[#05070B] p-3.5">
+                <div key={item.label} className="bg-[#0B0D11] p-3.5">
                   <div className="font-mono text-[10px] tracking-wider text-slate-400 uppercase">
                     {item.label}
                   </div>
@@ -355,34 +355,40 @@ export default function ScienceSpectralLab({
                 type="button"
                 aria-expanded={showSignpostsMobile}
                 onClick={() => setShowSignpostsMobile((v) => !v)}
-                className="flex w-full cursor-pointer items-center justify-between py-3.5 text-left text-xs font-semibold text-white"
+                className="flex w-full cursor-pointer items-center justify-between py-3.5 text-left text-xs font-semibold text-white transition-colors active:opacity-80"
               >
                 <span>What the AI Looks For</span>
                 <ChevronDown
-                  className={`h-4 w-4 text-slate-400 transition-transform ${
+                  className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
                     showSignpostsMobile ? "rotate-180" : ""
                   }`}
                 />
               </button>
-              {showSignpostsMobile && (
-                <div className="divide-y divide-white/10 border-t border-white/10">
-                  {FLARE_SIGNPOSTS.map((drv) => (
-                    <div key={drv.num} className="space-y-1 py-3">
-                      <div className="flex items-baseline gap-2">
-                        <span className="font-mono text-xs font-semibold text-amber-300 tabular-nums">
-                          {drv.num}
-                        </span>
-                        <span className="text-xs font-semibold text-white">
-                          {drv.title}
-                        </span>
+              <div
+                className="prism-accordion"
+                data-open={showSignpostsMobile}
+                aria-hidden={!showSignpostsMobile}
+              >
+                <div>
+                  <div className="divide-y divide-white/[0.08] border-t border-white/[0.08]">
+                    {FLARE_SIGNPOSTS.map((drv) => (
+                      <div key={drv.num} className="space-y-1 py-3">
+                        <div className="flex items-baseline gap-2">
+                          <span className="font-mono text-xs font-semibold text-amber-300 tabular-nums">
+                            {drv.num}
+                          </span>
+                          <span className="text-xs font-semibold text-white">
+                            {drv.title}
+                          </span>
+                        </div>
+                        <p className="text-xs leading-relaxed text-slate-300">
+                          {drv.detail}
+                        </p>
                       </div>
-                      <p className="text-xs leading-relaxed text-slate-300">
-                        {drv.detail}
-                      </p>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              )}
+              </div>
             </div>
 
             {/* Visual Signposts List (Frozen on Desktop) */}

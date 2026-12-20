@@ -81,12 +81,12 @@ const MISSIONS: MissionSpec[] = [
       alt: "PRISM Space Weather Logo",
       fallbackText: "PR",
       tone: "amber",
-      bgClass: "bg-slate-950 border border-amber-400/35",
+      bgClass: "bg-[#111318] border border-amber-400/35",
       imgClassName: "h-full w-full object-contain p-1.5",
     },
     pillClass: "border-amber-400/35 bg-amber-500/10 text-amber-200",
     activeTabClass:
-      "border-amber-400/60 bg-slate-900/95 ring-1 ring-amber-400/25",
+      "border-amber-400/60 bg-[#111318] ring-1 ring-amber-400/25",
     dotClass: "bg-amber-400",
     headlineMetrics: [
       { value: "0.624 Kp", label: "Kp v2.1 · 3h & 6h MAE" },
@@ -168,7 +168,7 @@ const MISSIONS: MissionSpec[] = [
     },
     pillClass: "border-rose-400/40 bg-rose-500/10 text-rose-200",
     activeTabClass:
-      "border-rose-400/65 bg-slate-900/95 ring-1 ring-rose-400/25",
+      "border-rose-400/65 bg-[#111318] ring-1 ring-rose-400/25",
     dotClass: "bg-rose-400",
     headlineMetrics: [
       { value: "24.0 cm & 5.55 cm", label: "NISAR L + Sentinel-1 C" },
@@ -252,7 +252,7 @@ const MISSIONS: MissionSpec[] = [
     iconType: "satellite",
     pillClass: "border-emerald-400/40 bg-emerald-500/10 text-emerald-200",
     activeTabClass:
-      "border-emerald-400/60 bg-slate-900/95 ring-1 ring-emerald-400/25",
+      "border-emerald-400/60 bg-[#111318] ring-1 ring-emerald-400/25",
     dotClass: "bg-emerald-400",
     headlineMetrics: [
       { value: "3U CubeSat", label: "10 × 10 × 34 cm Bus" },
@@ -328,7 +328,7 @@ const MISSIONS: MissionSpec[] = [
     iconType: "telescope",
     pillClass: "border-purple-400/40 bg-purple-500/10 text-purple-200",
     activeTabClass:
-      "border-purple-400/60 bg-slate-900/95 ring-1 ring-purple-400/25",
+      "border-purple-400/60 bg-[#111318] ring-1 ring-purple-400/25",
     dotClass: "bg-purple-400",
     headlineMetrics: [
       { value: "Deep-Sky", label: "Optical Session Focus" },
@@ -379,9 +379,9 @@ export default function MissionPortfolio() {
               role="tab"
               aria-selected={isSelected}
               onClick={() => handleSelect(mission.id)}
-              className={`cursor-pointer truncate rounded-xl px-1.5 py-2 text-[11px] font-semibold transition ${
+              className={`cursor-pointer truncate rounded-xl px-1.5 py-2 text-[11px] font-semibold transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] ${
                 isSelected
-                  ? "bg-slate-800 text-white ring-1 ring-white/15 shadow-sm"
+                  ? "bg-white/[0.08] text-white ring-1 ring-white/[0.14] shadow-sm"
                   : "text-slate-400 hover:text-slate-200"
               }`}
             >
@@ -407,10 +407,10 @@ export default function MissionPortfolio() {
               role="tab"
               aria-selected={isSelected}
               onClick={() => handleSelect(mission.id)}
-              className={`ops-panel flex cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-left transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+              className={`ops-panel flex cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-left transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                 isSelected
                   ? mission.activeTabClass
-                  : "hover:border-slate-600/80 hover:bg-slate-900/75"
+                  : "hover:border-white/[0.16] hover:bg-white/[0.04]"
               }`}
             >
               <div className="flex min-w-0 items-center gap-3">
@@ -469,11 +469,12 @@ export default function MissionPortfolio() {
 
       {/* Breathable Active Mission Spotlight */}
       <div
+        key={active.id}
         role="tabpanel"
         aria-label={`${active.code} mission spotlight`}
-        className="ops-panel rounded-3xl p-4 md:p-8"
+        className="ops-panel prism-panel-enter rounded-3xl p-4 md:p-8"
       >
-        <div className="flex flex-col gap-5 border-b border-slate-800/80 pb-6 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-5 border-b border-white/[0.08] pb-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-4">
             {active.logo ? (
               <TeamPortrait
@@ -529,7 +530,7 @@ export default function MissionPortfolio() {
                   href={link.href}
                   target={link.href.startsWith("http") ? "_blank" : undefined}
                   rel={link.href.startsWith("http") ? "noopener noreferrer" : undefined}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-900/90 px-3.5 py-2 text-xs font-semibold text-slate-100 transition hover:border-sky-400/50 hover:text-white"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.10] bg-[#111318] px-3.5 py-2 text-xs font-semibold text-slate-100 transition-all duration-200 hover:border-white/[0.18] hover:bg-white/[0.08] hover:text-white active:scale-[0.97]"
                 >
                   <span>{link.label}</span>
                   <ArrowUpRight className="h-3.5 w-3.5 text-sky-400" />
@@ -556,7 +557,7 @@ export default function MissionPortfolio() {
             </p>
 
             <div
-              className={`grid gap-4 border-t border-slate-800/80 pt-5 ${
+              className={`grid gap-4 border-t border-white/[0.08] pt-5 ${
                 active.headlineMetrics.length === 4
                   ? "grid-cols-2 sm:grid-cols-4"
                   : "grid-cols-3"
@@ -575,7 +576,7 @@ export default function MissionPortfolio() {
             </div>
           </div>
 
-          <div className="lg:col-span-5 lg:border-l lg:border-slate-800/80 lg:pl-7">
+          <div className="lg:col-span-5 lg:border-l lg:border-white/[0.08] lg:pl-7">
             <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
               Key Highlights
             </h4>
@@ -597,12 +598,12 @@ export default function MissionPortfolio() {
 
         {/* Progressive Disclosure: Deep Architecture & Benchmarks */}
         {active.technicalColumns && (
-          <div className="mt-6 border-t border-slate-800/80 pt-4">
+          <div className="mt-6 border-t border-white/[0.08] pt-4">
             <button
               type="button"
               aria-expanded={showSpecs}
               onClick={() => setShowSpecs((prev) => !prev)}
-              className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-sky-300 transition hover:text-sky-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-sky-300 transition hover:text-sky-200 active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
             >
               <span>
                 {showSpecs
@@ -616,62 +617,68 @@ export default function MissionPortfolio() {
               />
             </button>
 
-            {showSpecs && (
-              <div className="mt-5 space-y-5">
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                  {active.technicalColumns.map((col) => (
-                    <div key={col.title} className="ops-inset rounded-2xl p-5">
-                      <h5 className="text-xs font-semibold text-white">
-                        {col.title}
-                      </h5>
-                      <ul className="mt-3 space-y-2">
-                        {col.points.map((pt) => (
-                          <li
-                            key={pt}
-                            className="text-xs leading-relaxed text-slate-400"
-                          >
-                            • {pt}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
-
-                {active.benchmarks && (
-                  <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                    {active.benchmarks.map((bm) => (
-                      <div key={bm.label} className="ops-inset rounded-xl p-4">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-white">
-                            {bm.label}
-                          </span>
-                          <span className="text-[11px] font-semibold text-emerald-300 tabular-nums">
-                            {bm.value}
-                          </span>
-                        </div>
-                        <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
-                          {bm.note}
-                        </p>
+            <div
+              className="prism-accordion"
+              data-open={showSpecs}
+              aria-hidden={!showSpecs}
+            >
+              <div>
+                <div className="mt-5 space-y-5">
+                  <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                    {active.technicalColumns.map((col) => (
+                      <div key={col.title} className="ops-inset rounded-2xl p-5">
+                        <h5 className="text-xs font-semibold text-white">
+                          {col.title}
+                        </h5>
+                        <ul className="mt-3 space-y-2">
+                          {col.points.map((pt) => (
+                            <li
+                              key={pt}
+                              className="text-xs leading-relaxed text-slate-400"
+                            >
+                              • {pt}
+                            </li>
+                          ))}
+                        </ul>
                       </div>
                     ))}
                   </div>
-                )}
 
-                {active.tags && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {active.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-md border border-slate-800 bg-slate-950/70 px-2.5 py-1 text-[11px] text-slate-400"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                )}
+                  {active.benchmarks && (
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                      {active.benchmarks.map((bm) => (
+                        <div key={bm.label} className="ops-inset rounded-xl p-4">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-semibold text-white">
+                              {bm.label}
+                            </span>
+                            <span className="text-[11px] font-semibold text-emerald-300 tabular-nums">
+                              {bm.value}
+                            </span>
+                          </div>
+                          <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
+                            {bm.note}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {active.tags && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {active.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded-md border border-white/[0.08] bg-[#111318] px-2.5 py-1 text-[11px] text-slate-400"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
-            )}
+            </div>
           </div>
         )}
       </div>

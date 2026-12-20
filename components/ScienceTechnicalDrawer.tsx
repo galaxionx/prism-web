@@ -156,7 +156,7 @@ export default function ScienceTechnicalDrawer({
         aria-modal="true"
         aria-label="PRISM AI Architecture and Benchmarks"
         onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-full max-w-xl flex-col border-l border-white/10 bg-[#05070B] shadow-2xl"
+        className="flex h-full w-full max-w-xl flex-col border-l border-white/[0.08] bg-[#0B0D11] shadow-2xl"
       >
         <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
           <div>
@@ -171,7 +171,7 @@ export default function ScienceTechnicalDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close architecture drawer"
-            className="cursor-pointer border border-white/10 bg-[#07090F] p-2 text-slate-400 transition hover:border-white/25 hover:text-white"
+            className="cursor-pointer border border-white/[0.08] bg-[#111318] p-2 text-slate-400 transition-all duration-200 hover:border-white/[0.16] hover:bg-white/[0.08] hover:text-white active:scale-[0.97]"
           >
             <X className="h-4 w-4" />
           </button>

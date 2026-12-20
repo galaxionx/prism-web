@@ -207,9 +207,9 @@ export default function MobileHomeView({
   );
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[#05070B] pb-20 text-slate-100">
+    <div className="min-h-screen overflow-x-clip bg-[#050608] pb-20 text-slate-100">
       {/* SCREEN 1 — UNIFIED FORESHORTENED 3D EARTH & DISTANT SUN + MONOCHROME HOOK */}
-      <section className="relative flex h-[calc(100svh-64px)] min-h-[600px] max-h-[860px] w-full flex-col justify-between overflow-hidden bg-[#05070B] px-4 pt-0 pb-3">
+      <section className="relative flex h-[calc(100svh-64px)] min-h-[600px] max-h-[860px] w-full flex-col justify-between overflow-hidden bg-[#050608] px-4 pt-0 pb-3">
         {/* Seamless Full-Bleed Foreshortened WebGL Scene */}
         <div className="absolute inset-x-0 top-0 z-0 h-[72svh] min-h-[450px] max-h-[670px] w-full overflow-hidden">
           {mountWebGL && (
@@ -221,9 +221,9 @@ export default function MobileHomeView({
           )}
 
           {/* Soft Top Scrim Behind PRISM Header */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#05070B]/70 via-[#05070B]/25 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#050608]/70 via-[#050608]/25 to-transparent" />
           {/* Smooth Obsidian Bottom Fade */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[#05070B] via-[#05070B]/80 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[#050608] via-[#050608]/80 to-transparent" />
         </div>
 
         {/* Top Slot — Minimal Transparent Header */}
@@ -276,7 +276,7 @@ export default function MobileHomeView({
 
           <Link
             href="/dashboard"
-            className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 text-[14px] font-semibold text-[#05070B] shadow-[0_8px_28px_rgba(245,158,11,0.22)] transition active:scale-[0.99]"
+            className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 text-[14px] font-semibold text-[#050608] shadow-[0_8px_28px_rgba(245,158,11,0.22)] transition-all duration-200 active:scale-[0.97]"
           >
             <span>Open Live Console</span>
             <ArrowRight className="h-4 w-4" />
@@ -286,7 +286,7 @@ export default function MobileHomeView({
           <Link
             href="/dashboard"
             aria-label="Open live telemetry console"
-            className="mt-3 flex items-center rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 backdrop-blur-2xl transition hover:border-white/20 hover:bg-white/[0.07]"
+            className="mt-3 flex items-center rounded-2xl border border-white/[0.08] bg-white/[0.04] px-4 py-3 backdrop-blur-2xl transition-all duration-200 hover:border-white/[0.16] hover:bg-white/[0.07] active:scale-[0.985]"
           >
             <div className="grid flex-1 grid-cols-3 divide-x divide-white/10 tabular-nums">
               <div className="pr-3">
@@ -388,7 +388,7 @@ export default function MobileHomeView({
               className="pointer-events-none absolute top-1/2 -right-1 h-px w-2 -translate-y-1/2 bg-white/25"
             />
 
-            <div className="relative h-full w-full overflow-hidden rounded-full bg-[#030508] ring-1 ring-white/10">
+            <div className="relative h-full w-full overflow-hidden rounded-full bg-[#050608] ring-1 ring-white/[0.08]">
               {!sdoError ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img

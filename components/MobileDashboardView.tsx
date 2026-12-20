@@ -8,7 +8,6 @@ import {
   ArrowUpRight,
   Bell,
   ChevronDown,
-  ChevronUp,
   Compass,
   KeyRound,
   Layers,
@@ -608,7 +607,122 @@ export default function MobileDashboardView({
     return copy;
   }, [cmeEvents, sortMode]);
 
-  const visibleCmes = showAllCmes ? sortedCmes : sortedCmes.slice(0, 4);
+  const topCmes = sortedCmes.slice(0, 4);
+  const extraCmes = sortedCmes.slice(4);
+
+  const renderEruptionRow = (ev: CmeEvent) => {
+    const imp = clamp(safeNum(ev.impact_probability, 0), 0, 1);
+    const evSpeed = Math.round(safeNum(ev.speed, 0));
+    const evPeakKp = safeNum(ev.predicted_peak_kp, 0);
+    const badge = getEventStatusBadge(ev);
+    const overtake = Boolean(ev.will_overtake) && imp >= 0.15;
+    const isEarthDirected = imp >= 0.2;
+    const isEventActive =
+      badge.label === "WINDOW OPEN" || badge.label === "IN TRANSIT";
+
+    const plainPill =
+      badge.label === "WINDOW OPEN"
+        ? {
+            text: "Passing Now",
+            cls: "border-sky-400/45 bg-sky-500/15 text-sky-300",
+          }
+        : badge.label === "IN TRANSIT"
+          ? {
+              text: "Heading to Earth",
+              cls:
+                evPeakKp >= 4.5 || imp >= 0.7
+                  ? "border-rose-500/45 bg-rose-500/15 text-rose-300"
+                  : "border-amber-400/45 bg-amber-500/15 text-amber-300",
+            }
+          : badge.label === "PASSED"
+            ? {
+                text: "Passed",
+                cls: "border-white/[0.12] bg-white/[0.06] text-slate-400",
+              }
+            : {
+                text: "Will Miss Earth",
+                cls: "border-white/[0.09] bg-[#111318] text-slate-400",
+              };
+
+    const accentBarCls =
+      evPeakKp >= 4.5 || imp >= 0.7
+        ? "bg-rose-400"
+        : badge.label === "IN TRANSIT"
+          ? "bg-amber-400"
+          : "bg-sky-400";
+
+    return (
+      <div key={ev.cme_id} className="py-3 first:pt-3 last:pb-1">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0 text-[13px] tabular-nums">
+            <strong className="font-semibold text-white">
+              {fmtDateOnlyUtc(ev.start_time)} · {evSpeed} km/s
+            </strong>
+            <span className="ml-1.5 text-[11px] font-medium text-slate-400">
+              {getSpeedCue(evSpeed)}
+            </span>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            {overtake && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/45 bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-rose-300">
+                <Layers className="h-2.5 w-2.5" />
+                Overtake
+              </span>
+            )}
+            <span
+              className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${plainPill.cls}`}
+            >
+              {plainPill.text}
+            </span>
+          </div>
+        </div>
+
+        {isEarthDirected ? (
+          <div className="mt-1.5">
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11.5px] text-slate-300 tabular-nums">
+              <span className="font-medium text-white">
+                {Math.round(imp * 100)}% hit chance
+              </span>
+              <span className="text-slate-600">·</span>
+              <span className="text-slate-400">
+                {badge.label === "PASSED"
+                  ? "Passed Earth"
+                  : badge.label === "IN TRANSIT"
+                    ? `${fmtCountdown(ev.hours_to_arrival)} (${fmtUtcComma(ev.predicted_arrival_utc)})`
+                    : `Expected ${fmtUtcComma(ev.predicted_arrival_utc)}`}
+              </span>
+              <span className="text-slate-600">·</span>
+              <span
+                className={
+                  evPeakKp >= 5
+                    ? "font-semibold text-amber-300"
+                    : "font-semibold text-emerald-300"
+                }
+              >
+                {ev.predicted_g_scale} (Kp {evPeakKp.toFixed(1)})
+              </span>
+            </div>
+
+            {isEventActive && (
+              <div className="mt-2 h-[2px] w-full overflow-hidden rounded-full bg-[#1B1F27]">
+                <div
+                  style={{
+                    width: `${Math.round(clamp(imp * 100, 8, 100))}%`,
+                  }}
+                  className={`h-full rounded-full ${accentBarCls}`}
+                />
+              </div>
+            )}
+          </div>
+        ) : (
+          <p className="mt-1 text-[11.5px] text-slate-400 tabular-nums">
+            {Math.round(imp * 100)}% chance · Expected to miss Earth
+          </p>
+        )}
+      </div>
+    );
+  };
 
   const statusDot =
     systemStatus === "offline"
@@ -736,7 +850,7 @@ export default function MobileDashboardView({
                   key={opt.id}
                   type="button"
                   onClick={() => onChangeScenarioMode(opt.id)}
-                  className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-semibold transition ${
+                  className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-semibold transition-all duration-200 active:scale-[0.97] ${
                     active
                       ? "bg-white/[0.08] text-white ring-1 ring-white/[0.14]"
                       : "text-slate-400 hover:text-slate-200"
@@ -754,7 +868,7 @@ export default function MobileDashboardView({
             onClick={() => onRefresh()}
             disabled={refreshing}
             aria-label="Sync live space weather feed"
-            className="ops-inset inline-flex h-8 w-8 items-center justify-center rounded-lg text-sky-300 transition hover:text-white disabled:opacity-50"
+            className="ops-inset inline-flex h-8 w-8 items-center justify-center rounded-lg text-sky-300 transition-all duration-200 hover:text-white active:scale-[0.97] disabled:opacity-50"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
@@ -904,7 +1018,7 @@ export default function MobileDashboardView({
             <button
               type="button"
               onClick={() => selectEngineTab("storm")}
-              className={`ops-panel flex h-full flex-col items-center justify-between rounded-2xl p-3 text-left transition ${
+              className={`ops-panel flex h-full flex-col items-center justify-between rounded-2xl p-3 text-left transition-all duration-200 active:scale-[0.985] ${
                 activeTab === "storm"
                   ? "ring-1 ring-emerald-400/55"
                   : "border-white/10"
@@ -944,7 +1058,7 @@ export default function MobileDashboardView({
             <button
               type="button"
               onClick={() => selectEngineTab("flare")}
-              className={`ops-panel flex h-full flex-col justify-between rounded-2xl p-3 text-left transition ${
+              className={`ops-panel flex h-full flex-col justify-between rounded-2xl p-3 text-left transition-all duration-200 active:scale-[0.985] ${
                 activeTab === "flare"
                   ? "ring-1 ring-amber-400/55"
                   : "border-white/10"
@@ -986,7 +1100,7 @@ export default function MobileDashboardView({
             <button
               type="button"
               onClick={() => selectEngineTab("proton")}
-              className={`ops-panel flex h-full flex-col justify-between rounded-2xl p-3 text-left transition ${
+              className={`ops-panel flex h-full flex-col justify-between rounded-2xl p-3 text-left transition-all duration-200 active:scale-[0.985] ${
                 activeTab === "proton"
                   ? "ring-1 ring-indigo-400/55"
                   : "border-white/10"
@@ -1034,7 +1148,7 @@ export default function MobileDashboardView({
             <button
               type="button"
               onClick={() => selectEngineTab("cme")}
-              className={`ops-panel flex h-full flex-col items-center justify-between rounded-2xl p-3 text-left transition ${
+              className={`ops-panel flex h-full flex-col items-center justify-between rounded-2xl p-3 text-left transition-all duration-200 active:scale-[0.985] ${
                 activeTab === "cme"
                   ? "ring-1 ring-orange-400/55"
                   : "border-white/10"
@@ -1089,7 +1203,7 @@ export default function MobileDashboardView({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setActiveTab(t.id)}
-                  className={`rounded-lg py-2 text-[11px] font-semibold transition ${
+                  className={`rounded-lg py-2 text-[11px] font-semibold transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] ${
                     active
                       ? "bg-white/[0.08] text-white ring-1 ring-white/[0.14] shadow-sm"
                       : "text-slate-400 hover:text-slate-200"
@@ -1102,7 +1216,7 @@ export default function MobileDashboardView({
           </div>
 
           {/* 4. Focused Engine Content Area */}
-          <div className="mt-3 space-y-3">
+          <div key={activeTab} className="prism-panel-enter mt-3 space-y-3">
             {activeTab === "overview" && (
               <>
                 <div className="ops-panel rounded-2xl p-3.5">
@@ -1170,7 +1284,7 @@ export default function MobileDashboardView({
                     type="button"
                     aria-expanded={showL1Details}
                     onClick={() => setShowL1Details((v) => !v)}
-                    className="mt-3 flex w-full items-center justify-between border-t border-white/10 pt-2.5 text-[11px] font-medium text-slate-400 hover:text-slate-200"
+                    className="mt-3 flex w-full items-center justify-between border-t border-white/[0.08] pt-2.5 text-[11px] font-medium text-slate-400 transition-colors hover:text-slate-200 active:opacity-80"
                   >
                     <span>
                       {showL1Details
@@ -1178,43 +1292,49 @@ export default function MobileDashboardView({
                         : "Show L1 physics details"}
                     </span>
                     <ChevronDown
-                      className={`h-3.5 w-3.5 transition-transform ${
+                      className={`h-3.5 w-3.5 transition-transform duration-200 ${
                         showL1Details ? "rotate-180" : ""
                       }`}
                     />
                   </button>
 
-                  {showL1Details && (
-                    <div className="mt-2.5 grid grid-cols-3 gap-2 border-t border-white/10 pt-2.5 text-center text-[11px] tabular-nums">
-                      <div>
-                        <div className="text-[9px] text-slate-500 uppercase">
-                          {protonDensity != null ? "Density" : "Total Bt"}
+                  <div
+                    className="prism-accordion"
+                    data-open={showL1Details}
+                    aria-hidden={!showL1Details}
+                  >
+                    <div>
+                      <div className="mt-2.5 grid grid-cols-3 gap-2 border-t border-white/[0.08] pt-2.5 text-center text-[11px] tabular-nums">
+                        <div>
+                          <div className="text-[9px] text-slate-500 uppercase">
+                            {protonDensity != null ? "Density" : "Total Bt"}
+                          </div>
+                          <div className="mt-0.5 font-semibold text-slate-200">
+                            {protonDensity != null
+                              ? `${safeNum(protonDensity, 0).toFixed(1)} p/cc`
+                              : `${bt.toFixed(1)} nT`}
+                          </div>
                         </div>
-                        <div className="mt-0.5 font-semibold text-slate-200">
-                          {protonDensity != null
-                            ? `${safeNum(protonDensity, 0).toFixed(1)} p/cc`
-                            : `${bt.toFixed(1)} nT`}
+                        <div>
+                          <div className="text-[9px] text-slate-500 uppercase">
+                            Dyn Pressure
+                          </div>
+                          <div className="mt-0.5 font-semibold text-slate-200">
+                            {pDyn.toFixed(2)} nPa
+                          </div>
                         </div>
-                      </div>
-                      <div>
-                        <div className="text-[9px] text-slate-500 uppercase">
-                          Dyn Pressure
-                        </div>
-                        <div className="mt-0.5 font-semibold text-slate-200">
-                          {pDyn.toFixed(2)} nPa
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-[9px] text-slate-500 uppercase">
-                          1h Wind Step
-                        </div>
-                        <div className="mt-0.5 font-semibold text-slate-200">
-                          {latestWindDelta >= 0 ? "+" : ""}
-                          {latestWindDelta.toFixed(0)} km/s
+                        <div>
+                          <div className="text-[9px] text-slate-500 uppercase">
+                            1h Wind Step
+                          </div>
+                          <div className="mt-0.5 font-semibold text-slate-200">
+                            {latestWindDelta >= 0 ? "+" : ""}
+                            {latestWindDelta.toFixed(0)} km/s
+                          </div>
                         </div>
                       </div>
                     </div>
-                  )}
+                  </div>
                 </div>
 
                 <KpComparisonChart
@@ -1657,7 +1777,7 @@ export default function MobileDashboardView({
                     type="button"
                     aria-expanded={showCmeDetails}
                     onClick={() => setShowCmeDetails((v) => !v)}
-                    className="mt-3.5 flex w-full items-center justify-between border-t border-white/[0.08] pt-3 text-[11px] font-medium text-slate-400 transition hover:text-slate-200"
+                    className="mt-3.5 flex w-full items-center justify-between border-t border-white/[0.08] pt-3 text-[11px] font-medium text-slate-400 transition-colors hover:text-slate-200 active:opacity-80"
                   >
                     <span>
                       {showCmeDetails
@@ -1665,117 +1785,123 @@ export default function MobileDashboardView({
                         : "Show CME physics details"}
                     </span>
                     <ChevronDown
-                      className={`h-3.5 w-3.5 transition-transform ${
+                      className={`h-3.5 w-3.5 transition-transform duration-200 ${
                         showCmeDetails ? "rotate-180" : ""
                       }`}
                     />
                   </button>
 
-                  {showCmeDetails && (
-                    <div className="mt-3 space-y-3 border-t border-white/[0.07] pt-3 tabular-nums">
-                      <div className="grid grid-cols-3 divide-x divide-white/[0.08] text-center text-[11px]">
-                        <div className="pr-2">
-                          <div className="text-[9.5px] text-slate-500 uppercase">
-                            7d Tracked
+                  <div
+                    className="prism-accordion"
+                    data-open={showCmeDetails}
+                    aria-hidden={!showCmeDetails}
+                  >
+                    <div>
+                      <div className="mt-3 space-y-3 border-t border-white/[0.07] pt-3 tabular-nums">
+                        <div className="grid grid-cols-3 divide-x divide-white/[0.08] text-center text-[11px]">
+                          <div className="pr-2">
+                            <div className="text-[9.5px] text-slate-500 uppercase">
+                              7d Tracked
+                            </div>
+                            <div className="mt-0.5 text-sm font-semibold text-white">
+                              {active7d}
+                            </div>
                           </div>
-                          <div className="mt-0.5 text-sm font-semibold text-white">
-                            {active7d}
+                          <div className="px-2">
+                            <div className="text-[9.5px] text-slate-500 uppercase">
+                              7d Earth-Hit
+                            </div>
+                            <div
+                              className={`mt-0.5 text-sm font-semibold ${
+                                inTransit > 0 ? "text-amber-300" : "text-slate-300"
+                              }`}
+                            >
+                              {earthDirected}
+                            </div>
+                          </div>
+                          <div className="pl-2">
+                            <div className="text-[9.5px] text-slate-500 uppercase">
+                              {windowOpenCount > 0 ? "Active" : "In Flight"}
+                            </div>
+                            <div className="mt-0.5 text-sm font-semibold text-sky-300">
+                              {inTransit}
+                            </div>
                           </div>
                         </div>
-                        <div className="px-2">
-                          <div className="text-[9.5px] text-slate-500 uppercase">
-                            7d Earth-Hit
-                          </div>
-                          <div
-                            className={`mt-0.5 text-sm font-semibold ${
-                              inTransit > 0 ? "text-amber-300" : "text-slate-300"
-                            }`}
-                          >
-                            {earthDirected}
-                          </div>
-                        </div>
-                        <div className="pl-2">
-                          <div className="text-[9.5px] text-slate-500 uppercase">
-                            {windowOpenCount > 0 ? "Active" : "In Flight"}
-                          </div>
-                          <div className="mt-0.5 text-sm font-semibold text-sky-300">
-                            {inTransit}
-                          </div>
-                        </div>
-                      </div>
 
-                      <div className="grid grid-cols-2 gap-3">
-                        <div>
-                          <div className="mb-1 flex justify-between text-[10px] text-slate-400">
-                            <span>72h G1+</span>
-                            <span
-                              className={`font-semibold ${
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <div className="mb-1 flex justify-between text-[10px] text-slate-400">
+                              <span>72h G1+</span>
+                              <span
+                                className={`font-semibold ${
+                                  activeG1Prob >= 0.4
+                                    ? "text-rose-300"
+                                    : activeG1Prob >= 0.15
+                                      ? "text-amber-300"
+                                      : "text-emerald-300"
+                                }`}
+                              >
+                                {fmtPct(activeG1Prob, 1)}
+                              </span>
+                            </div>
+                            <LinearRangeBar
+                              value={activeG1Prob * 100}
+                              min={0}
+                              max={100}
+                              tone={
                                 activeG1Prob >= 0.4
-                                  ? "text-rose-300"
+                                  ? "rose"
                                   : activeG1Prob >= 0.15
-                                    ? "text-amber-300"
-                                    : "text-emerald-300"
-                              }`}
-                            >
-                              {fmtPct(activeG1Prob, 1)}
-                            </span>
+                                    ? "amber"
+                                    : "emerald"
+                              }
+                            />
                           </div>
-                          <LinearRangeBar
-                            value={activeG1Prob * 100}
-                            min={0}
-                            max={100}
-                            tone={
-                              activeG1Prob >= 0.4
-                                ? "rose"
-                                : activeG1Prob >= 0.15
-                                  ? "amber"
-                                  : "emerald"
-                            }
-                          />
-                        </div>
-                        <div>
-                          <div className="mb-1 flex justify-between text-[10px] text-slate-400">
-                            <span>72h G2+</span>
-                            <span
-                              className={`font-semibold ${
+                          <div>
+                            <div className="mb-1 flex justify-between text-[10px] text-slate-400">
+                              <span>72h G2+</span>
+                              <span
+                                className={`font-semibold ${
+                                  activeG2Prob >= 0.4
+                                    ? "text-rose-300"
+                                    : activeG2Prob >= 0.15
+                                      ? "text-amber-300"
+                                      : "text-emerald-300"
+                                }`}
+                              >
+                                {fmtPct(activeG2Prob, 1)}
+                              </span>
+                            </div>
+                            <LinearRangeBar
+                              value={activeG2Prob * 100}
+                              min={0}
+                              max={100}
+                              tone={
                                 activeG2Prob >= 0.4
-                                  ? "text-rose-300"
+                                  ? "rose"
                                   : activeG2Prob >= 0.15
-                                    ? "text-amber-300"
-                                    : "text-emerald-300"
-                              }`}
-                            >
-                              {fmtPct(activeG2Prob, 1)}
-                            </span>
+                                    ? "amber"
+                                    : "emerald"
+                              }
+                            />
                           </div>
-                          <LinearRangeBar
-                            value={activeG2Prob * 100}
-                            min={0}
-                            max={100}
-                            tone={
-                              activeG2Prob >= 0.4
-                                ? "rose"
-                                : activeG2Prob >= 0.15
-                                  ? "amber"
-                                  : "emerald"
-                            }
-                          />
                         </div>
-                      </div>
 
-                      <div className="flex items-center justify-between border-t border-white/[0.07] pt-2.5 font-mono text-[10px] text-slate-400">
-                        <span>
-                          DONKI Feed:{" "}
-                          <strong className="text-slate-200">
-                            {String(cme?.donki_feed_status || "OK").toUpperCase()}
-                          </strong>
-                        </span>
-                        <span className="rounded border border-white/[0.08] bg-[#111318] px-2 py-0.5 text-slate-300">
-                          ElEvo-DBM + ML v1.2
-                        </span>
+                        <div className="flex items-center justify-between border-t border-white/[0.07] pt-2.5 font-mono text-[10px] text-slate-400">
+                          <span>
+                            DONKI Feed:{" "}
+                            <strong className="text-slate-200">
+                              {String(cme?.donki_feed_status || "OK").toUpperCase()}
+                            </strong>
+                          </span>
+                          <span className="rounded border border-white/[0.08] bg-[#111318] px-2 py-0.5 text-slate-300">
+                            ElEvo-DBM + ML v1.2
+                          </span>
+                        </div>
                       </div>
                     </div>
-                  )}
+                  </div>
                 </div>
 
                 {/* Card 2 — Clean, Scannable Recent Solar Eruptions */}
@@ -1799,7 +1925,7 @@ export default function MobileDashboardView({
                         <button
                           type="button"
                           onClick={() => setSortMode("risk")}
-                          className={`rounded-md px-2 py-1 ${
+                          className={`rounded-md px-2 py-1 transition-all duration-200 active:scale-[0.97] ${
                             sortMode === "risk"
                               ? "bg-white/[0.08] text-white ring-1 ring-white/[0.14]"
                               : "text-slate-400"
@@ -1810,7 +1936,7 @@ export default function MobileDashboardView({
                         <button
                           type="button"
                           onClick={() => setSortMode("recent")}
-                          className={`rounded-md px-2 py-1 ${
+                          className={`rounded-md px-2 py-1 transition-all duration-200 active:scale-[0.97] ${
                             sortMode === "recent"
                               ? "bg-white/[0.08] text-white ring-1 ring-white/[0.14]"
                               : "text-slate-400"
@@ -1822,140 +1948,41 @@ export default function MobileDashboardView({
                     </div>
 
                     <div className="divide-y divide-white/[0.07] border-t border-white/[0.07]">
-                      {visibleCmes.map((ev) => {
-                        const imp = clamp(safeNum(ev.impact_probability, 0), 0, 1);
-                        const evSpeed = Math.round(safeNum(ev.speed, 0));
-                        const evPeakKp = safeNum(ev.predicted_peak_kp, 0);
-                        const badge = getEventStatusBadge(ev);
-                        const overtake = Boolean(ev.will_overtake) && imp >= 0.15;
-                        const isEarthDirected = imp >= 0.2;
-                        const isEventActive =
-                          badge.label === "WINDOW OPEN" ||
-                          badge.label === "IN TRANSIT";
-
-                        const plainPill =
-                          badge.label === "WINDOW OPEN"
-                            ? {
-                                text: "Passing Now",
-                                cls: "border-sky-400/45 bg-sky-500/15 text-sky-300",
-                              }
-                            : badge.label === "IN TRANSIT"
-                              ? {
-                                  text: "Heading to Earth",
-                                  cls:
-                                    evPeakKp >= 4.5 || imp >= 0.7
-                                      ? "border-rose-500/45 bg-rose-500/15 text-rose-300"
-                                      : "border-amber-400/45 bg-amber-500/15 text-amber-300",
-                                }
-                              : badge.label === "PASSED"
-                                ? {
-                                    text: "Passed",
-                                    cls: "border-white/[0.12] bg-white/[0.06] text-slate-400",
-                                  }
-                                : {
-                                    text: "Will Miss Earth",
-                                    cls: "border-white/[0.09] bg-[#111318] text-slate-400",
-                                  };
-
-                        const accentBarCls =
-                          evPeakKp >= 4.5 || imp >= 0.7
-                            ? "bg-rose-400"
-                            : badge.label === "IN TRANSIT"
-                              ? "bg-amber-400"
-                              : "bg-sky-400";
-
-                        return (
-                          <div key={ev.cme_id} className="py-3 first:pt-3 last:pb-1">
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="min-w-0 text-[13px] tabular-nums">
-                                <strong className="font-semibold text-white">
-                                  {fmtDateOnlyUtc(ev.start_time)} · {evSpeed} km/s
-                                </strong>
-                                <span className="ml-1.5 text-[11px] font-medium text-slate-400">
-                                  {getSpeedCue(evSpeed)}
-                                </span>
-                              </div>
-
-                              <div className="flex shrink-0 items-center gap-1.5">
-                                {overtake && (
-                                  <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/45 bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-rose-300">
-                                    <Layers className="h-2.5 w-2.5" />
-                                    Overtake
-                                  </span>
-                                )}
-                                <span
-                                  className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${plainPill.cls}`}
-                                >
-                                  {plainPill.text}
-                                </span>
-                              </div>
-                            </div>
-
-                            {isEarthDirected ? (
-                              <div className="mt-1.5">
-                                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11.5px] text-slate-300 tabular-nums">
-                                  <span className="font-medium text-white">
-                                    {Math.round(imp * 100)}% hit chance
-                                  </span>
-                                  <span className="text-slate-600">·</span>
-                                  <span className="text-slate-400">
-                                    {badge.label === "PASSED"
-                                      ? "Passed Earth"
-                                      : badge.label === "IN TRANSIT"
-                                        ? `${fmtCountdown(ev.hours_to_arrival)} (${fmtUtcComma(ev.predicted_arrival_utc)})`
-                                        : `Expected ${fmtUtcComma(ev.predicted_arrival_utc)}`}
-                                  </span>
-                                  <span className="text-slate-600">·</span>
-                                  <span
-                                    className={
-                                      evPeakKp >= 5
-                                        ? "font-semibold text-amber-300"
-                                        : "font-semibold text-emerald-300"
-                                    }
-                                  >
-                                    {ev.predicted_g_scale} (Kp {evPeakKp.toFixed(1)})
-                                  </span>
-                                </div>
-
-                                {isEventActive && (
-                                  <div className="mt-2 h-[2px] w-full overflow-hidden rounded-full bg-[#1B1F27]">
-                                    <div
-                                      style={{
-                                        width: `${Math.round(clamp(imp * 100, 8, 100))}%`,
-                                      }}
-                                      className={`h-full rounded-full ${accentBarCls}`}
-                                    />
-                                  </div>
-                                )}
-                              </div>
-                            ) : (
-                              <p className="mt-1 text-[11.5px] text-slate-400 tabular-nums">
-                                {Math.round(imp * 100)}% chance · Expected to miss Earth
-                              </p>
-                            )}
-                          </div>
-                        );
-                      })}
+                      {topCmes.map(renderEruptionRow)}
                     </div>
 
-                    {sortedCmes.length > 4 && (
-                      <button
-                        type="button"
-                        onClick={() => setShowAllCmes((v) => !v)}
-                        className="mt-3 flex w-full items-center justify-center gap-1 rounded-xl border border-white/[0.08] bg-[#111318] py-2 text-[11.5px] font-medium text-slate-300 transition hover:text-white"
-                      >
-                        {showAllCmes ? (
-                          <>
-                            <span>Show fewer</span>
-                            <ChevronUp className="h-3.5 w-3.5" />
-                          </>
-                        ) : (
-                          <>
-                            <span>Show all {sortedCmes.length} eruptions</span>
-                            <ChevronDown className="h-3.5 w-3.5" />
-                          </>
-                        )}
-                      </button>
+                    {extraCmes.length > 0 && (
+                      <>
+                        <div
+                          className="prism-accordion"
+                          data-open={showAllCmes}
+                          aria-hidden={!showAllCmes}
+                        >
+                          <div>
+                            <div className="divide-y divide-white/[0.07] border-t border-white/[0.07]">
+                              {extraCmes.map(renderEruptionRow)}
+                            </div>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          aria-expanded={showAllCmes}
+                          onClick={() => setShowAllCmes((v) => !v)}
+                          className="mt-3 flex w-full items-center justify-center gap-1 rounded-xl border border-white/[0.08] bg-[#111318] py-2 text-[11.5px] font-medium text-slate-300 transition-all duration-200 hover:border-white/[0.14] hover:text-white active:scale-[0.985]"
+                        >
+                          <span>
+                            {showAllCmes
+                              ? "Show fewer"
+                              : `Show all ${sortedCmes.length} eruptions`}
+                          </span>
+                          <ChevronDown
+                            className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                              showAllCmes ? "rotate-180" : ""
+                            }`}
+                          />
+                        </button>
+                      </>
                     )}
                   </div>
                 )}

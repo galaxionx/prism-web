@@ -252,7 +252,7 @@ export default function ScienceCosmosStage({
   return (
     <>
       {/* Dedicated Top Navigation Header Matching PRISM Subpages */}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#05070B]/90 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#050608]/90 backdrop-blur-xl">
         <div className="mx-auto flex h-[52px] max-w-[1360px] items-center justify-between gap-4 px-4 md:h-auto md:px-8 md:py-3">
           <Link href="/" className="flex shrink-0 items-center gap-3 rounded-xl">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -265,7 +265,7 @@ export default function ScienceCosmosStage({
 
           <nav
             aria-label="Primary site navigation"
-            className="hidden items-center gap-1 rounded-full border border-white/10 bg-slate-950/80 px-2 py-1 text-xs font-medium lg:flex"
+            className="hidden items-center gap-1 rounded-full border border-white/[0.08] bg-[#111318] px-2 py-1 text-xs font-medium lg:flex"
           >
             {SUBPAGE_NAV_ITEMS.map((item) => {
               const active = item.href === "/science";
@@ -274,9 +274,9 @@ export default function ScienceCosmosStage({
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`rounded-full px-3.5 py-1.5 transition-colors ${
+                  className={`rounded-full px-3.5 py-1.5 transition-all duration-200 active:scale-[0.97] ${
                     active
-                      ? "bg-white/10 text-amber-200"
+                      ? "bg-white/[0.08] text-amber-200 ring-1 ring-white/[0.14]"
                       : "text-slate-300 hover:text-white"
                   }`}
                 >
@@ -294,7 +294,7 @@ export default function ScienceCosmosStage({
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
 
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-slate-950/80 px-2.5 py-1 text-[10px] font-medium text-slate-200 md:hidden">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#111318] px-2.5 py-1 text-[10px] font-medium text-slate-200 md:hidden">
             <span
               className={`h-1.5 w-1.5 rounded-full ${
                 liveOnline
@@ -308,7 +308,7 @@ export default function ScienceCosmosStage({
 
         <nav
           aria-label="Tablet section navigation"
-          className="hidden items-center gap-4 overflow-x-auto border-t border-white/10 px-5 py-2 text-[11px] font-medium md:flex lg:hidden"
+          className="hidden items-center gap-4 overflow-x-auto border-t border-white/[0.08] px-5 py-2 text-[11px] font-medium md:flex lg:hidden"
         >
           {SUBPAGE_NAV_ITEMS.map((item) => {
             const active = item.href === "/science";
@@ -334,14 +334,14 @@ export default function ScienceCosmosStage({
       <section
         id="cosmos-stage"
         ref={viewportRef}
-        className="relative flex w-full flex-col border-b border-white/10 bg-[#05070B] md:block md:h-[calc(100dvh-68px)] md:min-h-[650px] md:overflow-hidden"
+        className="relative flex w-full flex-col border-b border-white/[0.08] bg-[#050608] md:block md:h-[calc(100dvh-68px)] md:min-h-[650px] md:overflow-hidden"
       >
         {/* Top Story Mode Switcher: 5-Button Equal Grid on Mobile, Floating Glass Dock on Desktop */}
         <div className="relative z-20 mx-auto w-full max-w-[1360px] px-3 pt-2.5 pb-2 md:pointer-events-none md:absolute md:inset-x-0 md:top-4 md:flex md:flex-col md:gap-2.5 md:px-8 md:pt-0 md:pb-0 lg:flex-row lg:items-center lg:justify-between">
           <div
             role="tablist"
             aria-label="3D Space Weather Story Modes"
-            className="grid w-full grid-cols-5 gap-1 rounded-xl border border-white/10 bg-slate-950/85 p-1 backdrop-blur-md shadow-xl md:pointer-events-auto md:flex md:w-auto md:flex-wrap md:items-center md:rounded-2xl md:bg-slate-950/75 md:p-1.5"
+            className="grid w-full grid-cols-5 gap-1 rounded-xl border border-white/[0.08] bg-[#111318]/92 p-1 backdrop-blur-md shadow-xl md:pointer-events-auto md:flex md:w-auto md:flex-wrap md:items-center md:rounded-2xl md:bg-[#111318]/85 md:p-1.5"
           >
             {STORY_MODES.map((m) => {
               const active = m.id === storyMode;
@@ -352,7 +352,7 @@ export default function ScienceCosmosStage({
                   role="tab"
                   aria-selected={active}
                   onClick={() => applyStoryMode(m.id)}
-                  className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-1 py-2 text-[11px] font-medium transition md:justify-start md:gap-2 md:rounded-xl md:px-3.5 md:py-1.5 md:text-sm ${
+                  className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-1 py-2 text-[11px] font-medium transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] md:justify-start md:gap-2 md:rounded-xl md:px-3.5 md:py-1.5 md:text-sm ${
                     active
                       ? m.activeDockClass
                       : "border-transparent text-slate-300 hover:bg-white/[0.05] hover:text-white"
@@ -375,7 +375,7 @@ export default function ScienceCosmosStage({
               type="button"
               onClick={() => void toggleFullscreen()}
               aria-label="Toggle native browser fullscreen"
-              className="inline-flex cursor-pointer items-center rounded-xl border border-white/10 bg-slate-950/75 p-2 text-slate-200 backdrop-blur-md transition hover:border-white/30 hover:text-white"
+              className="inline-flex cursor-pointer items-center rounded-xl border border-white/[0.08] bg-[#111318]/90 p-2 text-slate-200 backdrop-blur-md transition-all duration-200 hover:border-white/[0.18] hover:bg-white/[0.08] hover:text-white active:scale-[0.97]"
               title="Fullscreen 3D view"
             >
               {isFullscreen ? (
@@ -391,7 +391,7 @@ export default function ScienceCosmosStage({
         <div className="relative h-[38svh] min-h-[265px] max-h-[340px] w-full overflow-hidden md:absolute md:inset-0 md:h-full md:max-h-none">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_65%_50%_at_50%_45%,rgba(56,189,248,0.08),transparent_72%)]"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_65%_50%_at_50%_45%,rgba(255,255,255,0.03),transparent_72%)]"
           />
           <SolarWindWarning3D
             windSpeed={windSpeed}
@@ -405,7 +405,7 @@ export default function ScienceCosmosStage({
         {/* Compact Dark-Glass Caption Sheet Below Viewport on Mobile, Floating Bottom Overlay on Desktop */}
         <div className="relative z-20 mx-auto w-full max-w-[1360px] px-3 pt-1 pb-4 md:pointer-events-none md:absolute md:inset-x-0 md:bottom-5 md:px-8 md:pt-0 md:pb-0">
           <div className="flex flex-col justify-between gap-2.5 md:gap-4 lg:flex-row lg:items-end">
-            <div className="pointer-events-auto w-full max-w-2xl rounded-2xl border border-white/10 bg-slate-950/85 px-3.5 py-3 backdrop-blur-md shadow-2xl md:bg-slate-950/75 md:px-5 md:py-4">
+            <div className="pointer-events-auto w-full max-w-2xl rounded-2xl border border-white/[0.08] bg-[#0B0D11]/92 px-3.5 py-3 backdrop-blur-md shadow-2xl md:bg-[#0B0D11]/85 md:px-5 md:py-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 font-mono text-[10px] font-semibold tracking-[0.16em] text-amber-300 uppercase md:text-[11px]">
                   <span className={`h-1.5 w-1.5 rounded-full ${activePreset.dotColorClass}`} />
@@ -439,7 +439,7 @@ export default function ScienceCosmosStage({
                         className={`cursor-pointer rounded-lg border px-2.5 py-1 font-medium transition ${
                           focus === cam.id
                             ? "border-sky-400/50 bg-sky-500/15 text-sky-200"
-                            : "border-white/10 bg-slate-900/70 text-slate-400 hover:text-white"
+                            : "border-white/[0.08] bg-[#111318] text-slate-400 hover:border-white/[0.14] hover:text-white"
                         }`}
                       >
                         {cam.label}
@@ -524,7 +524,7 @@ export default function ScienceCosmosStage({
                 type="button"
                 aria-expanded={controlsExpanded}
                 onClick={() => setControlsExpanded((v) => !v)}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-slate-950/75 px-3 py-2 text-[11px] font-medium text-slate-100 backdrop-blur-md transition hover:border-sky-400/50 hover:text-white md:px-4 md:py-2.5 md:text-xs"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#111318]/90 px-3 py-2 text-[11px] font-medium text-slate-100 backdrop-blur-md transition-all duration-200 hover:border-white/[0.18] hover:bg-white/[0.08] hover:text-white active:scale-[0.97] md:px-4 md:py-2.5 md:text-xs"
               >
                 <span>Interactive Controls</span>
                 {controlsExpanded ? (

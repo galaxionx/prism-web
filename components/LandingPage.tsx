@@ -179,7 +179,7 @@ export default function LandingPage() {
         />
       </div>
 
-      <div className="relative hidden min-h-screen overflow-x-hidden bg-[#02050d] md:block">
+      <div className="relative hidden min-h-screen overflow-x-hidden bg-[#050608] md:block">
       {/* FULL-SCREEN 3D REALISTIC COSMOS HERO */}
       <section className="relative h-[100dvh] min-h-[700px] w-full overflow-hidden">
         {/* Interactive 3D WebGL Sun, L1 Sentinel & NASA Textured Earth */}
@@ -201,14 +201,14 @@ export default function LandingPage() {
 
         {/* Directional readability scrim behind left text */}
         <div
-          className={`pointer-events-none absolute inset-y-0 left-0 z-10 w-full max-w-3xl bg-gradient-to-r from-[#02050d]/92 via-[#02050d]/55 to-transparent transition-opacity duration-500 ${
+          className={`pointer-events-none absolute inset-y-0 left-0 z-10 w-full max-w-3xl bg-gradient-to-r from-[#050608]/92 via-[#050608]/55 to-transparent transition-opacity duration-500 ${
             zenMode ? "opacity-0" : "opacity-100"
           }`}
         />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-32 bg-gradient-to-t from-[#02050d] to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-32 bg-gradient-to-t from-[#050608] to-transparent" />
 
         {/* Floating Glass Top Navigation (Slim 52px App Bar on Mobile) */}
-        <header className="pointer-events-none relative z-20 mx-auto flex h-[52px] max-w-[1360px] items-center justify-between border-b border-white/10 bg-[#05070B]/90 px-4 backdrop-blur-xl md:h-auto md:border-b-0 md:bg-transparent md:px-8 md:py-5 md:backdrop-blur-none">
+        <header className="pointer-events-none relative z-20 mx-auto flex h-[52px] max-w-[1360px] items-center justify-between border-b border-white/[0.08] bg-[#050608]/90 px-4 backdrop-blur-xl md:h-auto md:border-b-0 md:bg-transparent md:px-8 md:py-5 md:backdrop-blur-none">
           <Link
             href="/"
             className="pointer-events-auto flex items-center gap-3 rounded-xl"
@@ -238,13 +238,13 @@ export default function LandingPage() {
 
           <Link
             href="/dashboard"
-            className="pointer-events-auto hidden items-center gap-2 rounded-xl border border-amber-400/45 bg-slate-950/75 px-4 py-2.5 text-xs font-semibold tracking-wide text-white shadow-[0_10px_28px_-10px_rgba(245,158,11,0.45)] backdrop-blur-md transition hover:border-amber-300/80 hover:bg-amber-500/15 md:inline-flex"
+            className="pointer-events-auto hidden items-center gap-2 rounded-xl border border-amber-400/45 bg-[#111318]/90 px-4 py-2.5 text-xs font-semibold tracking-wide text-white shadow-[0_10px_28px_-10px_rgba(245,158,11,0.45)] backdrop-blur-md transition-all duration-200 hover:border-amber-300/80 hover:bg-amber-500/15 active:scale-[0.97] md:inline-flex"
           >
             <span>Launch Console</span>
             <ArrowRight className="h-3.5 w-3.5 text-amber-300" />
           </Link>
 
-          <div className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-slate-950/80 px-2.5 py-1 text-[10px] font-medium text-slate-200 tabular-nums md:hidden">
+          <div className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#111318] px-2.5 py-1 text-[10px] font-medium text-slate-200 tabular-nums md:hidden">
             <span
               className={`h-1.5 w-1.5 rounded-full ${
                 snapshot.online
@@ -265,7 +265,7 @@ export default function LandingPage() {
           }`}
         >
           <div className="max-w-xl space-y-3 md:space-y-5">
-            <div className="pointer-events-auto hidden items-center gap-2.5 rounded-full border border-slate-700/70 bg-slate-950/75 px-3.5 py-1.5 text-[11px] font-medium text-slate-200 backdrop-blur-md md:inline-flex">
+            <div className="pointer-events-auto hidden items-center gap-2.5 rounded-full border border-white/[0.12] bg-[#111318]/85 px-3.5 py-1.5 text-[11px] font-medium text-slate-200 backdrop-blur-md md:inline-flex">
               <span
                 className={`h-2 w-2 rounded-full ${
                   snapshot.online
@@ -369,7 +369,7 @@ export default function LandingPage() {
                   className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[11px] font-medium transition md:px-3 md:py-1.5 ${
                     active
                       ? "bg-amber-500/20 text-amber-200 ring-1 ring-amber-400/50"
-                      : "text-slate-300 hover:bg-slate-900/70 hover:text-white"
+                      : "text-slate-300 hover:bg-white/[0.08] hover:text-white"
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -379,7 +379,7 @@ export default function LandingPage() {
               );
             })}
 
-            <div className="mx-1 hidden h-4 w-px shrink-0 bg-slate-800 md:block" />
+            <div className="mx-1 hidden h-4 w-px shrink-0 bg-white/[0.08] md:block" />
 
             <button
               type="button"
@@ -387,7 +387,7 @@ export default function LandingPage() {
               className={`hidden shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-medium transition md:inline-flex ${
                 zenMode
                   ? "bg-sky-500/20 text-sky-200 ring-1 ring-sky-400/45"
-                  : "text-slate-300 hover:bg-slate-900/70 hover:text-white"
+                  : "text-slate-300 hover:bg-white/[0.08] hover:text-white"
               }`}
               title="Toggle fullscreen unobstructed 3D cosmos view"
             >
@@ -528,7 +528,7 @@ export default function LandingPage() {
                     className={`rounded-xl border px-3 py-2 text-xs transition ${
                       isActive
                         ? scale.tone
-                        : "border-slate-800/80 bg-slate-950/60 text-slate-400"
+                        : "border-white/[0.08] bg-[#111318] text-slate-400"
                     }`}
                   >
                     <div className="flex items-center justify-between font-bold">

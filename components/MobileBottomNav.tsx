@@ -62,18 +62,20 @@ export default function MobileBottomNav() {
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`relative flex min-h-[52px] min-w-[44px] flex-1 flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium transition-colors ${
+              className={`group relative flex min-h-[52px] min-w-[44px] flex-1 flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                 active ? "text-amber-400" : "text-slate-500 hover:text-slate-300"
               }`}
             >
-              {active && (
-                <span
-                  aria-hidden="true"
-                  className="absolute top-0 h-0.5 w-8 rounded-full bg-amber-400"
-                />
-              )}
+              <span
+                aria-hidden="true"
+                className={`absolute top-0 h-0.5 w-8 rounded-full bg-amber-400 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  active
+                    ? "scale-x-100 opacity-100 shadow-[0_0_8px_rgba(251,191,36,0.55)]"
+                    : "scale-x-0 opacity-0"
+                }`}
+              />
               <Icon
-                className={`h-4 w-4 ${
+                className={`h-4 w-4 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-active:scale-95 ${
                   active ? "text-amber-400" : "text-slate-500"
                 }`}
               />
