@@ -267,7 +267,7 @@ export function SemiArcDial({
               dominantBaseline="middle"
               fill="#cbd5e1"
               fontSize="8.5"
-              fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+              fontFamily="var(--font-jetbrains-mono), ui-monospace, monospace"
               fontWeight="600"
             >
               {gateLabel}
@@ -282,7 +282,7 @@ export function SemiArcDial({
               textAnchor="middle"
               fill="#64748b"
               fontSize="8.5"
-              fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+              fontFamily="var(--font-jetbrains-mono), ui-monospace, monospace"
             >
               {minLabel}
             </text>
@@ -294,7 +294,7 @@ export function SemiArcDial({
               textAnchor="middle"
               fill="#64748b"
               fontSize="8.5"
-              fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+              fontFamily="var(--font-jetbrains-mono), ui-monospace, monospace"
             >
               {maxLabel}
             </text>

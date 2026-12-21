@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import CookieConsentBanner from "@/components/CookieConsentBanner";
 import MobileBottomNav from "@/components/MobileBottomNav";
 import PwaRegistrar from "@/components/PwaRegistrar";
@@ -9,6 +10,20 @@ import {
   SITE_URL,
 } from "@/lib/siteConfig";
 import "./globals.css";
+
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-jetbrains-mono",
+  display: "swap",
+});
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -123,7 +138,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${inter.variable} ${jetbrainsMono.variable}`}
+      suppressHydrationWarning
+    >
       <body className="bg-[#050608] font-sans antialiased" suppressHydrationWarning>
         <script
           type="application/ld+json"
