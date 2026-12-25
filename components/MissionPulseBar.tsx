@@ -2,6 +2,7 @@
 
 import { Activity, Compass, Timer, Zap, Shield } from "lucide-react";
 import { AlertData, CmeForecastResponse, FlareData, ForecastData, SepData, TelemetryData } from "@/types";
+import { getPeakPredictedKp, resolveKpVersionLabel } from "@/lib/api";
 
 interface MissionPulseBarProps {
   alertData: AlertData | null;
@@ -10,6 +11,7 @@ interface MissionPulseBarProps {
   flare: FlareData | null;
   sep?: SepData | null;
   cme?: CmeForecastResponse | null;
+  kpModelVersion?: string | null;
 }
 
 export default function MissionPulseBar({
@@ -19,10 +21,12 @@ export default function MissionPulseBar({
   flare,
   sep,
   cme,
+  kpModelVersion,
 }: MissionPulseBarProps) {
   const speed = telemetry?.flow_speed;
   const bz = telemetry?.bz_gse;
-  const peakKp = Math.max(forecast?.kp_3h ?? 0, forecast?.kp_6h ?? 0);
+  const peakKp = getPeakPredictedKp(forecast).value;
+  const kpVersionLabel = resolveKpVersionLabel(kpModelVersion, forecast);
   const flareProb = flare?.flare_probability ?? 0;
   const sepLevel = String(sep?.alert_level || "LOW").toUpperCase();
   const cmeLevel = String(cme?.alert_level || "LOW").toUpperCase();
@@ -134,7 +138,7 @@ export default function MissionPulseBar({
             <Activity className="h-3.5 w-3.5 shrink-0 text-indigo-400" />
             <span>Engines</span>
             <strong className="whitespace-nowrap text-slate-200">
-              Kp v2.1 · Flare v4.0.1 · SEP v1.2 · CME v1.2
+              {kpVersionLabel} · Flare v4.0.1 · SEP v1.2 · CME v1.2
             </strong>
           </div>
         </div>

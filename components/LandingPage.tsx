@@ -16,6 +16,7 @@ import {
   EyeOff,
 } from "lucide-react";
 import { API_BASE } from "@/lib/siteConfig";
+import { getPeakPredictedKp } from "@/lib/api";
 import {
   CmeForecastResponse,
   FlareData,
@@ -127,10 +128,7 @@ export default function LandingPage() {
         if (!active) return;
 
         const telem = telemJson?.telemetry as TelemetryData | null;
-        const kpPeak = Math.max(
-          forecastJson?.kp_3h ?? 0,
-          forecastJson?.kp_6h ?? 0
-        );
+        const kpPeak = getPeakPredictedKp(forecastJson).value;
         setSnapshot({
           online: true,
           kpPeak,

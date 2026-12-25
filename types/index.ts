@@ -29,14 +29,51 @@ export interface HistoryPoint {
 }
 
 export interface ForecastData {
+  kp_1h?: number;
+  kp_1h_q10?: number;
+  kp_1h_q75?: number;
+  kp_1h_q90?: number;
+  kp_1h_p10?: number;
+  kp_1h_p75?: number;
+  kp_1h_p90?: number;
+  kp_1h_g1_prob?: number;
+  kp_1h_g2_prob?: number;
+  kp_1h_g3_prob?: number;
+  kp_1h_model_version?: string;
   kp_3h: number;
   kp_6h: number;
   kp_3h_q10?: number;
+  kp_3h_q75?: number;
   kp_3h_q90?: number;
+  kp_3h_p10?: number;
+  kp_3h_p75?: number;
+  kp_3h_p90?: number;
+  kp_3h_g1_prob?: number;
+  kp_3h_g2_prob?: number;
+  kp_3h_g3_prob?: number;
   kp_3h_model_version?: string;
   kp_6h_q10?: number;
+  kp_6h_q75?: number;
   kp_6h_q90?: number;
+  kp_6h_p10?: number;
+  kp_6h_p75?: number;
+  kp_6h_p90?: number;
+  kp_6h_g1_prob?: number;
+  kp_6h_g2_prob?: number;
+  kp_6h_g3_prob?: number;
   kp_6h_model_version?: string;
+  peak_kp_next_6h?: number;
+  peak_horizon_hours?: number;
+  peak_window_hours?: number;
+  peak_window_label?: string;
+  peak_g_scale?: string;
+  max_g1_prob_6h?: number;
+  max_g2_prob_6h?: number;
+  max_g3_prob_6h?: number;
+  inference_mode?: string;
+  hp60_feed_status?: string;
+  cme_gate_active?: boolean;
+  cme_in_window_prob?: number;
 }
 
 export interface FlareData {
@@ -197,7 +234,11 @@ export interface KpPredPoint {
   time_iso: string;
   kp_pred: number;
   kp_q10?: number;
+  kp_q75?: number;
   kp_q90?: number;
+  g1_prob?: number;
+  g2_prob?: number;
+  g3_prob?: number;
 }
 
 export interface NoaaKpPoint {
@@ -215,10 +256,19 @@ export interface FusedAlertPoint {
 }
 
 export interface KpComparisonData {
+  prism_1h?: KpPredPoint[];
   prism_3h: KpPredPoint[];
   prism_6h: KpPredPoint[];
   noaa_kp: NoaaKpPoint[];
   fused_alerts: FusedAlertPoint[];
+  peak_kp_next_6h?: number;
+  peak_horizon_hours?: number;
+  peak_window_hours?: number;
+  peak_window_label?: string;
+  peak_g_scale?: string;
+  max_g1_prob_6h?: number;
+  max_g2_prob_6h?: number;
+  max_g3_prob_6h?: number;
 }
 
 export interface FlareEvent {
@@ -281,6 +331,17 @@ export interface SyncProgress {
 
 export interface SystemStatus {
   status: "ready" | "updating" | "offline";
+}
+
+export interface SystemStatusResponse {
+  status: "ready" | "updating" | string;
+  model_versions?: {
+    kp?: string;
+    flare?: string;
+    sep?: string;
+    cme?: string;
+    [key: string]: string | undefined;
+  };
 }
 
 export type SdoLayer = "aia_193" | "hmi_mag" | "physics_rgb";

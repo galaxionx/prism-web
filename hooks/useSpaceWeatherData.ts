@@ -95,6 +95,24 @@ function buildScenarioData(mode: Exclude<ScenarioMode, "live">): {
 
   const latest = history[history.length - 1];
 
+  const prism_1h = history.map((pt, idx) => {
+    const ramp = idx > 13 ? (idx - 13) / 10 : 0;
+    const base = isSevere ? 2.5 + ramp * 4.4 : 1.9 + ramp * 2.8;
+    const kpPred = Number(
+      Math.min(9, Math.max(0, base + Math.sin(idx * 0.5) * 0.3)).toFixed(2)
+    );
+    const padLow = isSevere ? 0.65 : 0.52;
+    const padHigh = isSevere ? 0.72 : 0.58;
+    const q75 = Number(Math.min(9, kpPred + padHigh * 0.55).toFixed(2));
+    return {
+      time_iso: pt.time_iso,
+      kp_pred: kpPred,
+      kp_q10: Number(Math.max(0, kpPred - padLow).toFixed(2)),
+      kp_q75: q75,
+      kp_q90: Number(Math.min(9, kpPred + padHigh).toFixed(2)),
+    };
+  });
+
   const prism_3h = history.map((pt, idx) => {
     const ramp = idx > 12 ? (idx - 12) / 11 : 0;
     const base = isSevere ? 2.8 + ramp * 4.6 : 2.1 + ramp * 3.0;
@@ -103,10 +121,12 @@ function buildScenarioData(mode: Exclude<ScenarioMode, "live">): {
     );
     const padLow = isSevere ? 0.85 : 0.65;
     const padHigh = isSevere ? 0.95 : 0.72;
+    const q75 = Number(Math.min(9, kpPred + padHigh * 0.55).toFixed(2));
     return {
       time_iso: pt.time_iso,
       kp_pred: kpPred,
       kp_q10: Number(Math.max(0, kpPred - padLow).toFixed(2)),
+      kp_q75: q75,
       kp_q90: Number(Math.min(9, kpPred + padHigh).toFixed(2)),
     };
   });
@@ -119,10 +139,12 @@ function buildScenarioData(mode: Exclude<ScenarioMode, "live">): {
     );
     const padLow = isSevere ? 1.05 : 0.78;
     const padHigh = isSevere ? 0.85 : 0.9;
+    const q75 = Number(Math.min(9, kpPred + padHigh * 0.58).toFixed(2));
     return {
       time_iso: pt.time_iso,
       kp_pred: kpPred,
       kp_q10: Number(Math.max(0, kpPred - padLow).toFixed(2)),
+      kp_q75: q75,
       kp_q90: Number(Math.min(9, kpPred + padHigh).toFixed(2)),
     };
   });
@@ -353,23 +375,57 @@ function buildScenarioData(mode: Exclude<ScenarioMode, "live">): {
       },
       history,
       forecast: {
+        kp_1h: 6.9,
+        kp_1h_q10: 6.1,
+        kp_1h_q75: 7.45,
+        kp_1h_q90: 7.9,
+        kp_1h_g1_prob: 0.91,
+        kp_1h_g2_prob: 0.68,
+        kp_1h_g3_prob: 0.32,
+        kp_1h_model_version: "kp_v3_2_sota_sharp_cme_tail_ordinal_crps",
         kp_3h: 7.4,
         kp_3h_q10: 6.45,
+        kp_3h_q75: 7.92,
         kp_3h_q90: 8.35,
-        kp_3h_model_version: "kp_v2_1_stacked_3h",
+        kp_3h_g1_prob: 0.94,
+        kp_3h_g2_prob: 0.76,
+        kp_3h_g3_prob: 0.44,
+        kp_3h_model_version: "kp_v3_2_sota_sharp_cme_tail_ordinal_crps",
         kp_6h: 8.2,
         kp_6h_q10: 7.1,
+        kp_6h_q75: 8.62,
         kp_6h_q90: 8.92,
-        kp_6h_model_version: "kp_v2_1_stacked_6h",
+        kp_6h_g1_prob: 0.96,
+        kp_6h_g2_prob: 0.82,
+        kp_6h_g3_prob: 0.56,
+        kp_6h_model_version: "kp_v3_2_sota_sharp_cme_tail_ordinal_crps",
+        peak_kp_next_6h: 8.2,
+        peak_horizon_hours: 6,
+        peak_window_hours: 6,
+        peak_window_label: "Next 6h",
+        peak_g_scale: "G4",
+        max_g1_prob_6h: 0.96,
+        max_g2_prob_6h: 0.82,
+        max_g3_prob_6h: 0.56,
+        inference_mode: "ml-worker-blend",
       },
       flare,
       sep,
       cme,
       kpComparison: {
+        prism_1h,
         prism_3h,
         prism_6h,
         noaa_kp,
         fused_alerts: [{ time_iso: latest.time_iso, storm_alert_fused: "SEVERE" }],
+        peak_kp_next_6h: 8.2,
+        peak_horizon_hours: 6,
+        peak_window_hours: 6,
+        peak_window_label: "Next 6h",
+        peak_g_scale: "G4",
+        max_g1_prob_6h: 0.96,
+        max_g2_prob_6h: 0.82,
+        max_g3_prob_6h: 0.56,
       },
       flareDetails: {
         ...flare,
@@ -631,23 +687,57 @@ function buildScenarioData(mode: Exclude<ScenarioMode, "live">): {
     },
     history,
     forecast: {
+      kp_1h: 4.6,
+      kp_1h_q10: 3.9,
+      kp_1h_q75: 5.15,
+      kp_1h_q90: 5.5,
+      kp_1h_g1_prob: 0.31,
+      kp_1h_g2_prob: 0.08,
+      kp_1h_g3_prob: 0.02,
+      kp_1h_model_version: "kp_v3_2_sota_sharp_cme_tail_ordinal_crps",
       kp_3h: 5.1,
       kp_3h_q10: 4.35,
+      kp_3h_q75: 5.58,
       kp_3h_q90: 5.85,
-      kp_3h_model_version: "kp_v2_1_stacked_3h",
+      kp_3h_g1_prob: 0.48,
+      kp_3h_g2_prob: 0.16,
+      kp_3h_g3_prob: 0.04,
+      kp_3h_model_version: "kp_v3_2_sota_sharp_cme_tail_ordinal_crps",
       kp_6h: 5.8,
       kp_6h_q10: 4.95,
+      kp_6h_q75: 6.32,
       kp_6h_q90: 6.72,
-      kp_6h_model_version: "kp_v2_1_stacked_6h",
+      kp_6h_g1_prob: 0.64,
+      kp_6h_g2_prob: 0.28,
+      kp_6h_g3_prob: 0.07,
+      kp_6h_model_version: "kp_v3_2_sota_sharp_cme_tail_ordinal_crps",
+      peak_kp_next_6h: 5.8,
+      peak_horizon_hours: 6,
+      peak_window_hours: 6,
+      peak_window_label: "Next 6h",
+      peak_g_scale: "G1",
+      max_g1_prob_6h: 0.64,
+      max_g2_prob_6h: 0.28,
+      max_g3_prob_6h: 0.07,
+      inference_mode: "ml-worker-blend",
     },
     flare,
     sep,
     cme: watchCme,
     kpComparison: {
+      prism_1h,
       prism_3h,
       prism_6h,
       noaa_kp,
       fused_alerts: [{ time_iso: latest.time_iso, storm_alert_fused: "WATCH" }],
+      peak_kp_next_6h: 5.8,
+      peak_horizon_hours: 6,
+      peak_window_hours: 6,
+      peak_window_label: "Next 6h",
+      peak_g_scale: "G1",
+      max_g1_prob_6h: 0.64,
+      max_g2_prob_6h: 0.28,
+      max_g3_prob_6h: 0.07,
     },
     flareDetails: {
       ...flare,
@@ -709,6 +799,7 @@ export function useSpaceWeatherData() {
   const [syncToken, setSyncTokenState] = useState("");
   const [systemStatus, setSystemStatus] =
     useState<SystemStatus["status"]>("ready");
+  const [kpModelVersion, setKpModelVersion] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -804,6 +895,13 @@ export function useSpaceWeatherData() {
       if (compJson) setKpComparison(compJson);
       if (detailsJson) setFlareDetails(detailsJson);
       setSystemStatus(statusJson?.status === "updating" ? "updating" : "ready");
+      const statusKpVer =
+        typeof statusJson?.model_versions?.kp === "string"
+          ? statusJson.model_versions.kp
+          : typeof healthJson?.model_versions?.kp === "string"
+            ? healthJson.model_versions.kp
+            : null;
+      if (statusKpVer) setKpModelVersion(statusKpVer);
       setError(null);
       setLastSynced(new Date());
       setImgVersion(Date.now());
@@ -1068,6 +1166,7 @@ export function useSpaceWeatherData() {
     syncToken,
     setSyncToken: saveSyncToken,
     systemStatus: scenarioSnapshot ? "ready" : systemStatus,
+    kpModelVersion: scenarioSnapshot ? "v3_2" : kpModelVersion,
     loading: scenarioSnapshot ? false : loading,
     refreshing,
     error: scenarioSnapshot ? null : error,

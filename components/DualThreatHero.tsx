@@ -9,6 +9,7 @@ import {
   SolarFlareIcon,
 } from "@/components/SpaceIcons";
 import Magnetosphere3D from "@/components/Magnetosphere3D";
+import { getPeakPredictedKp, resolveKpVersionLabel } from "@/lib/api";
 
 interface DualThreatHeroProps {
   alertData: AlertData | null;
@@ -16,6 +17,7 @@ interface DualThreatHeroProps {
   flare: FlareData | null;
   sep?: SepData | null;
   telemetry: TelemetryData | null;
+  kpModelVersion?: string | null;
 }
 
 function getNoaaGScale(kp: number) {
@@ -203,6 +205,7 @@ export default function DualThreatHero({
   flare,
   sep,
   telemetry,
+  kpModelVersion,
 }: DualThreatHeroProps) {
   const fusedLevel = String(alertData?.storm_alert_fused || "LOW").toUpperCase();
   const isStormActive = fusedLevel !== "LOW" && fusedLevel !== "NONE";
@@ -212,7 +215,8 @@ export default function DualThreatHero({
   const kp3Q90 = forecast?.kp_3h_q90;
   const kp6Q10 = forecast?.kp_6h_q10;
   const kp6Q90 = forecast?.kp_6h_q90;
-  const peakKp = Math.max(kp3, kp6);
+  const peakKp = getPeakPredictedKp(forecast).value;
+  const kpVersionLabel = resolveKpVersionLabel(kpModelVersion, forecast);
   const kpTrend = kp6 - kp3;
   const gScale = getNoaaGScale(peakKp);
   const geoTheme = getGeoTheme(fusedLevel);
@@ -274,7 +278,7 @@ export default function DualThreatHero({
                 Geomagnetic Engine
               </span>
               <span className="rounded border border-white/[0.10] bg-[#111318] px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300">
-                Kp v2.1
+                {kpVersionLabel}
               </span>
             </div>
 

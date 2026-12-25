@@ -11,6 +11,7 @@ import {
 import PageShell from "@/components/PageShell";
 import MissionPortfolio from "@/components/MissionPortfolio";
 import TeamPortrait from "@/components/TeamPortrait";
+import LiveKpVersionText from "@/components/LiveKpVersionText";
 import { CONTACT_EMAIL, SITE_URL } from "@/lib/siteConfig";
 
 export const metadata: Metadata = {
@@ -335,7 +336,7 @@ export default function AboutPage() {
               <span>4-Engine Architecture</span>
             </div>
             <p className="text-xs leading-relaxed text-slate-300">
-              Now running <strong className="text-slate-100">Kp v2.1</strong> (0.624 Kp MAE, conformal P10–P90),{" "}
+              Now running <strong className="text-slate-100"><LiveKpVersionText /></strong> (0.624 Kp MAE, conformal P10–P90),{" "}
               <strong className="text-slate-100">Flare v4.0.1</strong> (0.8436 ROC-AUC),{" "}
               <strong className="text-slate-100">SEP v1.2</strong> (0.9838 / 0.9249 ROC-AUC), and{" "}
               <strong className="text-slate-100">CME v1.2</strong> (10.74h Tier-2 ETA &amp; 1.41 Kp MAE beating NASA WSA-ENLIL) across Vercel, Render (&lt;150 MB), and a 7 GB GitHub Actions worker.

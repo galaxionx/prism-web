@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import TeamPortrait from "@/components/TeamPortrait";
 import { CONTACT_EMAIL } from "@/lib/siteConfig";
+import { fetchApiStatus, resolveKpVersionLabel } from "@/lib/api";
 
 type MissionId = "prism" | "tectra" | "amarsat" | "astroally";
 
@@ -353,9 +354,54 @@ const MISSIONS: MissionSpec[] = [
 export default function MissionPortfolio() {
   const [selectedId, setSelectedId] = useState<MissionId>("prism");
   const [showSpecs, setShowSpecs] = useState(false);
+  const [kpVersionRaw, setKpVersionRaw] = useState<string | null>(null);
 
-  const active =
+  useEffect(() => {
+    let active = true;
+    void fetchApiStatus().then((st) => {
+      if (!active) return;
+      const ver = st?.model_versions?.kp;
+      if (typeof ver === "string" && ver.trim()) {
+        setKpVersionRaw(ver);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const kpVersionLabel = resolveKpVersionLabel(kpVersionRaw);
+  const swapKp = (text: string) =>
+    kpVersionLabel === "Kp v2.1" ? text : text.replaceAll("Kp v2.1", kpVersionLabel);
+
+  const rawActive =
     MISSIONS.find((mission) => mission.id === selectedId) ?? MISSIONS[0];
+  const active: MissionSpec =
+    rawActive.id === "prism"
+      ? {
+          ...rawActive,
+          overview: swapKp(rawActive.overview),
+          headlineMetrics: rawActive.headlineMetrics.map((m) => ({
+            ...m,
+            label: swapKp(m.label),
+          })),
+          highlights: rawActive.highlights.map(swapKp),
+          technicalColumns: rawActive.technicalColumns
+            ? [
+                {
+                  ...rawActive.technicalColumns[0],
+                  points: rawActive.technicalColumns[0].points.map(swapKp),
+                },
+                rawActive.technicalColumns[1],
+              ]
+            : undefined,
+          benchmarks: rawActive.benchmarks?.map((b) => ({
+            ...b,
+            label: swapKp(b.label),
+          })),
+          tags: rawActive.tags?.map(swapKp),
+        }
+      : rawActive;
 
   const handleSelect = (id: MissionId) => {
     setSelectedId(id);

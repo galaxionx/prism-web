@@ -16,6 +16,7 @@ import KpComparisonChart from "@/components/KpComparisonChart";
 import FlareEventsDrawer from "@/components/FlareEventsDrawer";
 import MobileDashboardView from "@/components/MobileDashboardView";
 import SiteFooter from "@/components/SiteFooter";
+import { resolveKpVersionLabel } from "@/lib/api";
 import "./dashboard-carbon.css";
 
 export default function DashboardPage() {
@@ -36,6 +37,7 @@ export default function DashboardPage() {
     syncToken,
     setSyncToken,
     systemStatus,
+    kpModelVersion,
     loading,
     refreshing,
     error,
@@ -56,6 +58,7 @@ export default function DashboardPage() {
 
   const [selectedMetric, setSelectedMetric] = useState<MetricKey>("bz_gse");
   const [tokenInput, setTokenInput] = useState(syncToken);
+  const kpVersionLabel = resolveKpVersionLabel(kpModelVersion, forecast);
 
   return (
     <main className="dashboard-carbon mx-auto min-h-screen max-w-[1440px] bg-[#050608] px-4 pt-0 pb-0 font-sans antialiased sm:px-6 md:py-5 lg:px-8">
@@ -82,6 +85,7 @@ export default function DashboardPage() {
             return unlockAndSync(tok);
           }}
           systemStatus={systemStatus}
+          kpModelVersion={kpModelVersion}
           loading={loading}
           refreshing={refreshing}
           error={error}
@@ -263,6 +267,7 @@ export default function DashboardPage() {
             flare={flare}
             sep={sep}
             cme={cme}
+            kpModelVersion={kpModelVersion}
           />
 
           <DualThreatHero
@@ -271,6 +276,7 @@ export default function DashboardPage() {
             flare={flare}
             sep={sep}
             telemetry={telemetry}
+            kpModelVersion={kpModelVersion}
           />
 
           <CmeArrivalPanel cme={cme} />
@@ -300,6 +306,7 @@ export default function DashboardPage() {
               <KpComparisonChart
                 comparison={kpComparison}
                 telemetryTime={telemetry?.time}
+                kpVersion={kpVersionLabel}
               />
             </div>
             <div className="lg:col-span-5">

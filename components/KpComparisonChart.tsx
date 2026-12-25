@@ -20,6 +20,7 @@ import { GeomagneticShieldIcon } from "@/components/SpaceIcons";
 interface KpComparisonChartProps {
   comparison: KpComparisonData | null;
   telemetryTime?: string;
+  kpVersion?: string;
 }
 
 interface MergedKpPoint {
@@ -27,12 +28,19 @@ interface MergedKpPoint {
   localLabel: string;
   localFullLabel: string;
   utcLabel: string;
+  kp1h?: number;
+  kp1hQ10?: number;
+  kp1hQ75?: number;
+  kp1hQ90?: number;
+  issue1hUtc?: string;
   kp3h?: number;
   kp3hQ10?: number;
+  kp3hQ75?: number;
   kp3hQ90?: number;
   kp3hRange?: [number, number];
   kp6h?: number;
   kp6hQ10?: number;
+  kp6hQ75?: number;
   kp6hQ90?: number;
   kp6hRange?: [number, number];
   issue3hUtc?: string;
@@ -93,6 +101,27 @@ function KpTooltip({
         <span>{pt.utcLabel}</span>
       </div>
       <div className="mt-2 space-y-1.5 tabular-nums">
+        {pt.kp1h != null && (
+          <div className="flex items-center justify-between gap-4">
+            <span className="flex items-center gap-1.5 text-purple-300">
+              <span className="h-2 w-2 rounded-full bg-purple-400" />
+              PRISM +1h{" "}
+              {pt.issue1hUtc && (
+                <span className="text-[9px] text-slate-500">
+                  (from {pt.issue1hUtc})
+                </span>
+              )}
+            </span>
+            <strong className="text-white">
+              {pt.kp1h.toFixed(2)}
+              {pt.kp1hQ10 != null && pt.kp1hQ90 != null && (
+                <span className="ml-1.5 text-[9px] font-normal text-purple-300/80">
+                  [{pt.kp1hQ10.toFixed(2)}–{pt.kp1hQ90.toFixed(2)}]
+                </span>
+              )}
+            </strong>
+          </div>
+        )}
         {pt.kp3h != null && (
           <div className="flex items-center justify-between gap-4">
             <span className="flex items-center gap-1.5 text-emerald-300">
@@ -152,8 +181,9 @@ function KpTooltip({
 export default function KpComparisonChart({
   comparison,
   telemetryTime,
+  kpVersion,
 }: KpComparisonChartProps) {
-  const { merged, domainMin, domainMax, nowTs, peakNoaaObs, peakLabel } =
+  const { merged, domainMin, domainMax, nowTs, peakNoaaObs, peakLabel, has1h } =
     useMemo(() => {
       if (!comparison) {
         return {
@@ -163,12 +193,14 @@ export default function KpComparisonChart({
           nowTs: null as number | null,
           peakNoaaObs: null as number | null,
           peakLabel: "NOAA Obs Peak",
+          has1h: false,
         };
       }
 
       const byHour = new Map<number, MergedKpPoint>();
       let minIssueTs: number | null = null;
       let maxIssueTs: number | null = null;
+      let found1h = false;
 
       const ensurePoint = (targetTs: number) => {
         const d = new Date(targetTs);
@@ -191,6 +223,25 @@ export default function KpComparisonChart({
         return existing;
       };
 
+      // Optional +1h Hp60 forecast series (Kp v3.2) shifted to valid target timestamp
+      for (const p of comparison.prism_1h || []) {
+        const d = new Date(p.time_iso);
+        if (Number.isNaN(d.getTime())) continue;
+        const issueHour = Math.floor(d.getTime() / 3600_000) * 3600_000;
+        if (minIssueTs == null || issueHour < minIssueTs) minIssueTs = issueHour;
+        if (maxIssueTs == null || issueHour > maxIssueTs) maxIssueTs = issueHour;
+        const targetTs = issueHour + 1 * 3600_000;
+        const pt = ensurePoint(targetTs);
+        pt.kp1h = Number(p.kp_pred);
+        if (p.kp_q10 != null && p.kp_q90 != null) {
+          pt.kp1hQ10 = Number(p.kp_q10);
+          pt.kp1hQ90 = Number(p.kp_q90);
+        }
+        if (p.kp_q75 != null) pt.kp1hQ75 = Number(p.kp_q75);
+        pt.issue1hUtc = new Date(issueHour).toISOString().slice(11, 16) + "Z";
+        found1h = true;
+      }
+
       // Shift issue-stamped PRISM forecasts (+3h / +6h) & conformal bounds to their valid target timestamps
       for (const p of comparison.prism_3h || []) {
         const d = new Date(p.time_iso);
@@ -206,6 +257,7 @@ export default function KpComparisonChart({
           pt.kp3hQ90 = Number(p.kp_q90);
           pt.kp3hRange = [pt.kp3hQ10, pt.kp3hQ90];
         }
+        if (p.kp_q75 != null) pt.kp3hQ75 = Number(p.kp_q75);
         pt.issue3hUtc = new Date(issueHour).toISOString().slice(11, 16) + "Z";
       }
 
@@ -223,6 +275,7 @@ export default function KpComparisonChart({
           pt.kp6hQ90 = Number(p.kp_q90);
           pt.kp6hRange = [pt.kp6hQ10, pt.kp6hQ90];
         }
+        if (p.kp_q75 != null) pt.kp6hQ75 = Number(p.kp_q75);
         pt.issue6hUtc = new Date(issueHour).toISOString().slice(11, 16) + "Z";
       }
 
@@ -281,11 +334,14 @@ export default function KpComparisonChart({
         nowTs: resolvedNow,
         peakNoaaObs: peakVal,
         peakLabel: confirmedObs.length ? "NOAA Obs Peak" : "NOAA Est Peak",
+        has1h: found1h,
       };
     }, [comparison, telemetryTime]);
 
+  const latest1h = comparison?.prism_1h?.at(-1)?.kp_pred;
   const latest3h = comparison?.prism_3h?.at(-1)?.kp_pred;
   const latest6h = comparison?.prism_6h?.at(-1)?.kp_pred;
+  const versionTag = kpVersion || (has1h ? "Kp v3.2" : "Kp v2.1");
 
   return (
     <div className="ops-panel ops-panel-3d flex h-full flex-col rounded-2xl p-5">
@@ -299,12 +355,23 @@ export default function KpComparisonChart({
               Kp Forecast vs NOAA Observations
             </h3>
             <p className="mt-0.5 hidden text-[11px] text-slate-400 md:block">
-              Target-aligned Kp v2.1 +3h and +6h horizons (P10–P90 conformal ribbons) against 3h NOAA Kp bins
+              Target-aligned {versionTag}{" "}
+              {has1h ? "+1h, +3h, and +6h" : "+3h and +6h"} horizons (P10–P90
+              conformal ribbons) against 3h NOAA Kp bins
             </p>
           </div>
         </div>
 
         <div className="hidden flex-wrap items-center gap-2 text-[11px] tabular-nums md:flex">
+          {has1h && (
+            <span className="ops-inset inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-slate-300">
+              <span className="h-2 w-2 rounded-full bg-purple-400" />
+              +1h{" "}
+              <strong className="text-white">
+                {latest1h != null ? latest1h.toFixed(2) : "Pending"}
+              </strong>
+            </span>
+          )}
           <span className="ops-inset inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-slate-300">
             <span className="h-2 w-2 rounded-full bg-emerald-400" />
             +3h{" "}
@@ -329,17 +396,23 @@ export default function KpComparisonChart({
         </div>
       </div>
 
-      {/* Clean 3-item inline legend strictly on mobile */}
-      <div className="mt-2 flex items-center gap-4 text-[11px] text-slate-300 md:hidden">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-0.5 w-3.5 rounded bg-emerald-400" />
+      {/* Clean compact inline legend strictly on mobile (zero horizontal overflow) */}
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10.5px] text-slate-300 md:hidden">
+        {has1h && (
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <span className="h-0.5 w-3 rounded bg-purple-400" />
+            <span>PRISM +1h</span>
+          </span>
+        )}
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <span className="h-0.5 w-3 rounded bg-emerald-400" />
           <span>PRISM +3h</span>
         </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-0.5 w-3.5 border-t-2 border-dashed border-sky-400" />
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <span className="h-0.5 w-3 border-t-2 border-dashed border-sky-400" />
           <span>PRISM +6h</span>
         </span>
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
           <span className="h-2.5 w-2.5 rounded-xs border border-amber-400 bg-amber-400/45" />
           <span>NOAA Obs</span>
         </span>
@@ -347,6 +420,12 @@ export default function KpComparisonChart({
 
       {/* Full swatch legend frozen on desktop */}
       <div className="mt-2.5 hidden flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-slate-400 md:flex">
+        {has1h && (
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-0.5 w-3.5 rounded bg-purple-400" />
+            PRISM +1h (Hp60)
+          </span>
+        )}
         <span className="inline-flex items-center gap-1.5">
           <span className="h-0.5 w-3.5 rounded bg-emerald-400" />
           PRISM +3h Forecast
@@ -488,6 +567,17 @@ export default function KpComparisonChart({
                   );
                 })}
               </Bar>
+              {has1h && (
+                <Line
+                  type="monotone"
+                  dataKey="kp1h"
+                  stroke="#c084fc"
+                  strokeWidth={2}
+                  dot={false}
+                  connectNulls
+                  isAnimationActive={false}
+                />
+              )}
               <Line
                 type="monotone"
                 dataKey="kp3h"

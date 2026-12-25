@@ -324,7 +324,13 @@ export function SemiArcDial({
             {centerValue}
           </span>
           {centerUnit && (
-            <span className="mt-1 font-mono text-[8.5px] leading-none text-slate-400 uppercase">
+            <span
+              className={`mt-1 whitespace-nowrap font-mono leading-none text-slate-400 uppercase ${
+                centerUnit.length > 10
+                  ? "text-[7.2px] tracking-[0.04em]"
+                  : "text-[8.5px]"
+              }`}
+            >
               {centerUnit}
             </span>
           )}
@@ -509,26 +515,36 @@ export interface ConformalKpMeterProps {
   label: string;
   kp: number;
   q10?: number | null;
+  q75?: number | null;
   q90?: number | null;
   gCode: string;
+  isPeak?: boolean;
 }
 
 /**
  * Conformal Kp 0-9 horizon track displaying the shaded P10-P90 uncertainty
- * interval alongside G1 (Kp 5) and G3 (Kp 7) markers.
+ * interval, optional Q75 elevated storm potential, and G1 (Kp 5) / G3 (Kp 7) markers.
  */
 export function ConformalKpMeter({
   label,
   kp,
   q10,
+  q75,
   q90,
   gCode,
+  isPeak = false,
 }: ConformalKpMeterProps) {
   const safeKp = clamp(kp, 0, 9);
   const lowKp = q10 != null ? clamp(q10, 0, safeKp) : Math.max(0, safeKp - 0.7);
   const highKp = q90 != null ? clamp(q90, safeKp, 9) : Math.min(9, safeKp + 0.8);
+  const showQ75 =
+    q75 != null &&
+    Number.isFinite(q75) &&
+    (safeKp >= 3.5 || q75 - safeKp >= 0.6);
+  const safeQ75 = showQ75 ? clamp(q75 as number, safeKp, highKp) : null;
 
   const kpPct = (safeKp / 9) * 100;
+  const q75Pct = safeQ75 != null ? (safeQ75 / 9) * 100 : null;
   const bandLeft = (lowKp / 9) * 100;
   const bandWidth = Math.max(4, ((highKp - lowKp) / 9) * 100);
   const g1Pct = (5 / 9) * 100; // 55.6%
@@ -544,12 +560,23 @@ export function ConformalKpMeter({
   const [textCls, dotBg] = toneCls.split(" ");
 
   return (
-    <div className="ops-inset rounded-xl p-3">
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="text-[10px] font-semibold text-slate-400 uppercase">
-          {label}
-        </span>
-        <div className="flex items-baseline gap-1.5 tabular-nums">
+    <div
+      className={`ops-inset rounded-xl p-3 ${
+        isPeak ? "ring-1 ring-emerald-400/35" : ""
+      }`}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate text-[10px] font-semibold text-slate-400 uppercase">
+            {label}
+          </span>
+          {isPeak && (
+            <span className="shrink-0 rounded border border-emerald-400/40 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[8px] leading-none font-bold tracking-wider text-emerald-300 uppercase">
+              PEAK
+            </span>
+          )}
+        </div>
+        <div className="flex shrink-0 items-baseline gap-1.5 tabular-nums">
           <strong className="text-lg font-bold text-white">
             {safeKp.toFixed(2)}
           </strong>
@@ -575,6 +602,15 @@ export function ConformalKpMeter({
           style={{ left: `${bandLeft}%`, width: `${bandWidth}%` }}
           className="absolute inset-y-0 rounded-full bg-white/25"
         />
+
+        {/* Optional Q75 Elevated Storm Potential Marker */}
+        {q75Pct != null && (
+          <span
+            aria-hidden="true"
+            style={{ left: `${q75Pct}%` }}
+            className="absolute -top-0.5 -bottom-0.5 w-[2px] -translate-x-1/2 rounded-full bg-sky-300/90"
+          />
+        )}
 
         {/* Point Forecast Dot */}
         <span
@@ -602,11 +638,18 @@ export function ConformalKpMeter({
         <span className="absolute right-0">9</span>
       </div>
 
-      <div className="mt-0.5 text-[9.5px] text-slate-400 tabular-nums">
-        P10–90{" "}
-        {q10 != null && q90 != null
-          ? `${q10.toFixed(2)}–${q90.toFixed(2)}`
-          : "Calibrated"}
+      <div className="mt-0.5 flex flex-wrap items-center justify-between gap-x-2 text-[9.5px] text-slate-400 tabular-nums">
+        <span>
+          P10–90{" "}
+          {q10 != null && q90 != null
+            ? `${q10.toFixed(2)}–${q90.toFixed(2)}`
+            : "Calibrated"}
+        </span>
+        {safeQ75 != null && (
+          <span className="font-mono text-sky-300/90">
+            Q75 {safeQ75.toFixed(2)}
+          </span>
+        )}
       </div>
     </div>
   );

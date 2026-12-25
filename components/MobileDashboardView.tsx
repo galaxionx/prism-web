@@ -51,6 +51,12 @@ import KpComparisonChart from "@/components/KpComparisonChart";
 import FlareEventsDrawer from "@/components/FlareEventsDrawer";
 import SiteFooter from "@/components/SiteFooter";
 import { ActiveAlertToast } from "@/hooks/useAlertNotifications";
+import {
+  getKpQuantile,
+  getKpTailProb,
+  getPeakPredictedKp,
+  resolveKpVersionLabel,
+} from "@/lib/api";
 
 type EngineTab = "overview" | "storm" | "flare" | "proton" | "cme";
 type SortMode = "risk" | "recent";
@@ -73,6 +79,7 @@ interface MobileDashboardViewProps {
   onChangeSyncToken: (val: string) => void;
   onUnlockAndSync: (token: string) => Promise<void> | void;
   systemStatus: SystemStatus["status"];
+  kpModelVersion?: string | null;
   loading: boolean;
   refreshing: boolean;
   error: string | null;
@@ -355,6 +362,7 @@ export default function MobileDashboardView({
   onChangeSyncToken,
   onUnlockAndSync,
   systemStatus,
+  kpModelVersion,
   loading,
   refreshing,
   error,
@@ -396,11 +404,43 @@ export default function MobileDashboardView({
 
   // Derived engine telemetry
   const fusedLevel = String(alertData?.storm_alert_fused || "LOW").toUpperCase();
+  const hasKp1h = forecast?.kp_1h != null && Number.isFinite(Number(forecast.kp_1h));
+  const kp1 = hasKp1h ? safeNum(forecast?.kp_1h, 0) : null;
   const kp3 = safeNum(forecast?.kp_3h, 0);
   const kp6 = safeNum(forecast?.kp_6h, 0);
-  const peakKp = Math.max(kp3, kp6);
+  const peakKpInfo = getPeakPredictedKp(forecast);
+  const peakKp = peakKpInfo.value;
   const gScale = getNoaaGCode(peakKp);
   const kpDelta = kp6 - kp3;
+  const kpVersionLabel = resolveKpVersionLabel(kpModelVersion, forecast);
+
+  const g1Prob6h =
+    forecast?.max_g1_prob_6h != null && Number.isFinite(Number(forecast.max_g1_prob_6h))
+      ? clamp(Number(forecast.max_g1_prob_6h), 0, 1)
+      : (() => {
+          const vals = [1, 3, 6]
+            .map((h) => getKpTailProb(forecast, h as 1 | 3 | 6, "g1"))
+            .filter((v): v is number => v != null);
+          return vals.length ? clamp(Math.max(...vals), 0, 1) : null;
+        })();
+  const g2Prob6h =
+    forecast?.max_g2_prob_6h != null && Number.isFinite(Number(forecast.max_g2_prob_6h))
+      ? clamp(Number(forecast.max_g2_prob_6h), 0, 1)
+      : (() => {
+          const vals = [1, 3, 6]
+            .map((h) => getKpTailProb(forecast, h as 1 | 3 | 6, "g2"))
+            .filter((v): v is number => v != null);
+          return vals.length ? clamp(Math.max(...vals), 0, 1) : null;
+        })();
+  const g3Prob6h =
+    forecast?.max_g3_prob_6h != null && Number.isFinite(Number(forecast.max_g3_prob_6h))
+      ? clamp(Number(forecast.max_g3_prob_6h), 0, 1)
+      : (() => {
+          const vals = [1, 3, 6]
+            .map((h) => getKpTailProb(forecast, h as 1 | 3 | 6, "g3"))
+            .filter((v): v is number => v != null);
+          return vals.length ? clamp(Math.max(...vals), 0, 1) : null;
+        })();
 
   const flareProb = clamp(safeNum(flare?.flare_probability, 0), 0, 1);
   const xProb = clamp(safeNum(flare?.x_prob_24h, 0), 0, 1);
@@ -758,15 +798,15 @@ export default function MobileDashboardView({
 
   const geoPlainPhrase =
     peakKp >= 8
-      ? "Severe storm"
+      ? "G4–G5"
       : peakKp >= 7
-        ? "Strong storm"
+        ? "G3 Strong"
         : peakKp >= 6
-          ? "Moderate storm"
+          ? "G2 Mod"
           : peakKp >= 5
-            ? "Minor storm"
+            ? "G1 Minor"
             : peakKp >= 4
-              ? "Active sky"
+              ? "Unsettled"
               : "Quiet";
 
   const flarePlainPhrase =
@@ -1014,7 +1054,7 @@ export default function MobileDashboardView({
             aria-label="Space weather 4-engine threat matrix"
             className="mt-2.5 grid grid-cols-2 gap-2.5"
           >
-            {/* Tile 1: Geomagnetic Kp v2.1 (Calibrated Dial 0-9, G1 tick 55.6%) */}
+            {/* Tile 1: Geomagnetic (Peak Predicted Kp in Next 6h) */}
             <button
               type="button"
               onClick={() => selectEngineTab("storm")}
@@ -1048,9 +1088,27 @@ export default function MobileDashboardView({
                   tone={geoDialTone}
                   size="compact"
                   centerValue={peakKp.toFixed(1)}
-                  centerUnit="Kp Index"
-                  subBadge={geoPlainPhrase}
+                  centerUnit="PEAK KP · 6H"
+                  ariaLabel={`Peak predicted Kp in next 6 hours: ${peakKp.toFixed(1)}, ${geoPlainPhrase}`}
                 />
+              </div>
+              <div className="mt-1 flex w-full items-center justify-between gap-1 text-[9.5px] tabular-nums">
+                <span className="whitespace-nowrap text-slate-400">
+                  Peak in next 6h
+                </span>
+                <span
+                  className={`shrink-0 whitespace-nowrap font-medium ${
+                    peakKp >= 7
+                      ? "text-rose-300"
+                      : peakKp >= 6
+                        ? "text-orange-300"
+                        : peakKp >= 5
+                          ? "text-amber-300"
+                          : "text-emerald-300/90"
+                  }`}
+                >
+                  {geoPlainPhrase}
+                </span>
               </div>
             </button>
 
@@ -1340,6 +1398,7 @@ export default function MobileDashboardView({
                 <KpComparisonChart
                   comparison={kpComparison}
                   telemetryTime={telemetry?.time}
+                  kpVersion={kpVersionLabel}
                 />
               </>
             )}
@@ -1347,37 +1406,126 @@ export default function MobileDashboardView({
             {activeTab === "storm" && (
               <>
                 <div className="ops-panel rounded-2xl p-4">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <div>
                       <span className="font-mono text-[10px] tracking-wider text-emerald-300 uppercase">
-                        Geomagnetic Engine · Kp v2.1
+                        Geomagnetic Engine · {kpVersionLabel}
                       </span>
                       <h2 className="mt-0.5 text-lg font-bold text-white">
                         {fusedLevel} · {gScale.code} {gScale.label}
                       </h2>
                     </div>
-                    <span className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-xs font-bold text-emerald-300 tabular-nums">
+                    <span className="shrink-0 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-xs font-bold text-emerald-300 tabular-nums">
                       Peak {peakKp.toFixed(2)}
                     </span>
                   </div>
 
-                  {/* Dual Horizon Conformal Range Meters (replaces duplicate dial) */}
+                  {/* Multi-Horizon Conformal Range Meters (+1h Hp60, +3h Kp, +6h Kp) */}
                   <div className="mt-3 space-y-2.5">
+                    {kp1 != null && (
+                      <ConformalKpMeter
+                        label="+1h Hp60"
+                        kp={kp1}
+                        q10={getKpQuantile(forecast, 1, "10")}
+                        q75={getKpQuantile(forecast, 1, "75")}
+                        q90={getKpQuantile(forecast, 1, "90")}
+                        gCode={getNoaaGCode(kp1).code}
+                        isPeak={peakKpInfo.horizonHours === 1}
+                      />
+                    )}
                     <ConformalKpMeter
-                      label="+3h Horizon"
+                      label="+3h Kp"
                       kp={kp3}
-                      q10={forecast?.kp_3h_q10}
-                      q90={forecast?.kp_3h_q90}
+                      q10={getKpQuantile(forecast, 3, "10")}
+                      q75={getKpQuantile(forecast, 3, "75")}
+                      q90={getKpQuantile(forecast, 3, "90")}
                       gCode={getNoaaGCode(kp3).code}
+                      isPeak={peakKpInfo.horizonHours === 3}
                     />
                     <ConformalKpMeter
-                      label="+6h Horizon"
+                      label="+6h Kp"
                       kp={kp6}
-                      q10={forecast?.kp_6h_q10}
-                      q90={forecast?.kp_6h_q90}
+                      q10={getKpQuantile(forecast, 6, "10")}
+                      q75={getKpQuantile(forecast, 6, "75")}
+                      q90={getKpQuantile(forecast, 6, "90")}
                       gCode={getNoaaGCode(kp6).code}
+                      isPeak={peakKpInfo.horizonHours === 6}
                     />
                   </div>
+
+                  {/* Monotonic Calibrated G1+ / G2+ / G3+ Storm Probability Pills (Next 6h) */}
+                  {g1Prob6h != null && (
+                    <div className="ops-inset mt-3 rounded-xl p-3">
+                      <div className="mb-2 flex items-center justify-between text-[10px]">
+                        <span className="font-semibold tracking-wide text-slate-400 uppercase">
+                          Storm Odds · Next 6h
+                        </span>
+                        <span className="font-mono text-[9.5px] text-slate-500">
+                          Peak +{peakKpInfo.horizonHours}h
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 tabular-nums">
+                        {[
+                          {
+                            label: "G1+",
+                            sub: "Minor",
+                            prob: g1Prob6h,
+                            barCls: "bg-amber-400",
+                            txtCls:
+                              g1Prob6h >= 0.25 ? "text-amber-300" : "text-slate-200",
+                          },
+                          {
+                            label: "G2+",
+                            sub: "Mod",
+                            prob: g2Prob6h != null ? Math.min(g1Prob6h, g2Prob6h) : 0,
+                            barCls: "bg-orange-400",
+                            txtCls:
+                              (g2Prob6h ?? 0) >= 0.15
+                                ? "text-orange-300"
+                                : "text-slate-200",
+                          },
+                          {
+                            label: "G3+",
+                            sub: "Strong",
+                            prob:
+                              g3Prob6h != null
+                                ? Math.min(
+                                    g2Prob6h != null ? Math.min(g1Prob6h, g2Prob6h) : g1Prob6h,
+                                    g3Prob6h
+                                  )
+                                : 0,
+                            barCls: "bg-rose-400",
+                            txtCls:
+                              (g3Prob6h ?? 0) >= 0.1
+                                ? "text-rose-300"
+                                : "text-slate-200",
+                          },
+                        ].map((item) => (
+                          <div
+                            key={item.label}
+                            className="rounded-lg border border-white/[0.06] bg-[#0B0D11] px-2.5 py-2"
+                          >
+                            <div className="flex items-baseline justify-between gap-1">
+                              <span className="font-mono text-[9.5px] font-bold text-slate-400">
+                                {item.label}
+                              </span>
+                              <span className={`text-xs font-bold ${item.txtCls}`}>
+                                {fmtPct(item.prob, item.prob < 0.01 && item.prob > 0 ? 1 : 0)}
+                              </span>
+                            </div>
+                            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#1B1F27]">
+                              <div
+                                className={`h-full rounded-full transition-all duration-500 ${item.barCls}`}
+                                style={{
+                                  width: `${item.prob > 0 ? Math.max(4, Math.round(item.prob * 100)) : 0}%`,
+                                }}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   <div className="mt-3 flex items-center justify-between text-[11px] text-slate-400">
                     <span>3h to 6h Trajectory</span>
@@ -1414,6 +1562,7 @@ export default function MobileDashboardView({
                 <KpComparisonChart
                   comparison={kpComparison}
                   telemetryTime={telemetry?.time}
+                  kpVersion={kpVersionLabel}
                 />
               </>
             )}

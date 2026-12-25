@@ -286,15 +286,15 @@ export default function MobileHomeView({
           <Link
             href="/dashboard"
             aria-label="Open live telemetry console"
-            className="mt-3 flex items-center rounded-2xl border border-white/[0.08] bg-white/[0.04] px-4 py-3 backdrop-blur-2xl transition-all duration-200 hover:border-white/[0.16] hover:bg-white/[0.07] active:scale-[0.985]"
+            className="mt-3 flex items-center rounded-2xl border border-white/[0.08] bg-white/[0.04] px-3 py-3 backdrop-blur-2xl transition-all duration-200 hover:border-white/[0.16] hover:bg-white/[0.07] active:scale-[0.985]"
           >
             <div className="grid flex-1 grid-cols-3 divide-x divide-white/10 tabular-nums">
-              <div className="pr-3">
-                <div className="font-mono text-[9px] tracking-[0.14em] text-slate-400 uppercase">
-                  Kp Index
+              <div className="pr-2">
+                <div className="whitespace-nowrap font-mono text-[8.5px] tracking-[0.08em] text-slate-400 uppercase">
+                  Peak 6h Kp
                 </div>
-                <div className="mt-1 flex items-baseline gap-1.5">
-                  <strong className="text-[19px] leading-none font-semibold text-white">
+                <div className="mt-1 flex items-baseline gap-1">
+                  <strong className="text-[18px] leading-none font-semibold text-white">
                     {snapshot.kpPeak != null ? snapshot.kpPeak.toFixed(1) : "—"}
                   </strong>
                   <span className={`text-[10px] font-medium ${gPill.textCls}`}>
@@ -303,34 +303,34 @@ export default function MobileHomeView({
                 </div>
               </div>
 
-              <div className="px-3">
-                <div className="font-mono text-[9px] tracking-[0.14em] text-slate-400 uppercase">
+              <div className="px-2">
+                <div className="whitespace-nowrap font-mono text-[8.5px] tracking-[0.08em] text-slate-400 uppercase">
                   Solar X-Ray
                 </div>
-                <div className="mt-1 flex items-baseline gap-1.5">
-                  <strong className="text-[19px] leading-none font-semibold text-amber-300">
+                <div className="mt-1 flex items-baseline gap-1">
+                  <strong className="text-[18px] leading-none font-semibold text-amber-300">
                     {xrsBg}
                   </strong>
-                  <span className="truncate text-[10px] text-slate-400">
+                  <span className="whitespace-nowrap text-[9.5px] text-slate-400">
                     {snapshot.flareProb != null ? `${flarePct.toFixed(1)}%` : "—"}
                   </span>
                 </div>
               </div>
 
-              <div className="pl-3">
-                <div className="font-mono text-[9px] tracking-[0.14em] text-slate-400 uppercase">
+              <div className="pl-2">
+                <div className="whitespace-nowrap font-mono text-[8.5px] tracking-[0.08em] text-slate-400 uppercase">
                   Solar Wind
                 </div>
                 <div className="mt-1 flex items-baseline gap-1">
-                  <strong className="text-[19px] leading-none font-semibold text-sky-300">
+                  <strong className="text-[18px] leading-none font-semibold text-sky-300">
                     {snapshot.flowSpeed != null ? Math.round(windSpeed) : "—"}
                   </strong>
-                  <span className="text-[10px] text-slate-400">km/s</span>
+                  <span className="text-[9.5px] text-slate-400">km/s</span>
                 </div>
               </div>
             </div>
 
-            <ChevronRight className="ml-2 h-4 w-4 shrink-0 text-slate-400" />
+            <ChevronRight className="ml-1.5 h-4 w-4 shrink-0 text-slate-400" />
           </Link>
 
           <a
