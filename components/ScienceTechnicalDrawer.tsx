@@ -34,16 +34,18 @@ interface ScienceTechnicalDrawerProps {
   open: boolean;
   onClose: () => void;
   liveDetails: LiveFlareDetails | null;
+  kpVersionLabel?: string;
 }
 
 const FOUR_ENGINE_SPECS = [
   {
     code: "ENGINE 01 · GEOMAGNETIC",
-    name: "Kp v2.1 · Geomagnetic Storm Ensemble",
-    horizon: "3h and 6h Horizons",
-    metric: "0.624 Kp MAE · Conformal P10–P90",
+    name: "Kp v3.2 · Geomagnetic Storm Ensemble",
+    horizon: "1h Hp60, 3h and 6h Kp Horizons",
+    metric:
+      "+1h Hp60 MAE 0.517 (G1 AUC 0.975, TSS 0.848) · +3h Kp MAE 0.598 (G1 AUC 0.958) · +6h Kp MAE 0.734 (G1 AUC 0.921, G2/G3 AUC 0.928/0.924)",
     detail:
-      "Regime-stacked TCN-BiGRU and LightGBM ensemble trained on 26 OMNI plasma and IMF features over 24-hour sliding windows with calibrated Q10–Q90 uncertainty bounds.",
+      "52 L1 physics + 3D IMF DM + BMR ODEs + 8 sharp pre-L1 CME features · Causal TCN-Attention Ordinal CRPS + Tail-Sharp LightGBM + Pure-NumPy Ridge fallback.",
   },
   {
     code: "ENGINE 02 · FLARE RADIATION",
@@ -121,6 +123,7 @@ export default function ScienceTechnicalDrawer({
   open,
   onClose,
   liveDetails,
+  kpVersionLabel = "Kp v3.2",
 }: ScienceTechnicalDrawerProps) {
   const [activeTab, setActiveTab] = useState<DrawerTab>("engines");
 
@@ -222,7 +225,9 @@ export default function ScienceTechnicalDrawer({
                         </span>
                       </div>
                       <div className="mt-1 text-sm font-semibold text-white">
-                        {eng.name}
+                        {eng.code.includes("ENGINE 01")
+                          ? `${kpVersionLabel} · Geomagnetic Storm Ensemble`
+                          : eng.name}
                       </div>
                       <div className="mt-1 font-mono text-xs text-amber-300 tabular-nums">
                         {eng.metric}

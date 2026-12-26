@@ -76,7 +76,7 @@ const MISSIONS: MissionSpec[] = [
     status: "Operational",
     corridor: "Sun–L1–Earth · NOAA RTSW, SDO, GOES & NASA DONKI",
     overview:
-      "PRISM unifies four specialized forecasting engines—Kp v2.1 (3h and 6h stacked geomagnetic ensemble with conformal P10–P90 bands), Flare v4.0.1 (24h M+ and X-class GOES-XRS + SDO Vision hybrid), SEP v1.2 (6h and 24h zero-Keras proton radiation engine), and CME v1.2 (24–72h ElEvo-DBM + LightGBM arrival and storm engine)—running on a $0 monthly split-compute architecture (Vercel + Render <150 MB API-only + 7 GB GitHub Actions ML worker).",
+      "PRISM unifies four specialized forecasting engines—Kp v3.2 (1h Hp60, 3h and 6h ordinal CRPS geomagnetic ensemble with sharp CME gates and conformal P10–P90 bands), Flare v4.0.1 (24h M+ and X-class GOES-XRS + SDO Vision hybrid), SEP v1.2 (6h and 24h zero-Keras proton radiation engine), and CME v1.2 (24–72h ElEvo-DBM + LightGBM arrival and storm engine)—running on a $0 monthly split-compute architecture (Vercel + Render <150 MB API-only + 7 GB GitHub Actions ML worker).",
     logo: {
       src: "/prism-logo.png",
       alt: "PRISM Space Weather Logo",
@@ -90,13 +90,13 @@ const MISSIONS: MissionSpec[] = [
       "border-amber-400/60 bg-[#111318] ring-1 ring-amber-400/25",
     dotClass: "bg-amber-400",
     headlineMetrics: [
-      { value: "0.624 Kp", label: "Kp v2.1 · 3h & 6h MAE" },
+      { value: "0.517 Kp", label: "Kp v3.2 · 1h Hp60 MAE" },
       { value: "0.8436", label: "Flare v4.0.1 · 24h AUC" },
       { value: "0.9838", label: "SEP v1.2 · 6h S1+ AUC" },
       { value: "10.74h", label: "CME v1.2 · Tier-2 ETA" },
     ],
     highlights: [
-      "Kp v2.1 (3h & 6h): Regime-stacked TCN-BiGRU + LightGBM ensemble achieving 0.624 Kp MAE with calibrated conformal P10–P90 uncertainty bands.",
+      "Kp v3.2 (1h, 3h & 6h): 52 L1 physics + 8 sharp pre-L1 CME features; causal TCN-Attention Ordinal CRPS + LightGBM scoring 0.517 (1h), 0.598 (3h), and 0.734 (6h) MAE.",
       "Flare v4.0.1 & SEP v1.2: 24h M+ and X-class GOES-XRS + SDO Vision hybrid (0.8436 ROC-AUC) paired with zero-Keras S-scale proton scoring (0.9838 & 0.9249 ROC-AUC).",
       "CME v1.2 (634 KB zero-Keras): ElEvo-DBM + LightGBM arrival engine scoring 0.9742 impact AUC, 10.74h Tier-2 ETA MAE & 1.41 Kp MAE—outperforming NASA WSA-ENLIL baselines.",
     ],
@@ -108,7 +108,7 @@ const MISSIONS: MissionSpec[] = [
       {
         title: "4-Engine Multi-Threat Suite",
         points: [
-          "Kp v2.1: Regime-stacked neural + LightGBM models at +3h and +6h horizons (0.624 Kp MAE, conformal P10–P90).",
+          "Kp v3.2: 52 L1 physics + 3D IMF DM + BMR ODEs + 8 sharp CME features at +1h, +3h, and +6h (0.517 / 0.598 / 0.734 MAE, P10–P90).",
           "Flare v4.0.1: Monotonic GOES-XRS dynamics + flux-gated SDO Vision v3 hybrid (0.8436 M+ ROC-AUC).",
           "SEP v1.2: Zero-Keras LightGBM proton storm engine at +6h and +24h horizons (0.9838 & 0.9249 ROC-AUC).",
           "CME v1.2: 634 KB zero-Keras ElEvo-DBM + ML arrival engine (0.9742 impact AUC, 10.74h ETA MAE, 1.41 Kp MAE).",
@@ -135,13 +135,13 @@ const MISSIONS: MissionSpec[] = [
         note: "24h M+ and X-class GOES+SDO ROC-AUC (0.8436) and 6h & 24h S-scale proton AUC (0.9838 & 0.9249).",
       },
       {
-        label: "Kp v2.1 & Split-Compute",
-        value: "0.624 Kp · $0 monthly",
-        note: "Regime-stacked 3h & 6h MAE with P10–P90 bounds across Vercel, Render (<150 MB), and GitHub Actions (7 GB).",
+        label: "Kp v3.2 & Split-Compute",
+        value: "0.517 / 0.598 · $0 monthly",
+        note: "Blind 2024–2026 holdout: +1h Hp60 0.517 (G1 AUC 0.975), +3h Kp 0.598, +6h Kp 0.734 across Vercel, Render (<150 MB), and GitHub Actions (7 GB).",
       },
     ],
     tags: [
-      "Kp v2.1 Ensemble",
+      "Kp v3.2 Ordinal CRPS",
       "Flare v4.0.1",
       "SEP v1.2 (Zero-Keras)",
       "CME v1.2 ElEvo-DBM",
@@ -370,9 +370,9 @@ export default function MissionPortfolio() {
     };
   }, []);
 
-  const kpVersionLabel = resolveKpVersionLabel(kpVersionRaw);
+  const kpVersionLabel = resolveKpVersionLabel(kpVersionRaw || "v3_2");
   const swapKp = (text: string) =>
-    kpVersionLabel === "Kp v2.1" ? text : text.replaceAll("Kp v2.1", kpVersionLabel);
+    kpVersionLabel === "Kp v3.2" ? text : text.replaceAll("Kp v3.2", kpVersionLabel);
 
   const rawActive =
     MISSIONS.find((mission) => mission.id === selectedId) ?? MISSIONS[0];

@@ -53,7 +53,7 @@ export function useAlertNotifications(
             : sepLevel === "SEVERE" && fused !== "SEVERE"
             ? `>=10 MeV proton flux triggered ${sepScale} severe radiation posture.`
             : fused === "SEVERE"
-            ? "Kp v2.1 crossed severe storm threshold. Check magnetosphere coupling."
+            ? "Kp v3.2 crossed severe storm threshold. Check magnetosphere coupling."
             : `Flare v4.0.1 calibrated 24h M+ risk reached ${(flareProb * 100).toFixed(1)}% (X-Class ${(xProb * 100).toFixed(1)}%).`,
       };
     }

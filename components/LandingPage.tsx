@@ -443,7 +443,7 @@ export default function LandingPage() {
                   snapshot.kpPeak != null
                     ? snapshot.kpPeak.toFixed(2)
                     : "Standby",
-                sub: "3h and 6h Horizon",
+                sub: "1h, 3h and 6h Horizons",
                 tone: "text-emerald-300",
                 iconBg:
                   "bg-emerald-500/12 text-emerald-300 border-emerald-400/30",
@@ -549,7 +549,7 @@ export default function LandingPage() {
         <section id="capabilities" className="mt-16">
           <div className="mb-6 max-w-2xl">
             <span className="text-[11px] font-semibold tracking-widest text-amber-400 uppercase">
-              Intelligence Suite · Kp v2.1 · Flare v4.0.1 · SEP v1.2 · CME v1.2
+              Intelligence Suite · Kp v3.2 · Flare v4.0.1 · SEP v1.2 · CME v1.2
             </span>
             <h2 className="mt-1.5 text-2xl font-bold text-white sm:text-3xl">
               Specialized forecasting engines in one command view
@@ -568,7 +568,7 @@ export default function LandingPage() {
                       Geomagnetic Storm Engine
                     </h3>
                     <p className="text-xs text-slate-400">
-                      Kp v2.1 · TCN-BiGRU + LightGBM
+                      Kp v3.2 · TCN-Attention + LightGBM
                     </p>
                   </div>
                 </div>
@@ -579,13 +579,13 @@ export default function LandingPage() {
 
               <p className="mt-4 text-sm leading-relaxed text-slate-300">
                 Tracks solar wind speed, southward IMF Bz coupling, and dynamic
-                pressure to predict Kp intensity across 3 hour and 6 hour
+                pressure to predict Kp intensity across 1 hour, 3 hour, and 6 hour
                 operational horizons with live L1 transit lead timing.
               </p>
 
               <div className="mt-5 grid grid-cols-3 gap-2 text-center text-[11px]">
                 <div className="ops-inset rounded-xl py-2.5">
-                  <div className="font-semibold text-white">3h &amp; 6h</div>
+                  <div className="font-semibold text-white">1h, 3h &amp; 6h</div>
                   <div className="text-slate-500">Lead Windows</div>
                 </div>
                 <div className="ops-inset rounded-xl py-2.5">
@@ -666,7 +666,7 @@ export default function LandingPage() {
               {
                 step: "02",
                 title: "Multi-Threat Inference",
-                desc: "Evaluates geomagnetic progression (Kp v2.1), solar flare risk (Flare v4.0.1), >=10 MeV proton posture (SEP v1.2), and 24–72h CME arrivals (CME v1.2).",
+                desc: "Evaluates geomagnetic progression (Kp v3.2), solar flare risk (Flare v4.0.1), >=10 MeV proton posture (SEP v1.2), and 24–72h CME arrivals (CME v1.2).",
                 Icon: MagneticFieldIcon,
                 accent: "text-amber-300 border-amber-400/30 bg-amber-500/12",
               },

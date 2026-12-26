@@ -73,7 +73,7 @@ const NOAA_SCALES: Record<NoaaScaleKind, ScaleCatalog> = {
   G: {
     kind: "G",
     tabLabel: "G · Geomagnetic Storms",
-    trackedBy: "Kp v2.1 · CME v1.2",
+    trackedBy: "Kp v3.2 · CME v1.2",
     tiers: {
       1: {
         level: 1,
@@ -404,7 +404,11 @@ function formatSStatus(sScale: string | undefined): string {
   return "S0 Quiet";
 }
 
-export default function NoaaScalesExplorer() {
+export default function NoaaScalesExplorer({
+  kpVersionLabel = "Kp v3.2",
+}: {
+  kpVersionLabel?: string;
+} = {}) {
   const [scale, setScale] = useState<NoaaScaleKind>("G");
   const [level, setLevel] = useState<NoaaScaleLevel>(3);
   const [live, setLive] = useState<LiveScaleSummary>({
@@ -614,7 +618,7 @@ export default function NoaaScalesExplorer() {
                   — {tier.name}
                 </h3>
                 <span className="font-mono text-xs text-slate-400">
-                  {catalog.trackedBy}
+                  {scale === "G" ? `${kpVersionLabel} · CME v1.2` : catalog.trackedBy}
                 </span>
               </div>
 

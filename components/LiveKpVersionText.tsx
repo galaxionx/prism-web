@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { fetchApiStatus, resolveKpVersionLabel } from "@/lib/api";
 
 export default function LiveKpVersionText() {
-  const [label, setLabel] = useState("Kp v2.1");
+  const [label, setLabel] = useState("Kp v3.2");
 
   useEffect(() => {
     let active = true;

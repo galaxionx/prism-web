@@ -109,8 +109,8 @@ export const STORY_MODES: StoryPreset[] = [
     headline: "Extreme Magnetopause Compression & Mid-Latitude Auroras",
     explanation:
       "Fast storm plasma carrying deep southward IMF Bz (-18 nT) pushes Earth's dayside shield inside geostationary altitude and ignites intense auroras.",
-    transit: "Immediate · 3h and 6h horizons",
-    engine: "Kp v2.1",
+    transit: "Immediate · 1h, 3h and 6h horizons",
+    engine: "Kp v3.2",
     defaultSpeed: 900,
     defaultBz: -18.0,
     defaultFocus: "earth",
@@ -131,6 +131,7 @@ interface ScienceCosmosStageProps {
   onSelectStoryMode: (mode: ScienceStoryMode) => void;
   drawerOpenExternal: boolean;
   onDrawerOpenChange: (open: boolean) => void;
+  kpVersionLabel?: string;
 }
 
 export default function ScienceCosmosStage({
@@ -138,6 +139,7 @@ export default function ScienceCosmosStage({
   onSelectStoryMode,
   drawerOpenExternal,
   onDrawerOpenChange,
+  kpVersionLabel = "Kp v3.2",
 }: ScienceCosmosStageProps) {
   const viewportRef = useRef<HTMLElement | null>(null);
   const [focus, setFocus] = useState<ScienceCameraFocus>("corridor");
@@ -414,7 +416,9 @@ export default function ScienceCosmosStage({
                 <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] text-slate-400 md:text-[11px]">
                   <span>{activePreset.transit}</span>
                   <span className="text-slate-600">·</span>
-                  <span className="text-sky-300">{activePreset.engine}</span>
+                  <span className="text-sky-300">
+                    {activePreset.id === "g5" ? kpVersionLabel : activePreset.engine}
+                  </span>
                 </div>
               </div>
 
@@ -550,6 +554,7 @@ export default function ScienceCosmosStage({
         open={drawerOpenExternal}
         onClose={() => onDrawerOpenChange(false)}
         liveDetails={liveDetails}
+        kpVersionLabel={kpVersionLabel}
       />
     </>
   );

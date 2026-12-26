@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import ScienceCosmosStage from "@/components/ScienceCosmosStage";
 import StormArrivalRace from "@/components/StormArrivalRace";
 import NoaaScalesExplorer from "@/components/NoaaScalesExplorer";
 import ScienceSpectralLab from "@/components/ScienceSpectralLab";
+import { fetchApiStatus, resolveKpVersionLabel } from "@/lib/api";
 import type { ScienceStoryMode } from "@/components/SolarWindWarning3D";
 
 const ENGINE_HANDOFF_COLUMNS = [
@@ -32,10 +33,10 @@ const ENGINE_HANDOFF_COLUMNS = [
     accent: "text-orange-300",
   },
   {
-    engine: "Kp v2.1",
-    timing: "3h and 6h at L1",
-    role: "Blends live DSCOVR and ACE wind data into calibrated P10–P90 geomagnetic bounds.",
-    benchmark: "0.624 Kp MAE",
+    engine: "Kp v3.2",
+    timing: "1h, 3h and 6h at L1",
+    role: "Fuses L1 solar wind, GFZ Hp60, and sharp CME gates into calibrated P10–P90 and G1–G3 odds.",
+    benchmark: "0.517 1h · 0.598 3h MAE",
     accent: "text-emerald-300",
   },
 ];
@@ -43,6 +44,21 @@ const ENGINE_HANDOFF_COLUMNS = [
 export default function ScienceShowcaseClient() {
   const [storyMode, setStoryMode] = useState<ScienceStoryMode>("quiet");
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [kpVersionLabel, setKpVersionLabel] = useState("Kp v3.2");
+
+  useEffect(() => {
+    let active = true;
+    void fetchApiStatus().then((st) => {
+      if (!active) return;
+      const ver = st?.model_versions?.kp;
+      if (typeof ver === "string" && ver.trim()) {
+        setKpVersionLabel(resolveKpVersionLabel(ver));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleWatchIn3D = (mode: ScienceStoryMode) => {
     setStoryMode(mode);
@@ -60,13 +76,14 @@ export default function ScienceShowcaseClient() {
         onSelectStoryMode={setStoryMode}
         drawerOpenExternal={drawerOpen}
         onDrawerOpenChange={setDrawerOpen}
+        kpVersionLabel={kpVersionLabel}
       />
 
       {/* Section 2 — Interactive 4-Lane Arrival Visualizer (Open Full-Width Editorial Band) */}
-      <StormArrivalRace onWatchIn3D={handleWatchIn3D} />
+      <StormArrivalRace onWatchIn3D={handleWatchIn3D} kpVersionLabel={kpVersionLabel} />
 
       {/* Section 3 — Interactive Space-to-Ground Altitude NOAA Scales Explorer */}
-      <NoaaScalesExplorer />
+      <NoaaScalesExplorer kpVersionLabel={kpVersionLabel} />
 
       {/* Section 4 — Elevated Live Solar Observatory (Single Technical Drawer Link) */}
       <ScienceSpectralLab onOpenDrawerExternal={() => setDrawerOpen(true)} />
@@ -90,7 +107,7 @@ export default function ScienceShowcaseClient() {
                     {col.timing}
                   </div>
                   <h3 className="mt-1 text-base font-bold text-white">
-                    {col.engine}
+                    {col.engine === "Kp v3.2" ? kpVersionLabel : col.engine}
                   </h3>
                   <p className="mt-2 text-xs leading-relaxed text-slate-400">
                     {col.role}

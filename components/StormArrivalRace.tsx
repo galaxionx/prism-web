@@ -108,7 +108,7 @@ const STORM_LANES: StormLaneSpec[] = [
     timingBadge: "30 to 60 minutes after L1 · Shield coupling",
     speedSummary: "Southward magnetic field transfer",
     carrier: "Solar wind coupling after L1 warning",
-    engine: "Kp v2.1",
+    engine: "Kp v3.2",
     plainSummary:
       "Once a CME shock washes past L1, any strong southward magnetic field inside the cloud locks onto Earth's protective shield and pours electrical energy into our upper atmosphere.",
     everydayEffect:
@@ -125,6 +125,7 @@ const STORM_LANES: StormLaneSpec[] = [
 
 interface StormArrivalRaceProps {
   onWatchIn3D: (mode: ScienceStoryMode) => void;
+  kpVersionLabel?: string;
 }
 
 function clamp01(v: number): number {
@@ -133,7 +134,10 @@ function clamp01(v: number): number {
 
 export default function StormArrivalRace({
   onWatchIn3D,
+  kpVersionLabel = "Kp v3.2",
 }: StormArrivalRaceProps) {
+  const resolveLaneEngine = (lane: (typeof STORM_LANES)[number]) =>
+    lane.id === "g5" ? kpVersionLabel : lane.engine;
   const [selectedId, setSelectedId] = useState<StormLaneId>("flare");
   const [isPlaying, setIsPlaying] = useState(false);
   const [hasReplayed, setHasReplayed] = useState(false);
@@ -336,7 +340,7 @@ export default function StormArrivalRace({
 
                     <div className="mt-1 flex items-center justify-between font-mono text-[10.5px] text-slate-400">
                       <span>{lane.timingBadge}</span>
-                      <span className="text-slate-500">{lane.engine}</span>
+                      <span className="text-slate-500">{resolveLaneEngine(lane)}</span>
                     </div>
 
                     {/* Spatial Track with Sun (0%), L1 (78%), Earth (100%) Ticks + Leading-Edge Orb */}
@@ -521,7 +525,7 @@ export default function StormArrivalRace({
                       {lane.title}
                     </span>
                     <span className="ml-auto font-mono text-[11px] text-slate-400 md:hidden">
-                      {lane.engine}
+                      {resolveLaneEngine(lane)}
                     </span>
                   </div>
                   <div className="mt-1 pl-0 font-mono text-[11px] text-slate-400 md:pl-6">
@@ -633,7 +637,7 @@ export default function StormArrivalRace({
                       }}
                       className="ml-3 hidden w-[88px] shrink-0 rounded-full border py-0.5 text-center font-mono text-[10px] text-slate-200 transition-opacity md:inline-block"
                     >
-                      {lane.engine}
+                      {resolveLaneEngine(lane)}
                     </span>
                   </div>
                 </div>
@@ -684,7 +688,7 @@ export default function StormArrivalRace({
                   Tracked By
                 </dt>
                 <dd className={`font-mono font-semibold ${activeLane.accentText}`}>
-                  {activeLane.engine}
+                  {resolveLaneEngine(activeLane)}
                 </dd>
               </div>
             </dl>

@@ -9,7 +9,7 @@ import {
   SolarFlareIcon,
 } from "@/components/SpaceIcons";
 import Magnetosphere3D from "@/components/Magnetosphere3D";
-import { getPeakPredictedKp, resolveKpVersionLabel } from "@/lib/api";
+import { getKpQuantile, getPeakPredictedKp, resolveKpVersionLabel } from "@/lib/api";
 
 interface DualThreatHeroProps {
   alertData: AlertData | null;
@@ -209,13 +209,19 @@ export default function DualThreatHero({
 }: DualThreatHeroProps) {
   const fusedLevel = String(alertData?.storm_alert_fused || "LOW").toUpperCase();
   const isStormActive = fusedLevel !== "LOW" && fusedLevel !== "NONE";
+  const kp1 = forecast?.kp_1h;
+  const hasKp1h = kp1 != null && Number.isFinite(Number(kp1));
   const kp3 = forecast?.kp_3h ?? 0;
   const kp6 = forecast?.kp_6h ?? 0;
-  const kp3Q10 = forecast?.kp_3h_q10;
-  const kp3Q90 = forecast?.kp_3h_q90;
-  const kp6Q10 = forecast?.kp_6h_q10;
-  const kp6Q90 = forecast?.kp_6h_q90;
-  const peakKp = getPeakPredictedKp(forecast).value;
+  const kp1Q10 = getKpQuantile(forecast, 1, "10");
+  const kp1Q90 = getKpQuantile(forecast, 1, "90");
+  const kp3Q10 = getKpQuantile(forecast, 3, "10");
+  const kp3Q90 = getKpQuantile(forecast, 3, "90");
+  const kp6Q10 = getKpQuantile(forecast, 6, "10");
+  const kp6Q90 = getKpQuantile(forecast, 6, "90");
+  const peak = getPeakPredictedKp(forecast);
+  const peakKp = peak.value;
+  const peakHorizon = peak.horizonHours;
   const kpVersionLabel = resolveKpVersionLabel(kpModelVersion, forecast);
   const kpTrend = kp6 - kp3;
   const gScale = getNoaaGScale(peakKp);
@@ -297,7 +303,7 @@ export default function DualThreatHero({
           <ArcGauge
             ratio={peakKp / 9}
             valueText={peakKp.toFixed(2)}
-            subText="PEAK KP"
+            subText="PEAK KP · 6H"
             strokeColor={geoTheme.stroke}
             markerRatio={5 / 9}
             ticks={9}
@@ -305,53 +311,120 @@ export default function DualThreatHero({
           />
         </div>
 
-        <div className="relative mt-4 grid grid-cols-2 gap-2.5">
-          {[
-            {
-              label: "+3H KP TARGET",
-              value: kp3,
-              q10: kp3Q10,
-              q90: kp3Q90,
-              horizon: formatHorizon(tag3h, isStormActive),
-            },
-            {
-              label: "+6H KP TARGET",
-              value: kp6,
-              q10: kp6Q10,
-              q90: kp6Q90,
-              horizon: formatHorizon(tag6h, isStormActive),
-            },
-          ].map((item) => {
-            const fillPct = Math.min(100, (item.value / 9) * 100);
-            return (
-              <div key={item.label} className="ops-inset rounded-xl px-3 py-2.5">
-                <div className="flex items-center justify-between text-[9px] tracking-wider text-slate-400">
-                  <span>{item.label}</span>
-                  <span className="text-slate-500">{item.horizon}</span>
+        {hasKp1h ? (
+          <div className="relative mt-4 grid grid-cols-3 gap-2">
+            {[
+              {
+                h: 1,
+                label: "+1H HP60",
+                value: Number(kp1),
+                q10: kp1Q10,
+                q90: kp1Q90,
+              },
+              {
+                h: 3,
+                label: "+3H KP",
+                value: kp3,
+                q10: kp3Q10,
+                q90: kp3Q90,
+              },
+              {
+                h: 6,
+                label: "+6H KP",
+                value: kp6,
+                q10: kp6Q10,
+                q90: kp6Q90,
+              },
+            ].map((item) => {
+              const fillPct = Math.min(100, (item.value / 9) * 100);
+              const isPeak = peakHorizon === item.h;
+              return (
+                <div
+                  key={item.label}
+                  className={`ops-inset rounded-xl px-2.5 py-2.5 ${
+                    isPeak ? "border border-emerald-400/35 bg-emerald-500/[0.06]" : ""
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1 text-[8.5px] tracking-wider whitespace-nowrap text-slate-400">
+                    <span>{item.label}</span>
+                    {isPeak && (
+                      <span className="rounded bg-emerald-500/15 px-1 py-0.5 text-[7.5px] font-semibold leading-none tracking-wider text-emerald-300">
+                        PEAK
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-1 flex items-baseline justify-between gap-1">
+                    <span className="text-base font-bold text-white tabular-nums">
+                      {item.value.toFixed(2)}
+                    </span>
+                    <span className="text-[9.5px] font-medium text-slate-400 tabular-nums">
+                      {getNoaaGScale(item.value).code}
+                    </span>
+                  </div>
+                  {item.q10 != null && item.q90 != null && (
+                    <p className="mt-0.5 truncate text-[8.5px] text-slate-400 tabular-nums">
+                      P10–90 {item.q10.toFixed(1)}–{item.q90.toFixed(1)}
+                    </p>
+                  )}
+                  <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-[#1B1F27]">
+                    <div
+                      className={`h-full rounded-full transition-all duration-700 ${geoTheme.bar}`}
+                      style={{ width: `${fillPct}%` }}
+                    />
+                  </div>
                 </div>
-                <div className="mt-1 flex items-baseline justify-between">
-                  <span className="text-lg font-bold text-white tabular-nums">
-                    {item.value.toFixed(2)}
-                  </span>
-                  <span className="text-[10px] font-medium text-slate-400 tabular-nums">
-                    {getNoaaGScale(item.value).code}
-                  </span>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="relative mt-4 grid grid-cols-2 gap-2.5">
+            {[
+              {
+                label: "+3H KP TARGET",
+                value: kp3,
+                q10: kp3Q10,
+                q90: kp3Q90,
+                horizon: formatHorizon(tag3h, isStormActive),
+              },
+              {
+                label: "+6H KP TARGET",
+                value: kp6,
+                q10: kp6Q10,
+                q90: kp6Q90,
+                horizon: formatHorizon(tag6h, isStormActive),
+              },
+            ].map((item) => {
+              const fillPct = Math.min(100, (item.value / 9) * 100);
+              return (
+                <div key={item.label} className="ops-inset rounded-xl px-3 py-2.5">
+                  <div className="flex items-center justify-between text-[9px] tracking-wider text-slate-400">
+                    <span>{item.label}</span>
+                    <span className="text-slate-500">{item.horizon}</span>
+                  </div>
+                  <div className="mt-1 flex items-baseline justify-between">
+                    <span className="text-lg font-bold text-white tabular-nums">
+                      {item.value.toFixed(2)}
+                    </span>
+                    <span className="text-[10px] font-medium text-slate-400 tabular-nums">
+                      {getNoaaGScale(item.value).code}
+                    </span>
+                  </div>
+                  {item.q10 != null && item.q90 != null && (
+                    <p className="mt-0.5 text-[9px] text-slate-400 tabular-nums">
+                      P10–90 {item.q10.toFixed(2)}–{item.q90.toFixed(2)}
+                    </p>
+                  )}
+                  <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-[#1B1F27]">
+                    <div
+                      className={`h-full rounded-full transition-all duration-700 ${geoTheme.bar}`}
+                      style={{ width: `${fillPct}%` }}
+                    />
+                  </div>
                 </div>
-                {item.q10 != null && item.q90 != null && (
-                  <p className="mt-0.5 text-[9px] text-slate-400 tabular-nums">
-                    P10–90 {item.q10.toFixed(2)}–{item.q90.toFixed(2)}
-                  </p>
-                )}
-                <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-[#1B1F27]">
-                  <div
-                    className={`h-full rounded-full transition-all duration-700 ${geoTheme.bar}`}
-                    style={{ width: `${fillPct}%` }}
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
 
         <div className="relative mt-4 flex items-center justify-between border-t border-white/[0.07] pt-2.5 text-[10px] text-slate-500">
           <span>Storm Gate Kp 5.0 · Conformal P10–90</span>
