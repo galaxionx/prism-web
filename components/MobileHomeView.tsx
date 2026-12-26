@@ -5,11 +5,12 @@ import Link from "next/link";
 import {
   ArrowDown,
   ArrowRight,
+  ChevronDown,
   ChevronRight,
   Compass,
+  Orbit,
   Radio,
   Sun,
-  Wind,
 } from "lucide-react";
 import type { CosmosCameraPreset } from "@/components/SpaceCosmosWebGL";
 import MobileHeroCosmos3D from "@/components/MobileHeroCosmos3D";
@@ -78,14 +79,114 @@ function getGScalePill(code: string) {
   }
 }
 
-function getAuroraEstimate(kp: number | null): { lat: string; region: string } {
+function getAuroraEstimate(kp: number | null): {
+  lat: string;
+  region: string;
+  toneCls: string;
+  iconCls: string;
+} {
   const v = kp ?? 2.0;
-  if (v >= 8) return { lat: "~42° N", region: "Mid-latitudes" };
-  if (v >= 7) return { lat: "~48° N", region: "Northern US & EU" };
-  if (v >= 6) return { lat: "~53° N", region: "Scotland & Canada" };
-  if (v >= 5) return { lat: "~57° N", region: "High latitudes" };
-  if (v >= 4) return { lat: "~62° N", region: "Sub-Arctic" };
-  return { lat: "~67° N", region: "Arctic only" };
+  if (v >= 8) {
+    return {
+      lat: "~42°N",
+      region: "Mid-Latitudes",
+      toneCls: "text-rose-200",
+      iconCls: "text-rose-400",
+    };
+  }
+  if (v >= 7) {
+    return {
+      lat: "~48°N",
+      region: "Northern US & UK",
+      toneCls: "text-orange-200",
+      iconCls: "text-orange-400",
+    };
+  }
+  if (v >= 5) {
+    return {
+      lat: v >= 6 ? "~53°N" : "~57°N",
+      region: "Canada & Nordic",
+      toneCls: "text-amber-200",
+      iconCls: "text-amber-400",
+    };
+  }
+  if (v >= 4) {
+    return {
+      lat: "~62°N",
+      region: "Sub-Arctic",
+      toneCls: "text-emerald-200",
+      iconCls: "text-emerald-400",
+    };
+  }
+  return {
+    lat: "~67°N",
+    region: "Arctic Only",
+    toneCls: "text-white",
+    iconCls: "text-emerald-400",
+  };
+}
+
+function getGpsRadioEstimate(
+  kp: number | null,
+  flareProb: number | null,
+  xProb24h: number | null,
+  sepScale: string | null
+) {
+  const k = kp ?? 0;
+  const f = flareProb ?? 0;
+  const x = xProb24h ?? 0;
+  const sLvl = Number(String(sepScale || "S0").replace(/[^0-9]/g, "")) || 0;
+
+  if (k >= 7 || x >= 0.15 || sLvl >= 3) {
+    return {
+      status: "Signal Fades",
+      detail: "HF & GPS watch",
+      toneCls: "text-rose-200",
+      iconCls: "text-rose-400",
+    };
+  }
+  if (k >= 5 || f >= 0.5 || x >= 0.05 || sLvl >= 1) {
+    return {
+      status: "Minor Noise",
+      detail: "HF radio watch",
+      toneCls: "text-amber-200",
+      iconCls: "text-amber-400",
+    };
+  }
+  return {
+    status: "All Clear",
+    detail: "No disruptions",
+    toneCls: "text-emerald-200",
+    iconCls: "text-emerald-400",
+  };
+}
+
+function getSunActivity(xrsLetter: string, flarePct: number) {
+  if (xrsLetter === "X") {
+    return { label: "Erupting", textCls: "text-rose-200", activeIdx: 4 };
+  }
+  if (xrsLetter === "M") {
+    return { label: "Active", textCls: "text-orange-200", activeIdx: 3 };
+  }
+  if (xrsLetter === "C" || flarePct >= 50) {
+    return {
+      label: flarePct >= 50 ? "Active" : "Restless",
+      textCls: flarePct >= 50 ? "text-orange-200" : "text-amber-200",
+      activeIdx: xrsLetter === "C" ? 2 : 1,
+    };
+  }
+  return {
+    label: flarePct >= 20 ? "Restless" : "Calm",
+    textCls: "text-white",
+    activeIdx: xrsLetter === "B" ? 1 : 0,
+  };
+}
+
+function getFlareRiskBand(flarePct: number) {
+  if (flarePct >= 75) return { label: "High", cls: "text-rose-300" };
+  if (flarePct >= 50) return { label: "Elevated", cls: "text-orange-300" };
+  if (flarePct >= 20) return { label: "Moderate", cls: "text-amber-300" };
+  return { label: "Low", cls: "text-slate-300" };
 }
 
 function getEarthBrief(
@@ -111,10 +212,14 @@ function getEarthBrief(
     cmeLv === "HIGH"
   ) {
     return {
-      title: "Active Solar Storm",
-      body: "Strong solar wind and high-energy activity. Mid-latitude auroras, HF radio fades, and minor GPS drift are likely.",
+      title: "Solar Storm Active",
+      pill: "Storm Alert",
+      body: "Strong solar activity is hitting Earth's magnetic shield. Expect vivid auroras, radio fades, and possible minor GPS drift.",
       dot: "bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.9)]",
-      titleCls: "text-rose-200",
+      titleCls: "text-rose-100",
+      cardCls: "border-rose-400/28",
+      auraCls: "from-rose-500/[0.11] via-transparent to-transparent",
+      pillCls: "border-rose-400/35 bg-rose-500/15 text-rose-200",
     };
   }
   if (
@@ -125,23 +230,47 @@ function getEarthBrief(
     cmeLv === "WARNING"
   ) {
     return {
-      title: "Elevated Storm Watch",
-      body: "Heightened solar activity may bring brighter Arctic auroras and brief high-latitude radio noise over the next 24 hours.",
+      title: "Active Solar Watch",
+      pill: "Watch",
+      body: "Increased solar activity could brighten northern lights and cause brief high-latitude radio noise over the next 24 hours.",
       dot: "bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]",
-      titleCls: "text-amber-200",
+      titleCls: "text-amber-100",
+      cardCls: "border-amber-400/25",
+      auraCls: "from-amber-500/[0.09] via-transparent to-transparent",
+      pillCls: "border-amber-400/30 bg-amber-500/14 text-amber-200",
     };
   }
   return {
-    title: "Quiet Solar Conditions",
+    title: "All Clear Today",
+    pill: "Quiet",
     body: cmeGlancingOpen
-      ? "Weak glancing CME window open. GPS, radio, and satellites remain nominal."
-      : "GPS, radio, and satellites are nominal. Auroras stay near the Arctic Circle.",
+      ? "A weak solar cloud is brushing past Earth. GPS, phone signals, and flights are unaffected, and northern lights stay in the Arctic."
+      : "GPS, phone signals, and flights are unaffected. Northern lights stay far north in the Arctic.",
     dot: "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]",
     titleCls: "text-white",
+    cardCls: "border-emerald-400/20",
+    auraCls: "from-emerald-500/[0.08] via-transparent to-transparent",
+    pillCls: "border-emerald-400/30 bg-emerald-500/12 text-emerald-200",
   };
 }
 
 const GOES_STEPS = ["A", "B", "C", "M", "X"] as const;
+
+const GOES_SEG_TONES = [
+  "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.55)]",
+  "bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.6)]",
+  "bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.65)]",
+  "bg-orange-400 shadow-[0_0_9px_rgba(251,146,60,0.75)]",
+  "bg-rose-400 shadow-[0_0_10px_rgba(251,113,133,0.8)]",
+] as const;
+
+const GOES_TEXT_TONES = [
+  "text-emerald-300",
+  "text-amber-200",
+  "text-amber-300",
+  "text-orange-300",
+  "text-rose-300",
+] as const;
 
 export default function MobileHomeView({
   snapshot,
@@ -151,6 +280,7 @@ export default function MobileHomeView({
   const [sdoError, setSdoError] = useState(false);
   const [cmeAlertLevel, setCmeAlertLevel] = useState<string | null>(null);
   const [cmeWinOpenCount, setCmeWinOpenCount] = useState<number>(0);
+  const [physicsOpen, setPhysicsOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -182,20 +312,52 @@ export default function MobileHomeView({
   const gPill = getGScalePill(activeGCode);
 
   const windSpeed = snapshot.flowSpeed ?? 390;
-  const windStatus =
-    windSpeed >= 650 ? "Extreme" : windSpeed >= 500 ? "Fast" : "Normal";
-
   const flarePct = snapshot.flareProb != null ? snapshot.flareProb * 100 : 0;
+  const flareRiskBand = getFlareRiskBand(flarePct);
   const xrsBg = snapshot.xrsClass || "B1.0";
   const xrsClean = String(xrsBg).trim().toUpperCase();
   const xrsLetter = xrsClean.charAt(0);
+  const sunActivity = getSunActivity(xrsLetter, flarePct);
+
   const aurora = getAuroraEstimate(snapshot.kpPeak);
+  const gpsRadio = getGpsRadioEstimate(
+    snapshot.kpPeak,
+    snapshot.flareProb,
+    snapshot.xProb24h,
+    snapshot.sepScale
+  );
 
   const cmeInTransit = snapshot.cmeInTransit ?? 0;
   const cmeActive = cmeInTransit > 0 && snapshot.cmeNextHours != null;
   const cmeWindowOpen =
     cmeWinOpenCount > 0 || (cmeActive && snapshot.cmeNextHours! <= 0);
   const cmeTracked = snapshot.cmeTrackedCount ?? 0;
+  const cmeUpper = String(cmeAlertLevel || "LOW").toUpperCase();
+
+  const earthImpact = cmeActive
+    ? cmeUpper === "SEVERE" || cmeUpper === "HIGH" || cmeUpper === "WARNING" || cmeUpper === "WATCH"
+      ? {
+          status: "Storm En Route",
+          detail: cmeWindowOpen
+            ? "Window open"
+            : `ETA ~${Math.max(1, Math.round(snapshot.cmeNextHours!))}h`,
+          toneCls: cmeUpper === "SEVERE" || cmeUpper === "HIGH" ? "text-rose-200" : "text-amber-200",
+          iconCls: cmeUpper === "SEVERE" || cmeUpper === "HIGH" ? "text-rose-400" : "text-amber-400",
+        }
+      : {
+          status: "Glancing Blow",
+          detail: cmeWindowOpen
+            ? "Window open"
+            : `ETA ~${Math.max(1, Math.round(snapshot.cmeNextHours!))}h`,
+          toneCls: "text-sky-200",
+          iconCls: "text-sky-400",
+        }
+    : {
+        status: "None Headed Here",
+        detail: `${cmeTracked} off-target`,
+        toneCls: "text-emerald-200",
+        iconCls: "text-emerald-400",
+      };
 
   const earthBrief = getEarthBrief(
     snapshot.kpPeak,
@@ -203,11 +365,11 @@ export default function MobileHomeView({
     snapshot.xProb24h,
     snapshot.sepScale,
     cmeAlertLevel,
-    cmeWindowOpen && String(cmeAlertLevel || "LOW").toUpperCase() === "LOW"
+    cmeWindowOpen && cmeUpper === "LOW"
   );
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[#050608] pb-20 text-slate-100">
+    <div className="min-h-screen overflow-x-clip bg-[#050608] pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-slate-100">
       {/* SCREEN 1 — UNIFIED FORESHORTENED 3D EARTH & DISTANT SUN + MONOCHROME HOOK */}
       <section className="relative flex h-[calc(100svh-64px)] min-h-[600px] max-h-[860px] w-full flex-col justify-between overflow-hidden bg-[#050608] px-4 pt-0 pb-3">
         {/* Seamless Full-Bleed Foreshortened WebGL Scene */}
@@ -343,252 +505,325 @@ export default function MobileHomeView({
         </div>
       </section>
 
-      {/* SCREEN 2 — EDITORIAL OBSERVATORY BRIEFING (WARM AMBER ACCENTS + HAIRLINES) */}
-      <main id="today-in-space" className="px-4 pt-7 pb-5">
-        <div className="flex items-baseline justify-between pb-5">
-          <div>
-            <p className="font-mono text-[10px] tracking-[0.2em] text-amber-400/80 uppercase">
+      {/* SCREEN 2 — CONSUMER-FRIENDLY SOLAR & EARTH BRIEFING */}
+      <main id="today-in-space" className="px-4 pt-8 pb-4">
+        {/* Section Header */}
+        <div className="flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-mono text-[10px] tracking-[0.2em] text-amber-400/85 uppercase">
               Today in Space
             </p>
-            <h2 className="mt-1 text-lg font-semibold tracking-tight text-white">
+            <h2 className="mt-1 whitespace-nowrap text-[17.5px] leading-tight font-semibold tracking-tight text-white min-[385px]:text-[20px]">
               Solar &amp; Earth Briefing
             </h2>
           </div>
-          <span className="font-mono text-[10px] text-slate-500">
-            NASA · NOAA Live
-          </span>
+
+          <div className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#0B0D11] px-2.5 py-1 font-mono text-[9.5px] text-slate-300">
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                snapshot.online
+                  ? "animate-pulse bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)]"
+                  : "bg-amber-400"
+              }`}
+            />
+            <span className="whitespace-nowrap">
+              {snapshot.online ? "Live · NASA & NOAA" : "Standby"}
+            </span>
+          </div>
         </div>
 
-        {/* Band 1 — Open Circular Live NASA SDO 193Å Solar Disk Showcase */}
+        {/* 1. Plain-English Verdict Banner */}
+        <section
+          aria-label="Daily space weather verdict"
+          className={`relative mt-4 overflow-hidden rounded-2xl border bg-[#0B0D11] p-4 shadow-[0_20px_42px_-26px_rgba(0,0,0,0.95)] ${earthBrief.cardCls}`}
+        >
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${earthBrief.auraCls}`}
+          />
+
+          <div className="relative">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className={`h-2 w-2 shrink-0 rounded-full ${earthBrief.dot}`} />
+                <h3 className={`text-[16px] leading-none font-semibold tracking-tight ${earthBrief.titleCls}`}>
+                  {earthBrief.title}
+                </h3>
+              </div>
+
+              <span
+                className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${earthBrief.pillCls}`}
+              >
+                {earthBrief.pill}
+              </span>
+            </div>
+
+            <p className="mt-2 text-[12.5px] leading-relaxed text-slate-300/90">
+              {earthBrief.body}
+            </p>
+          </div>
+        </section>
+
+        {/* 2. Elevated Live Sun Card (Clean Cropped SDO Disk + Plain-English Status) */}
         <section
           aria-label="Live solar observation"
-          className="flex items-center gap-4 border-t border-white/10 py-6"
+          className="relative mt-3.5 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B0D11] p-4 shadow-[0_20px_44px_-26px_rgba(0,0,0,0.95)]"
         >
-          <div className="relative h-36 w-36 shrink-0">
-            {/* Subtle warm coronal ambient glow directly behind real solar disk */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -inset-3 rounded-full bg-[radial-gradient(circle,rgba(245,158,11,0.18)_0%,rgba(234,88,12,0.05)_48%,transparent_72%)]"
-            />
-            {/* Razor-thin monochrome optical crosshair ticks */}
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-1 left-1/2 h-2 w-px -translate-x-1/2 bg-white/25"
-            />
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute -bottom-1 left-1/2 h-2 w-px -translate-x-1/2 bg-white/25"
-            />
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 -left-1 h-px w-2 -translate-y-1/2 bg-white/25"
-            />
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 -right-1 h-px w-2 -translate-y-1/2 bg-white/25"
-            />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_22%_50%,rgba(245,158,11,0.14)_0%,rgba(234,88,12,0.04)_38%,transparent_66%)]"
+          />
 
-            <div className="relative h-full w-full overflow-hidden rounded-full bg-[#050608] ring-1 ring-white/[0.08]">
-              {!sdoError ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={`${API_BASE}/api/sdo/aia_193`}
-                  alt="Live NASA SDO 193 Angstrom Solar Corona"
-                  onError={() => setSdoError(true)}
-                  className="h-full w-full scale-[1.08] object-cover"
+          <div className="relative flex items-center gap-3.5">
+            {/* Cropped SDO 193Å Sun Disk with Clean Vignette (No Outer NASA Ticks) */}
+            <div className="relative h-[116px] w-[116px] shrink-0">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-2.5 rounded-full bg-[radial-gradient(circle,rgba(245,158,11,0.22)_0%,rgba(234,88,12,0.06)_50%,transparent_74%)]"
+              />
+              <div className="relative h-full w-full overflow-hidden rounded-full bg-[#050608] ring-1 ring-amber-400/20">
+                {!sdoError ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={`${API_BASE}/api/sdo/aia_193`}
+                    alt="Live NASA SDO 193 Angstrom Solar Corona"
+                    onError={() => setSdoError(true)}
+                    className="h-full w-full scale-[1.06] object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle,#f59e0b_0%,#9a3412_52%,#050608_82%)]">
+                    <Sun className="h-8 w-8 text-amber-200/90" />
+                  </div>
+                )}
+                {/* Soft inner dark vignette crops faint rim markings seamlessly */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 rounded-full bg-[radial-gradient(circle,transparent_58%,rgba(5,6,8,0.52)_80%,rgba(5,6,8,0.96)_100%)] shadow-[inset_0_0_16px_rgba(5,6,8,0.92)]"
                 />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle,#f59e0b_0%,#9a3412_52%,#030508_82%)]">
-                  <Sun className="h-8 w-8 text-amber-200/90" />
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="min-w-0 flex-1 space-y-2.5">
-            <div className="font-mono text-[9.5px] tracking-[0.16em] text-amber-400/80 uppercase">
-              Live NASA SDO · 193Å
-            </div>
-
-            <div className="tabular-nums">
-              <strong className="text-[28px] leading-none font-semibold tracking-tight text-white">
-                {xrsBg}
-              </strong>
-              <div className="mt-1.5 text-[11px] text-slate-300">
-                24h M+ Risk{" "}
-                <strong
-                  className={`font-mono font-semibold ${
-                    flarePct >= 50
-                      ? "text-rose-300"
-                      : flarePct >= 20
-                        ? "text-amber-300"
-                        : "text-white"
-                  }`}
-                >
-                  {snapshot.flareProb != null ? `${flarePct.toFixed(1)}%` : "—"}
-                </strong>
               </div>
             </div>
 
-            {/* GOES flare ladder (A/B warm solar amber; C/M/X semantic) */}
-            <div className="grid w-full grid-cols-5 gap-1 text-center font-mono text-[9.5px] font-bold tabular-nums">
-              {GOES_STEPS.map((cls) => {
-                const isCurr = xrsLetter === cls;
-                const activeTone =
-                  cls === "X"
-                    ? "bg-rose-500/25 text-rose-200 ring-1 ring-rose-400/65"
-                    : cls === "M"
-                      ? "bg-orange-500/25 text-orange-200 ring-1 ring-orange-400/65"
-                      : cls === "C"
-                        ? "bg-amber-500/20 text-amber-200 ring-1 ring-amber-400/55"
-                        : "border border-amber-400/45 bg-amber-500/15 text-amber-300";
+            {/* Right Column — Human-First Sun Summary */}
+            <div className="min-w-0 flex-1 space-y-2.5">
+              <div>
+                <div className="font-mono text-[9px] tracking-[0.16em] text-amber-400/85 uppercase">
+                  Live Sun · NASA SDO
+                </div>
+                <div className="mt-1 flex items-center gap-2">
+                  <strong className={`text-[22px] leading-none font-semibold tracking-tight ${sunActivity.textCls}`}>
+                    {sunActivity.label}
+                  </strong>
+                  <span className="rounded-md border border-white/[0.09] bg-[#111318] px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-300 tabular-nums">
+                    {xrsClean}
+                  </span>
+                </div>
+              </div>
 
-                return (
-                  <div
-                    key={cls}
-                    className={`rounded-md py-1 transition ${
-                      isCurr ? activeTone : "bg-white/[0.03] text-slate-500"
-                    }`}
-                  >
-                    {isCurr ? xrsClean : cls}
-                  </div>
-                );
-              })}
+              <div className="tabular-nums">
+                <div className="text-[10.5px] leading-tight text-slate-400">
+                  Strong Flare Chance (24h)
+                </div>
+                <div className="mt-0.5 flex items-baseline gap-1.5 text-[12.5px] font-semibold">
+                  <span className={flareRiskBand.cls}>
+                    {snapshot.flareProb != null
+                      ? `${Math.round(flarePct)}% · ${flareRiskBand.label}`
+                      : "—"}
+                  </span>
+                </div>
+              </div>
+
+              {/* 5-Segment Horizontal Intensity Bar */}
+              <div>
+                <div className="flex gap-1" aria-label={`Solar X-ray intensity class ${xrsClean}`}>
+                  {GOES_STEPS.map((cls, idx) => {
+                    const isActive = idx === sunActivity.activeIdx;
+                    const isFilled = idx < sunActivity.activeIdx;
+                    return (
+                      <div key={cls} className="flex flex-1 flex-col items-center gap-1">
+                        <span
+                          className={`h-1.5 w-full rounded-full transition-colors ${
+                            isActive
+                              ? GOES_SEG_TONES[idx]
+                              : isFilled
+                                ? "bg-amber-400/35"
+                                : "bg-white/[0.09]"
+                          }`}
+                        />
+                        <span
+                          className={`font-mono text-[8.5px] leading-none ${
+                            isActive
+                              ? `font-bold ${GOES_TEXT_TONES[idx]}`
+                              : "text-slate-600"
+                          }`}
+                        >
+                          {cls}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="mt-1 flex items-center justify-between text-[9px] leading-none text-slate-500">
+                  <span>Calm</span>
+                  <span>Extreme</span>
+                </div>
+              </div>
+
+              <Link
+                href="/science#solar-vision"
+                className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/25 bg-amber-500/[0.10] px-3 py-1.5 text-[10.5px] font-semibold text-amber-200 transition-all duration-200 hover:bg-amber-500/[0.18] active:scale-[0.97]"
+              >
+                <span>Inspect Live Sun</span>
+                <ArrowRight className="h-3 w-3" />
+              </Link>
             </div>
-
-            <Link
-              href="/dashboard?tab=flare"
-              className="inline-flex items-center gap-1 pt-0.5 text-[11px] font-medium text-amber-300/90 transition hover:text-amber-200"
-            >
-              <span>Inspect Sun</span>
-              <ArrowRight className="h-3 w-3" />
-            </Link>
           </div>
         </section>
 
-        {/* Band 2 — Editorial Earth Impact Ledger (Zero Box Border) */}
-        <section
-          aria-label="Earth impact briefing"
-          className="border-t border-white/10 py-6"
-        >
-          <div className="flex items-center gap-2">
-            <span className={`h-2 w-2 shrink-0 rounded-full ${earthBrief.dot}`} />
-            <h3 className={`text-[15px] font-semibold tracking-tight ${earthBrief.titleCls}`}>
-              {earthBrief.title}
-            </h3>
-          </div>
-
-          <p className="mt-1.5 max-w-[38ch] text-[12.5px] leading-relaxed text-slate-400">
-            {earthBrief.body}
+        {/* 3. Plain-English "Impact on Earth" Symmetric 3-Card Grid */}
+        <section aria-label="Impact on Earth" className="mt-4">
+          <p className="mb-2 font-mono text-[10px] tracking-[0.18em] text-slate-400 uppercase">
+            Impact on Earth
           </p>
 
-          <div className="mt-5 grid grid-cols-3 divide-x divide-white/10 tabular-nums">
-            <div className="pr-2.5">
-              <div className="flex items-center gap-1 text-[10px] text-slate-400">
-                <Compass className="h-3 w-3 text-emerald-400" />
-                <span>Aurora</span>
+          <div className="grid grid-cols-3 items-stretch gap-1.5 min-[385px]:gap-2 tabular-nums">
+            {/* Card 1: Northern Lights */}
+            <div className="flex h-full flex-col justify-between rounded-2xl border border-white/[0.07] bg-[#111318] px-2 py-2.5 min-[385px]:p-2.5">
+              <div className="flex items-center gap-1 text-[8.5px] leading-tight font-medium whitespace-nowrap text-slate-400 min-[385px]:text-[9.5px]">
+                <Compass className={`h-2.5 w-2.5 shrink-0 min-[385px]:h-3 min-[385px]:w-3 ${aurora.iconCls}`} />
+                <span>Northern Lights</span>
               </div>
-              <div className="mt-1.5 text-sm font-semibold text-white">
-                {aurora.lat}
-              </div>
-              <div className="mt-0.5 text-[10px] text-slate-500">
+              <div className={`mt-2 min-h-[2.45em] text-[11.5px] leading-[1.22] font-semibold min-[385px]:text-[12px] ${aurora.toneCls}`}>
                 {aurora.region}
               </div>
-            </div>
-
-            <div className="px-2.5">
-              <div className="flex items-center gap-1 text-[10px] text-slate-400">
-                <Wind className="h-3 w-3 text-sky-400" />
-                <span>Wind</span>
-              </div>
-              <div className="mt-1.5 text-sm font-semibold text-white">
-                {Math.round(windSpeed)} km/s
-              </div>
-              <div className="mt-0.5 text-[10px] text-slate-500">
-                {windStatus}
+              <div className="mt-1.5 text-[9.5px] leading-tight text-slate-500">
+                {aurora.lat}
               </div>
             </div>
 
-            <div className="pl-2.5">
-              <div className="flex items-center gap-1 text-[10px] text-slate-400">
-                <Radio className="h-3 w-3 text-amber-400" />
-                <span>CME Corridor</span>
+            {/* Card 2: GPS & Radio */}
+            <div className="flex h-full flex-col justify-between rounded-2xl border border-white/[0.07] bg-[#111318] px-2 py-2.5 min-[385px]:p-2.5">
+              <div className="flex items-center gap-1 text-[8.5px] leading-tight font-medium whitespace-nowrap text-slate-400 min-[385px]:text-[9.5px]">
+                <Radio className={`h-2.5 w-2.5 shrink-0 min-[385px]:h-3 min-[385px]:w-3 ${gpsRadio.iconCls}`} />
+                <span>GPS &amp; Radio</span>
               </div>
-              <div
-                className={`mt-1.5 text-sm font-semibold ${
-                  cmeActive
-                    ? cmeWindowOpen
-                      ? "text-sky-300"
-                      : String(cmeAlertLevel || "LOW").toUpperCase() === "LOW"
-                        ? "text-sky-300"
-                        : "text-amber-300"
-                    : "text-emerald-300"
-                }`}
-              >
-                {cmeActive
-                  ? cmeWindowOpen
-                    ? "Window Open"
-                    : `T-${snapshot.cmeNextHours!.toFixed(1)}h`
-                  : "Clear"}
+              <div className={`mt-2 min-h-[2.45em] text-[11.5px] leading-[1.22] font-semibold min-[385px]:text-[12px] ${gpsRadio.toneCls}`}>
+                {gpsRadio.status}
               </div>
-              <div className="mt-0.5 text-[10px] text-slate-500">
-                {cmeActive
-                  ? cmeWindowOpen
-                    ? `${cmeInTransit} active window${cmeInTransit === 1 ? "" : "s"}`
-                    : `${cmeInTransit} in flight`
-                  : `${cmeTracked} tracked`}
+              <div className="mt-1.5 text-[9.5px] leading-tight text-slate-500">
+                {gpsRadio.detail}
+              </div>
+            </div>
+
+            {/* Card 3: Earth Impact (Solar Eruptions / CMEs) */}
+            <div className="flex h-full flex-col justify-between rounded-2xl border border-white/[0.07] bg-[#111318] px-2 py-2.5 min-[385px]:p-2.5">
+              <div className="flex items-center gap-1 text-[8.5px] leading-tight font-medium whitespace-nowrap text-slate-400 min-[385px]:text-[9.5px]">
+                <Orbit className={`h-2.5 w-2.5 shrink-0 min-[385px]:h-3 min-[385px]:w-3 ${earthImpact.iconCls}`} />
+                <span>Earth Impact</span>
+              </div>
+              <div className={`mt-2 min-h-[2.45em] text-[11.5px] leading-[1.22] font-semibold min-[385px]:text-[12px] ${earthImpact.toneCls}`}>
+                {earthImpact.status}
+              </div>
+              <div className="mt-1.5 text-[9.5px] leading-tight text-slate-500">
+                {earthImpact.detail}
               </div>
             </div>
           </div>
         </section>
 
-        {/* Band 3 — Hairline-Framed Interactive 3D Lab Editorial Strip */}
+        {/* 4. Collapsed "Live Physics Details" Progressive-Disclosure Accordion */}
+        <section aria-label="Raw telemetry details" className="mt-2.5">
+          <button
+            type="button"
+            aria-expanded={physicsOpen}
+            aria-controls="home-live-physics-panel"
+            onClick={() => setPhysicsOpen((prev) => !prev)}
+            className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-white/[0.07] bg-[#0B0D11] px-3.5 py-2.5 text-[11.5px] font-medium text-slate-300 transition-colors hover:border-white/[0.14] hover:text-white active:scale-[0.99]"
+          >
+            <span>
+              {physicsOpen ? "Hide live physics details" : "Show live physics details"}
+            </span>
+            <ChevronDown
+              className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
+                physicsOpen ? "rotate-180 text-amber-300" : ""
+              }`}
+            />
+          </button>
+
+          <div
+            id="home-live-physics-panel"
+            className="prism-accordion"
+            data-open={physicsOpen ? "true" : "false"}
+          >
+            <div>
+              <dl className="mt-2 divide-y divide-white/[0.06] rounded-xl border border-white/[0.07] bg-[#111318] px-3.5 text-[11.5px] tabular-nums">
+                <div className="flex items-center justify-between py-2.5">
+                  <dt className="text-slate-400">Peak 6h Kp</dt>
+                  <dd className="font-mono font-medium text-white">
+                    {snapshot.kpPeak != null ? snapshot.kpPeak.toFixed(2) : "—"} · {activeGCode}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between py-2.5">
+                  <dt className="text-slate-400">Solar Wind</dt>
+                  <dd className="font-mono font-medium text-sky-300">
+                    {snapshot.flowSpeed != null ? `${Math.round(windSpeed)} km/s` : "—"}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between py-2.5">
+                  <dt className="text-slate-400">IMF Bz (GSE)</dt>
+                  <dd className="font-mono font-medium text-white">
+                    {snapshot.bzGse != null
+                      ? `${snapshot.bzGse >= 0 ? "+" : ""}${snapshot.bzGse.toFixed(2)} nT`
+                      : "—"}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between py-2.5">
+                  <dt className="text-slate-400">X-Ray Class</dt>
+                  <dd className="font-mono font-medium text-amber-300">
+                    {xrsClean}{" "}
+                    <span className="text-slate-400">
+                      ({snapshot.flareProb != null ? `${flarePct.toFixed(1)}% M+` : "—"})
+                    </span>
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between py-2.5">
+                  <dt className="text-slate-400">Active CMEs</dt>
+                  <dd className="font-mono font-medium text-white">
+                    {cmeInTransit} Earth-bound{" "}
+                    <span className="text-slate-500">({cmeTracked} in 7d)</span>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        </section>
+
+        {/* 5. Upgraded Interactive 3D Lab Feature Card */}
         <Link
           href="/science"
-          className="group flex items-center gap-3.5 border-y border-white/10 py-4.5 transition hover:border-white/25"
+          className="group mt-4 flex items-center gap-3 rounded-2xl border border-amber-400/20 bg-[#111318] p-3.5 shadow-[0_14px_34px_-22px_rgba(245,158,11,0.35)] transition-all duration-200 hover:border-amber-400/35 active:scale-[0.985]"
         >
-          <svg
-            viewBox="0 0 56 32"
-            className="h-8 w-12 shrink-0"
-            aria-hidden="true"
-          >
-            <circle cx="11" cy="16" r="5.5" fill="#fbbf24" />
-            <circle cx="11" cy="16" r="9" fill="#fbbf24" opacity="0.16" />
-            <path
-              d="M 19 16 Q 31 6, 44 16"
-              fill="none"
-              stroke="#38bdf8"
-              strokeOpacity="0.7"
-              strokeWidth="1.4"
-              strokeDasharray="3 2.5"
-            />
-            <circle cx="45" cy="16" r="3.6" fill="#38bdf8" />
-            <circle
-              cx="45"
-              cy="16"
-              r="6.5"
-              fill="none"
-              stroke="#34d399"
-              strokeWidth="1"
-              opacity="0.55"
-            />
-          </svg>
+          <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-amber-400/25 bg-amber-500/[0.12] shadow-[0_0_24px_rgba(245,158,11,0.22)]">
+            <Orbit className="h-5 w-5 text-amber-300 transition-transform duration-300 group-hover:rotate-12" />
+          </div>
 
           <div className="min-w-0 flex-1">
-            <div className="text-[13px] font-semibold text-white">
+            <div className="text-[13px] leading-tight font-semibold text-white">
               Interactive 3D Lab
             </div>
-            <p className="mt-0.5 text-[11px] leading-snug text-slate-400">
-              Simulate solar flares, CME shockwaves, and NOAA scales in 3D
+            <p className="mt-1 text-[11px] leading-snug text-slate-400">
+              Watch how solar storms travel from the Sun to Earth in 3D
             </p>
           </div>
 
-          <ArrowRight className="h-4 w-4 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-white" />
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-400/30 bg-amber-500/12 px-2.5 py-1 text-[10.5px] font-semibold text-amber-200 transition group-hover:bg-amber-500/20">
+            <span>Explore</span>
+            <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+          </span>
         </Link>
       </main>
 
-      {/* Understated Obsidian Minimal Footer */}
-      <footer className="mt-4 border-t border-white/10 px-4 py-5">
+      {/* Understated Obsidian Minimal Footer (Cleanly Above MobileBottomNav) */}
+      <footer className="mt-2 border-t border-white/[0.08] px-4 pt-5 pb-6">
         <div className="flex flex-col items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
